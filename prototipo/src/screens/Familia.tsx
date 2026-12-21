@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import {
   Accordion, Alert, Button, Chip, Description, Label, Modal, Tabs, TextArea, TextField, toast,
 } from '@heroui/react'
-import { BookOpen, ChevronLeft, ChevronRight, Clock3, Download, GraduationCap, Megaphone, Paperclip, Wallet } from 'lucide-react'
+import {
+  BookOpen, CalendarClock, ChevronLeft, ChevronRight, ClipboardSignature, Clock3, Download, FileText, GraduationCap, IdCard, Info, Megaphone, Paperclip, Wallet,
+} from 'lucide-react'
 import { useApp } from '../store'
 import { ASISTENCIA_MAYO, CONDUCTA, HOY, NOTAS, type EstadoAsistencia } from '../data'
 import { IlusDiana } from '../components/Ilustraciones'
@@ -86,6 +88,32 @@ export function InicioFamilia() {
           <p className="text-sm text-muted">{hijo.escala === 'literal' ? 'logro más frecuente' : 'promedio I bimestre'}</p>
         </button>
       </div>
+
+      <div className="mt-3 grid grid-cols-3 gap-2.5">
+        {[
+          { t: 'Ficha y recojo', I: IdCard, r: 'ficha' as const, c: 'bg-sky-100 text-sky-700' },
+          { t: 'Trámites', I: FileText, r: 'tramites' as const, c: 'bg-lav-100 text-lav-600' },
+          { t: 'Horario', I: CalendarClock, r: 'horario' as const, c: 'bg-mint-100 text-mint-700' },
+        ].map(({ t, I, r, c }) => (
+          <button key={t} type="button" onClick={() => ir(r)} className="flex flex-col items-center gap-2 rounded-[22px] bg-white px-2 py-3.5 text-center shadow-sm">
+            <span className={`flex size-10 items-center justify-center rounded-2xl ${c}`}>
+              <I className="size-5" aria-hidden="true" />
+            </span>
+            <span className="text-xs font-semibold leading-tight">{t}</span>
+          </button>
+        ))}
+      </div>
+
+      <button type="button" onClick={() => ir('matricula')} className="mt-3 flex w-full items-center gap-3 rounded-[24px] bg-peach-100 p-4 text-left">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-peach-700">
+          <ClipboardSignature className="size-5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">Matrícula 2028</span>
+          <span className="block text-sm text-peach-700">Reserva la vacante de tus hijos</span>
+        </span>
+        <ChevronRight className="size-5 text-peach-700" aria-hidden="true" />
+      </button>
 
       {esPrivada && proximo && (
         <div className="mt-3 flex items-center gap-3 rounded-[24px] bg-white p-4 shadow-sm">
@@ -359,8 +387,8 @@ export function NotasFamilia() {
       </div>
 
       {enCurso && (
-        <Alert className="mt-3">
-          <Alert.Indicator />
+        <Alert status="accent" className="mt-3">
+          <Alert.Indicator><Info className="size-5" /></Alert.Indicator>
           <Alert.Content>
             <Alert.Title>Notas parciales</Alert.Title>
             <Alert.Description>Las notas del II bimestre se completan hasta el cierre del periodo.</Alert.Description>

@@ -1,15 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  COMUNICADOS, HIJOS, PAGOS_BASE, SEDES_BASE, TAREAS,
-  type Comunicado, type Gestion, type Nivel, type Pago, type Periodo, type Rol, type Sede, type Tarea,
+  AUTORIZADOS, COMUNICADOS, HIJOS, INCIDENCIAS, PAGOS_BASE, POSTULANTES, RECLAMOS, SEDES_BASE, TAREAS, TRAMITES,
+  type Autorizado, type Comunicado, type Gestion, type Incidencia, type Nivel, type Pago, type Periodo, type Postulante,
+  type Reclamo, type Rol, type Sede, type Tarea, type Tramite,
 } from './data'
 
 export type Ruta =
   | 'bienvenida' | 'ingreso' | 'perfil'
   | 'inicio' | 'asistencia' | 'notas' | 'tareas' | 'pagos' | 'comunicados' | 'horario'
   | 'registro' | 'configuracion'
+  | 'postular' | 'matricula' | 'ficha' | 'tramites' | 'convivencia' | 'alumnos' | 'admision' | 'cobranza'
 
-export const RUTAS: Ruta[] = ['bienvenida', 'ingreso', 'perfil', 'inicio', 'asistencia', 'notas', 'tareas', 'pagos', 'comunicados', 'horario', 'registro', 'configuracion']
+export const RUTAS: Ruta[] = [
+  'bienvenida', 'ingreso', 'perfil', 'inicio', 'asistencia', 'notas', 'tareas', 'pagos', 'comunicados', 'horario', 'registro',
+  'configuracion', 'postular', 'matricula', 'ficha', 'tramites', 'convivencia', 'alumnos', 'admision', 'cobranza',
+]
 
 export interface Config {
   colegio: string
@@ -28,6 +33,11 @@ export interface Estado {
   tareas: Tarea[]
   pagos: Record<string, Pago[]>
   comunicados: Comunicado[]
+  tramites: Tramite[]
+  incidencias: Incidencia[]
+  autorizados: Autorizado[]
+  postulantes: Postulante[]
+  reclamos: Reclamo[]
 }
 
 export const ESTADO_INICIAL: Estado = {
@@ -45,6 +55,11 @@ export const ESTADO_INICIAL: Estado = {
   tareas: TAREAS,
   pagos: PAGOS_BASE,
   comunicados: COMUNICADOS,
+  tramites: TRAMITES,
+  incidencias: INCIDENCIAS,
+  autorizados: AUTORIZADOS,
+  postulantes: POSTULANTES,
+  reclamos: RECLAMOS,
 }
 
 interface Ctx extends Estado {

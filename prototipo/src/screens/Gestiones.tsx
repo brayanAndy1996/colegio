@@ -556,7 +556,7 @@ export function Comunicados() {
               </TextField>
               <Switch isSelected={pideAutorizacion} onChange={setPideAutorizacion}>
                 <Switch.Control><Switch.Thumb /></Switch.Control>
-                <Switch.Content>
+                <Switch.Content className="flex-col items-start gap-0">
                   <Label>Pedir autorización con firma</Label>
                   <Description>Para salidas, actividades o permisos</Description>
                 </Switch.Content>

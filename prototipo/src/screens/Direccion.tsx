@@ -1,11 +1,13 @@
 import {
   Alert, Button, Checkbox, CheckboxGroup, Chip, Description, Input, Label, Radio, RadioGroup, Switch, TextField, toast,
 } from '@heroui/react'
-import { AlertTriangle, BookX, Building2, FileSpreadsheet, GraduationCap, Plus, Trash2, Users, Wallet } from 'lucide-react'
+import {
+  AlertTriangle, BookX, Building2, FileSpreadsheet, GraduationCap, Info, Plus, ShieldAlert, Trash2, UserPlus, Users, Wallet,
+} from 'lucide-react'
 import { useApp } from '../store'
 import { ALERTAS, ASISTENCIA_SEMANA, HOY, KPI_SEDE, NIVEL_NOMBRE, type Nivel, type Sede } from '../data'
 import { IlusSede } from '../components/Ilustraciones'
-import { Anillo, Encabezado, Pantalla, SelectorSede, Titulo } from '../components/ui'
+import { AccionTarjeta, Anillo, Encabezado, Pantalla, SelectorSede, Titulo } from '../components/ui'
 
 // ---------- Panel de dirección ----------
 export function InicioDireccion() {
@@ -135,14 +137,10 @@ export function InicioDireccion() {
 
       <Titulo>Acciones</Titulo>
       <div className="grid grid-cols-2 gap-2.5">
-        <Button variant="secondary" className="h-auto flex-col items-start gap-2 rounded-[22px] bg-white p-4 text-left shadow-sm" onPress={() => toast.success('Nómina lista', { description: 'Archivo en el formato de carga del SIAGIE (por confirmar con la UGEL).' })}>
-          <FileSpreadsheet className="size-5 text-mint-700" />
-          <span className="text-sm">Exportar para SIAGIE</span>
-        </Button>
-        <Button variant="secondary" className="h-auto flex-col items-start gap-2 rounded-[22px] bg-white p-4 text-left shadow-sm" onPress={() => ir('configuracion')}>
-          <Building2 className="size-5 text-lav-600" />
-          <span className="text-sm">Configurar colegio</span>
-        </Button>
+        <AccionTarjeta icono={FileSpreadsheet} color="text-mint-700" texto="Exportar para SIAGIE" onPress={() => toast.success('Nómina lista', { description: 'Archivo en el formato de carga del SIAGIE (por confirmar con la UGEL).' })} />
+        <AccionTarjeta icono={UserPlus} color="text-sky-700" texto="Admisión 2028" onPress={() => ir('admision')} />
+        <AccionTarjeta icono={ShieldAlert} color="text-coral-700" texto="Convivencia" onPress={() => ir('convivencia')} />
+        <AccionTarjeta icono={Building2} color="text-lav-600" texto="Configurar colegio" onPress={() => ir('configuracion')} />
       </div>
     </Pantalla>
   )
@@ -284,8 +282,8 @@ export function Configuracion() {
               </div>
             ))}
         </div>
-        <Alert className="mt-3">
-          <Alert.Indicator />
+        <Alert status="accent" className="mt-3">
+          <Alert.Indicator><Info className="size-5" /></Alert.Indicator>
           <Alert.Content>
             <Alert.Description>El MINEDU anunció la vuelta a la escala de 0 a 20 en 2027. La escala se configura por grado para ajustarla cuando salga la norma final.</Alert.Description>
           </Alert.Content>
@@ -303,7 +301,7 @@ export function Configuracion() {
           ].map((m) => (
             <Switch key={m.t} defaultSelected={m.on} isSelected={m.dis ? m.on : undefined} isDisabled={m.dis}>
               <Switch.Control><Switch.Thumb /></Switch.Control>
-              <Switch.Content>
+              <Switch.Content className="flex-col items-start gap-0">
                 <Label>{m.t}</Label>
                 <Description>{m.d}</Description>
               </Switch.Content>

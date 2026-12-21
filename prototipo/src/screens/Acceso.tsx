@@ -20,6 +20,9 @@ export function Bienvenida() {
         <p className="mt-3 text-[15px] leading-relaxed text-muted">
           Asistencia, notas, tareas y comunicados de {nombreColegio}, al día y desde el celular.
         </p>
+        <button type="button" onClick={() => ir('postular')} className="mt-4 self-start text-sm font-semibold text-lav-600">
+          ¿Familia nueva? Postula para 2028
+        </button>
         <div className="mt-auto flex items-center justify-between gap-4 pt-8">
           <div className="flex gap-1.5" aria-hidden="true">
             <span className="h-2 w-6 rounded-full bg-accent" />

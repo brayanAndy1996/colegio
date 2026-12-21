@@ -92,6 +92,11 @@
   * {
     min-width: 0;
   }
+
+  /* Los íconos no se encogen dentro de filas flexibles */
+  svg {
+    flex-shrink: 0;
+  }
 }
 
 @theme {
@@ -142,6 +147,9 @@
   }
   .chip {
     font-weight: 600;
+  }
+  .alert__indicator {
+    flex-shrink: 0;
   }
   .toggle-button {
     --toggle-button-bg-selected: var(--accent);

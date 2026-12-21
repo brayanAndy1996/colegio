@@ -2,7 +2,8 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Avatar, Badge, Button, Chip, Drawer, Label, ListBox, ProgressCircle, Select, Separator } from '@heroui/react'
 import {
   ArrowLeft, Bell, BookOpen, CalendarCheck, CalendarClock, ChevronRight, ClipboardCheck, GraduationCap, House,
-  LayoutDashboard, LogOut, Megaphone, Menu, PenLine, Repeat2, Settings, Sparkles, Wallet, type LucideIcon,
+  ClipboardSignature, FileText, IdCard, LayoutDashboard, LogOut, Megaphone, Menu, PenLine, Repeat2, Settings, ShieldAlert, Sparkles,
+  UserPlus, Users, Wallet, type LucideIcon,
 } from 'lucide-react'
 import { useApp, type Ruta } from '../store'
 import { APODERADO, DIRECTORA, DOCENTE, type Rol } from '../data'
@@ -65,6 +66,16 @@ export function Anillo({ valor, max = 100, texto, etiqueta, color = 'accent', ta
   )
 }
 
+/** Botón con forma de tarjeta: ícono arriba y texto debajo. */
+export function AccionTarjeta({ icono: Icono, texto, color, onPress }: { icono: LucideIcon; texto: string; color: string; onPress: () => void }) {
+  return (
+    <button type="button" onClick={onPress} className="flex min-h-24 flex-col items-start gap-2 rounded-[22px] bg-white p-4 text-left shadow-sm">
+      <Icono className={`size-5 ${color}`} aria-hidden="true" />
+      <span className="text-sm font-semibold leading-snug">{texto}</span>
+    </button>
+  )
+}
+
 export const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 // ---------- Menú lateral ----------
@@ -93,15 +104,34 @@ export function itemsDeRol(rol: Rol, esPrivada: boolean): { nav: ItemNav[]; menu
       { ruta: 'registro', texto: 'Notas', icono: PenLine },
       { ruta: 'tareas', texto: 'Tareas', icono: BookOpen },
     ]
-    return { nav, menu: [...nav, { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone }, { ruta: 'horario', texto: 'Mi horario', icono: CalendarClock }] }
+    return {
+      nav,
+      menu: [
+        ...nav,
+        { ruta: 'alumnos', texto: 'Mis alumnos', icono: Users },
+        { ruta: 'convivencia', texto: 'Convivencia', icono: ShieldAlert },
+        { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
+        { ruta: 'horario', texto: 'Mi horario', icono: CalendarClock },
+      ],
+    }
   }
   if (rol === 'direccion') {
     const nav: ItemNav[] = [
       { ruta: 'inicio', texto: 'Panel', icono: LayoutDashboard },
-      { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
+      { ruta: 'alumnos', texto: 'Alumnos', icono: Users },
+      esPrivada ? { ruta: 'cobranza', texto: 'Cobranza', icono: Wallet } : { ruta: 'convivencia', texto: 'Convivencia', icono: ShieldAlert },
       { ruta: 'configuracion', texto: 'Colegio', icono: Settings },
     ]
-    return { nav, menu: nav }
+    const menu: ItemNav[] = [
+      { ruta: 'inicio', texto: 'Panel', icono: LayoutDashboard },
+      { ruta: 'alumnos', texto: 'Alumnos', icono: Users },
+      { ruta: 'admision', texto: 'Admisión 2028', icono: UserPlus },
+      ...(esPrivada ? [{ ruta: 'cobranza' as Ruta, texto: 'Cobranza y reclamos', icono: Wallet }] : []),
+      { ruta: 'convivencia', texto: 'Convivencia', icono: ShieldAlert },
+      { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
+      { ruta: 'configuracion', texto: 'Configuración', icono: Settings },
+    ]
+    return { nav, menu }
   }
   const nav: ItemNav[] = [
     { ruta: 'inicio', texto: 'Inicio', icono: House },
@@ -114,6 +144,9 @@ export function itemsDeRol(rol: Rol, esPrivada: boolean): { nav: ItemNav[]; menu
     ...(esPrivada ? [{ ruta: 'pagos' as Ruta, texto: 'Pagos', icono: Wallet }] : []),
     { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
     { ruta: 'horario', texto: 'Horario', icono: CalendarClock },
+    { ruta: 'ficha', texto: 'Ficha y recojo', icono: IdCard },
+    { ruta: 'tramites', texto: 'Trámites', icono: FileText },
+    { ruta: 'matricula', texto: 'Matrícula 2028', icono: ClipboardSignature },
   ]
   return { nav, menu }
 }

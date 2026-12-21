@@ -338,3 +338,153 @@ export const ALERTAS = [
   { alumno: 'Camila Chávez Poma', seccion: '2.° B · Secundaria', motivo: 'Bajó 4 puntos en Matemática', tipo: 'notas' as const },
   { alumno: 'Thiago Cárdenas Lazo', seccion: '5 años · Inicial', motivo: 'Incidencia registrada el 14 de mayo', tipo: 'convivencia' as const },
 ]
+
+// ---------- Ficha del alumno y recojo seguro ----------
+export interface Autorizado {
+  id: string
+  nombre: string
+  parentesco: string
+  dni: string
+  celular: string
+}
+
+export const AUTORIZADOS: Autorizado[] = [
+  { id: 'a1', nombre: 'Rosa Quispe Mamani', parentesco: 'Madre', dni: '45781236', celular: '987 654 321' },
+  { id: 'a2', nombre: 'Julio Huamán Torres', parentesco: 'Padre', dni: '43125987', celular: '976 543 210' },
+  { id: 'a3', nombre: 'Carmen Mamani Ccori', parentesco: 'Abuela', dni: '09876543', celular: '965 432 109' },
+]
+
+export const SALUD: Record<string, { sangre: string; alergias: string[]; seguro: string; condiciones: string; peso: string; talla: string }> = {
+  mateo: { sangre: 'O+', alergias: ['Penicilina'], seguro: 'EsSalud', condiciones: 'Ninguna', peso: '31 kg', talla: '1,36 m' },
+  valentina: { sangre: 'O+', alergias: [], seguro: 'EsSalud', condiciones: 'Asma leve (inhalador en mochila)', peso: '19 kg', talla: '1,10 m' },
+  sofia: { sangre: 'A+', alergias: ['Maní'], seguro: 'EsSalud', condiciones: 'Ninguna', peso: '48 kg', talla: '1,57 m' },
+}
+
+// ---------- Trámites ----------
+export type EstadoTramite = 'recibido' | 'en proceso' | 'listo' | 'atendido'
+export interface Tramite {
+  id: string
+  tipo: string
+  detalle: string
+  fecha: string
+  estado: EstadoTramite
+  codigo: string
+}
+
+export const TRAMITES: Tramite[] = [
+  { id: 'tr1', tipo: 'Constancia de matrícula', detalle: 'Mateo · para EsSalud', fecha: '12 may', estado: 'listo', codigo: 'TR-2027-0412' },
+  { id: 'tr2', tipo: 'Cita con la tutora', detalle: 'Lucía Paredes · 4.° A', fecha: '10 may', estado: 'atendido', codigo: 'TR-2027-0398' },
+]
+
+export const TIPOS_TRAMITE = [
+  { id: 'constancia-estudios', t: 'Constancia de estudios', d: 'Lista en 2 días hábiles' },
+  { id: 'constancia-matricula', t: 'Constancia de matrícula', d: 'Lista en 1 día hábil' },
+  { id: 'certificado', t: 'Certificado de estudios', d: 'Lista en 5 días hábiles' },
+  { id: 'cita', t: 'Cita con docente o tutora', d: 'Eliges fecha y hora' },
+  { id: 'traslado', t: 'Solicitud de traslado', d: 'Inicia el proceso de salida' },
+]
+
+// ---------- Convivencia ----------
+export type EstadoIncidencia = 'registrada' | 'en seguimiento' | 'cerrada'
+export interface Incidencia {
+  id: string
+  fecha: string
+  tipo: 'conducta' | 'violencia' | 'accidente' | 'otro'
+  alumnos: string
+  seccion: string
+  descripcion: string
+  registra: string
+  estado: EstadoIncidencia
+  siseve?: boolean
+}
+
+export const INCIDENCIAS: Incidencia[] = [
+  { id: 'i1', fecha: '14 may', tipo: 'violencia', alumnos: 'Dos alumnos de 5 años', seccion: '5 años · Inicial', descripcion: 'Empujones repetidos durante el recreo.', registra: 'Milagros Soto', estado: 'en seguimiento', siseve: true },
+  { id: 'i2', fecha: '12 may', tipo: 'conducta', alumnos: 'Un alumno de 2.° B', seccion: '2.° B · Secundaria', descripcion: 'Uso del celular durante la evaluación.', registra: 'Carlos Mendoza', estado: 'cerrada' },
+  { id: 'i3', fecha: '7 may', tipo: 'accidente', alumnos: 'Una alumna de 4.° B', seccion: '4.° B · Primaria', descripcion: 'Caída en la losa deportiva. Atendida en tópico, se avisó a la familia.', registra: 'Diego Campos', estado: 'cerrada' },
+]
+
+// ---------- Directorio de alumnos ----------
+export interface Estudiante {
+  id: string
+  nombre: string
+  apellidos: string
+  nivel: Nivel
+  grado: string
+  sede: string
+  asistencia: number
+  promedio: number | string
+  deuda: number
+  alerta?: string
+}
+
+export const ESTUDIANTES: Estudiante[] = [
+  { id: 'mateo', nombre: 'Mateo', apellidos: 'Huamán Quispe', nivel: 'primaria', grado: '4.° A', sede: 'central', asistencia: 96, promedio: 15.7, deuda: 0 },
+  { id: 'e2', nombre: 'Luciana', apellidos: 'Abanto Ríos', nivel: 'primaria', grado: '4.° A', sede: 'central', asistencia: 98, promedio: 17.2, deuda: 0 },
+  { id: 'e3', nombre: 'Gael', apellidos: 'Quispe Ayala', nivel: 'primaria', grado: '4.° B', sede: 'central', asistencia: 81, promedio: 12.4, deuda: 960, alerta: '4 faltas sin justificar' },
+  { id: 'e4', nombre: 'Camila', apellidos: 'Chávez Poma', nivel: 'secundaria', grado: '2.° B', sede: 'central', asistencia: 94, promedio: 13.1, deuda: 0, alerta: 'Bajó 4 puntos en Matemática' },
+  { id: 'sofia', nombre: 'Sofía', apellidos: 'Huamán Quispe', nivel: 'secundaria', grado: '2.° B', sede: 'central', asistencia: 98, promedio: 17.3, deuda: 0 },
+  { id: 'valentina', nombre: 'Valentina', apellidos: 'Huamán Quispe', nivel: 'inicial', grado: '5 años', sede: 'central', asistencia: 91, promedio: 'A', deuda: 0 },
+  { id: 'e7', nombre: 'Thiago', apellidos: 'Cárdenas Lazo', nivel: 'inicial', grado: '5 años', sede: 'norte', asistencia: 90, promedio: 'B', deuda: 420, alerta: 'Incidencia del 14 de mayo' },
+  { id: 'e8', nombre: 'Valeria', apellidos: 'Espinoza Huerta', nivel: 'secundaria', grado: '4.° A', sede: 'norte', asistencia: 97, promedio: 16.8, deuda: 0 },
+  { id: 'e9', nombre: 'Leonardo', apellidos: 'Gutiérrez Salas', nivel: 'primaria', grado: '6.° A', sede: 'sur', asistencia: 95, promedio: 14.6, deuda: 480 },
+  { id: 'e10', nombre: 'Ariana', apellidos: 'Mamani Torres', nivel: 'primaria', grado: '1.° B', sede: 'sur', asistencia: 99, promedio: 'AD', deuda: 0 },
+  { id: 'e11', nombre: 'Joaquín', apellidos: 'Mendoza Reyes', nivel: 'secundaria', grado: '5.° A', sede: 'sur', asistencia: 92, promedio: 15.1, deuda: 1040 },
+  { id: 'e12', nombre: 'Emma', apellidos: 'Zapata Ccori', nivel: 'inicial', grado: '3 años', sede: 'norte', asistencia: 88, promedio: 'A', deuda: 0 },
+]
+
+// ---------- Admisión 2028 ----------
+export type EtapaPostulante = 'inscrito' | 'evaluacion' | 'admitido' | 'matriculado'
+export interface Postulante {
+  id: string
+  nombre: string
+  grado: string
+  nivel: Nivel
+  sede: string
+  etapa: EtapaPostulante
+  fecha: string
+  hermano?: boolean
+}
+
+export const POSTULANTES: Postulante[] = [
+  { id: 'p1', nombre: 'Renata Flores Ccama', grado: '3 años', nivel: 'inicial', sede: 'central', etapa: 'admitido', fecha: '10 may', hermano: true },
+  { id: 'p2', nombre: 'Bruno Salas Neyra', grado: '3 años', nivel: 'inicial', sede: 'norte', etapa: 'evaluacion', fecha: '12 may' },
+  { id: 'p3', nombre: 'Amaru Condori Vilca', grado: '1.° primaria', nivel: 'primaria', sede: 'central', etapa: 'inscrito', fecha: '15 may' },
+  { id: 'p4', nombre: 'Kiara Lozano Pinto', grado: '1.° primaria', nivel: 'primaria', sede: 'sur', etapa: 'evaluacion', fecha: '13 may' },
+  { id: 'p5', nombre: 'Dylan Ochoa Ramos', grado: '1.° secundaria', nivel: 'secundaria', sede: 'central', etapa: 'matriculado', fecha: '3 may' },
+  { id: 'p6', nombre: 'Alessia Vega Huerta', grado: '4 años', nivel: 'inicial', sede: 'central', etapa: 'inscrito', fecha: '16 may', hermano: true },
+]
+
+export const VACANTES: { grado: string; nivel: Nivel; total: number; ocupadas: number }[] = [
+  { grado: '3 años', nivel: 'inicial', total: 40, ocupadas: 26 },
+  { grado: '4 años', nivel: 'inicial', total: 10, ocupadas: 7 },
+  { grado: '1.° primaria', nivel: 'primaria', total: 20, ocupadas: 11 },
+  { grado: 'Otros de primaria', nivel: 'primaria', total: 14, ocupadas: 3 },
+  { grado: '1.° secundaria', nivel: 'secundaria', total: 25, ocupadas: 19 },
+  { grado: 'Otros de secundaria', nivel: 'secundaria', total: 12, ocupadas: 4 },
+]
+
+// ---------- Cobranza y reclamos ----------
+export const COBRANZA_MES = { esperado: 761_440, recaudado: 642_120, familias: 1_412, conDeuda: 158 }
+
+export const DEUDA_NIVEL: { nivel: Nivel; pct: number; monto: number }[] = [
+  { nivel: 'inicial', pct: 9, monto: 18_480 },
+  { nivel: 'primaria', pct: 12, monto: 52_800 },
+  { nivel: 'secundaria', pct: 11, monto: 48_040 },
+]
+
+export interface Reclamo {
+  id: string
+  codigo: string
+  tipo: 'reclamo' | 'queja'
+  asunto: string
+  fecha: string
+  diasHabilesRestantes: number
+  estado: 'pendiente' | 'respondido'
+}
+
+export const RECLAMOS: Reclamo[] = [
+  { id: 'r1', codigo: 'LR-2027-014', tipo: 'reclamo', asunto: 'Cobro duplicado de la pensión de abril', fecha: '5 may', diasHabilesRestantes: 7, estado: 'pendiente' },
+  { id: 'r2', codigo: 'LR-2027-015', tipo: 'queja', asunto: 'Demora en la atención de secretaría', fecha: '11 may', diasHabilesRestantes: 11, estado: 'pendiente' },
+  { id: 'r3', codigo: 'LR-2027-011', tipo: 'reclamo', asunto: 'Libro de texto no entregado', fecha: '20 abr', diasHabilesRestantes: 0, estado: 'respondido' },
+]

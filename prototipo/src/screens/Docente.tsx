@@ -108,7 +108,7 @@ export function InicioDocente() {
 
       <button
         type="button"
-        onClick={() => toast('Registro de incidencias', { description: 'Aquí se abrirá el Libro de Registro de Incidencias (convivencia escolar).' })}
+        onClick={() => ir('convivencia')}
         className="mt-3 flex w-full items-center gap-3 rounded-[22px] bg-white p-3.5 text-left shadow-sm"
       >
         <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-coral-100 text-coral-700">

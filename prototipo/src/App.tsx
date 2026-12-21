@@ -10,6 +10,9 @@ import { AsistenciaFamilia, InicioFamilia, NotasFamilia } from './screens/Famili
 import { Comunicados, Horario, Pagos, Tareas } from './screens/Gestiones'
 import { InicioDocente, RegistroNotas, TomarAsistencia } from './screens/Docente'
 import { Configuracion, InicioDireccion } from './screens/Direccion'
+import { Admision, Postular, Ratificacion } from './screens/Matricula'
+import { Directorio, FichaFamilia } from './screens/Alumnos'
+import { Cobranza, Convivencia, Tramites } from './screens/Servicios'
 
 function Ruteo() {
   const { ruta, rol } = useApp()
@@ -28,6 +31,14 @@ function Ruteo() {
     case 'comunicados': return <Comunicados />
     case 'horario': return <Horario />
     case 'configuracion': return <Configuracion />
+    case 'postular': return <Postular />
+    case 'matricula': return <Ratificacion />
+    case 'ficha': return <FichaFamilia />
+    case 'tramites': return <Tramites />
+    case 'convivencia': return <Convivencia />
+    case 'alumnos': return <Directorio />
+    case 'admision': return <Admision />
+    case 'cobranza': return <Cobranza />
     default:
       if (rol === 'docente') return <InicioDocente />
       if (rol === 'direccion') return <InicioDireccion />
@@ -39,13 +50,16 @@ const PANTALLAS: Record<Rol, { r: Ruta; t: string }[]> = {
   apoderado: [
     { r: 'inicio', t: 'Inicio' }, { r: 'asistencia', t: 'Asistencia' }, { r: 'notas', t: 'Notas y libreta' },
     { r: 'tareas', t: 'Tareas' }, { r: 'pagos', t: 'Pagos' }, { r: 'comunicados', t: 'Comunicados' }, { r: 'horario', t: 'Horario' },
+    { r: 'ficha', t: 'Ficha y recojo' }, { r: 'tramites', t: 'Trámites' }, { r: 'matricula', t: 'Matrícula 2028' },
   ],
   docente: [
     { r: 'inicio', t: 'Inicio' }, { r: 'asistencia', t: 'Tomar asistencia' }, { r: 'registro', t: 'Registro de notas' },
     { r: 'tareas', t: 'Tareas' }, { r: 'comunicados', t: 'Comunicados' }, { r: 'horario', t: 'Mi horario' },
+    { r: 'alumnos', t: 'Mis alumnos' }, { r: 'convivencia', t: 'Convivencia' },
   ],
   direccion: [
-    { r: 'inicio', t: 'Panel' }, { r: 'comunicados', t: 'Comunicados' }, { r: 'configuracion', t: 'Configuración del colegio' },
+    { r: 'inicio', t: 'Panel' }, { r: 'alumnos', t: 'Alumnos' }, { r: 'admision', t: 'Admisión 2028' }, { r: 'cobranza', t: 'Cobranza y reclamos' },
+    { r: 'convivencia', t: 'Convivencia' }, { r: 'comunicados', t: 'Comunicados' }, { r: 'configuracion', t: 'Configuración' },
   ],
 }
 
@@ -62,7 +76,7 @@ function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode
 function PanelDemo({ alNavegar }: { alNavegar?: () => void }) {
   const { rol, set, config, setConfig, ruta, ir } = useApp()
   const niveles = (Object.keys(config.niveles) as Nivel[]).filter((n) => config.niveles[n])
-  const pantallasDeRol = PANTALLAS[rol].filter((p) => p.r !== 'pagos' || config.gestion === 'privada')
+  const pantallasDeRol = PANTALLAS[rol].filter((p) => (p.r !== 'pagos' && p.r !== 'cobranza') || config.gestion === 'privada')
   const navegar = (r: Ruta) => {
     ir(r)
     alNavegar?.()
@@ -81,7 +95,7 @@ function PanelDemo({ alNavegar }: { alNavegar?: () => void }) {
           selectedKeys={[rol]}
           onSelectionChange={(k) => {
             const v = [...k][0] as Rol
-            set({ rol: v, ruta: ['bienvenida', 'ingreso', 'perfil'].includes(ruta) ? ruta : 'inicio' })
+            set({ rol: v, ruta: ['bienvenida', 'ingreso', 'perfil', 'postular'].includes(ruta) ? ruta : 'inicio' })
           }}
           aria-label="Perfil"
         >
@@ -141,7 +155,7 @@ function PanelDemo({ alNavegar }: { alNavegar?: () => void }) {
       </CheckboxGroup>
       <Grupo titulo="Pantallas">
         <div className="grid grid-cols-2 gap-1.5">
-          {[{ r: 'bienvenida' as Ruta, t: 'Bienvenida' }, { r: 'ingreso' as Ruta, t: 'Ingreso' }, { r: 'perfil' as Ruta, t: 'Elegir perfil' }, ...pantallasDeRol].map((p) => (
+          {[{ r: 'bienvenida' as Ruta, t: 'Bienvenida' }, { r: 'ingreso' as Ruta, t: 'Ingreso' }, { r: 'perfil' as Ruta, t: 'Elegir perfil' }, { r: 'postular' as Ruta, t: 'Postular (nuevo)' }, ...pantallasDeRol].map((p) => (
             <button key={p.r} type="button" onClick={() => navegar(p.r)} className={boton(ruta === p.r)}>
               {p.t}
             </button>
