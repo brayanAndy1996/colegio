@@ -1,0 +1,129 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  COMUNICADOS, HIJOS, PAGOS_BASE, SEDES_BASE, TAREAS,
+  type Comunicado, type Gestion, type Nivel, type Pago, type Periodo, type Rol, type Sede, type Tarea,
+} from './data'
+
+export type Ruta =
+  | 'bienvenida' | 'ingreso' | 'perfil'
+  | 'inicio' | 'asistencia' | 'notas' | 'tareas' | 'pagos' | 'comunicados' | 'horario'
+  | 'registro' | 'configuracion'
+
+export const RUTAS: Ruta[] = ['bienvenida', 'ingreso', 'perfil', 'inicio', 'asistencia', 'notas', 'tareas', 'pagos', 'comunicados', 'horario', 'registro', 'configuracion']
+
+export interface Config {
+  colegio: string
+  gestion: Gestion
+  niveles: Record<Nivel, boolean>
+  sedes: Sede[]
+  periodo: Periodo
+}
+
+export interface Estado {
+  ruta: Ruta
+  rol: Rol
+  hijoId: string
+  sedeActual: string
+  config: Config
+  tareas: Tarea[]
+  pagos: Record<string, Pago[]>
+  comunicados: Comunicado[]
+}
+
+export const ESTADO_INICIAL: Estado = {
+  ruta: 'bienvenida',
+  rol: 'apoderado',
+  hijoId: 'mateo',
+  sedeActual: 'todas',
+  config: {
+    colegio: 'Colegio Amanecer',
+    gestion: 'privada',
+    niveles: { inicial: true, primaria: true, secundaria: true },
+    sedes: SEDES_BASE,
+    periodo: 'bimestre',
+  },
+  tareas: TAREAS,
+  pagos: PAGOS_BASE,
+  comunicados: COMUNICADOS,
+}
+
+interface Ctx extends Estado {
+  ir: (r: Ruta) => void
+  set: (p: Partial<Estado>) => void
+  setConfig: (p: Partial<Config>) => void
+  hijos: typeof HIJOS
+  hijo: (typeof HIJOS)[number]
+  multiSede: boolean
+  esPrivada: boolean
+  nombreColegio: string
+}
+
+const AppCtx = createContext<Ctx | null>(null)
+
+function rutaDelHash(): Ruta | null {
+  const h = window.location.hash.replace('#', '') as Ruta
+  return RUTAS.includes(h) ? h : null
+}
+
+export function AppProvider({ children, inicial }: { children: ReactNode; inicial?: Partial<Estado> }) {
+  const [estado, setEstado] = useState<Estado>(() => {
+    const base = { ...ESTADO_INICIAL, ...inicial }
+    const h = rutaDelHash()
+    return h ? { ...base, ruta: h } : base
+  })
+
+  // El estado sobrevive a una nueva versión publicada (recarga del visor)
+  useEffect(() => {
+    const hot = (window as unknown as { claude?: { hot?: { snapshot?: (f: () => unknown) => void } } }).claude?.hot
+    hot?.snapshot?.(() => estado)
+  }, [estado])
+
+  // Rutas en el hash (#inicio, #notas…) para poder compartir una pantalla
+  useEffect(() => {
+    if (window.location.hash.replace('#', '') !== estado.ruta) {
+      history.replaceState(null, '', `#${estado.ruta}`)
+    }
+  }, [estado.ruta])
+
+  useEffect(() => {
+    const onHash = () => {
+      const h = rutaDelHash()
+      if (h) setEstado((e) => (e.ruta === h ? e : { ...e, ruta: h }))
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  const ir = useCallback((ruta: Ruta) => {
+    setEstado((e) => ({ ...e, ruta }))
+    document.getElementById('pantalla')?.scrollTo({ top: 0 })
+    window.scrollTo({ top: 0 })
+  }, [])
+  const set = useCallback((p: Partial<Estado>) => setEstado((e) => ({ ...e, ...p })), [])
+  const setConfig = useCallback((p: Partial<Config>) => setEstado((e) => ({ ...e, config: { ...e.config, ...p } })), [])
+
+  const valor = useMemo<Ctx>(() => {
+    const hijos = HIJOS.filter((h) => estado.config.niveles[h.nivel])
+    const hijo = hijos.find((h) => h.id === estado.hijoId) ?? hijos[0] ?? HIJOS[0]
+    const esPrivada = estado.config.gestion === 'privada'
+    return {
+      ...estado,
+      ir,
+      set,
+      setConfig,
+      hijos,
+      hijo,
+      multiSede: estado.config.sedes.length > 1,
+      esPrivada,
+      nombreColegio: esPrivada ? estado.config.colegio : estado.config.colegio.replace(/^Colegio /, 'I.E. '),
+    }
+  }, [estado, ir, set, setConfig])
+
+  return <AppCtx.Provider value={valor}>{children}</AppCtx.Provider>
+}
+
+export function useApp() {
+  const c = useContext(AppCtx)
+  if (!c) throw new Error('useApp fuera de AppProvider')
+  return c
+}

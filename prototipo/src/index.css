@@ -1,0 +1,191 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/*
+ * Tema "Colegio · lavanda"
+ * Basado en la referencia visual (modo claro, lavanda, tarjetas muy redondeadas).
+ * El prototipo es solo modo claro: se fuerza aunque el visor pida tema oscuro.
+ */
+@layer base {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+
+    --radius: 1rem;
+    --field-radius: 0.875rem;
+
+    --background: #f6f5fb;
+    --foreground: #1e1b39;
+
+    --surface: #ffffff;
+    --surface-foreground: #1e1b39;
+    --surface-secondary: #f4f2ff;
+    --surface-secondary-foreground: #1e1b39;
+    --surface-tertiary: #eeebff;
+    --surface-tertiary-foreground: #1e1b39;
+
+    --overlay: #ffffff;
+    --overlay-foreground: #1e1b39;
+
+    --muted: #6b6880;
+
+    --default: #eeecf6;
+    --default-foreground: #1e1b39;
+
+    --accent: #6c5ce7;
+    --accent-foreground: #ffffff;
+    --accent-soft: #eeebff;
+    --accent-soft-foreground: #5b4bd6;
+    --accent-soft-hover: #e4e0ff;
+
+    --success: #2fb67c;
+    --success-foreground: #ffffff;
+    --success-soft: #e3f6ee;
+    --success-soft-foreground: #047857;
+
+    --warning: #f59e42;
+    --warning-foreground: #1e1b39;
+    --warning-soft: #fff1e2;
+    --warning-soft-foreground: #9a4a06;
+
+    --danger: #e5484d;
+    --danger-foreground: #ffffff;
+    --danger-soft: #fdecec;
+    --danger-soft-foreground: #b42318;
+
+    --field-background: #ffffff;
+    --field-foreground: #1e1b39;
+    --field-placeholder: #8c89a0;
+    --field-border: #e6e3f3;
+
+    --segment: #ffffff;
+    --segment-foreground: #1e1b39;
+
+    --border: #e9e6f5;
+    --separator: #eeecf6;
+    --focus: #6c5ce7;
+    --link: #5b4bd6;
+
+    --backdrop: rgba(30, 27, 57, 0.38);
+
+    --surface-shadow: 0 1px 2px rgba(30, 27, 57, 0.04), 0 6px 18px rgba(30, 27, 57, 0.05);
+    --overlay-shadow: 0 10px 40px rgba(30, 27, 57, 0.16);
+    --field-shadow: 0 0 0 1px #e9e6f5;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  * {
+    min-width: 0;
+  }
+}
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+
+  --color-ink: #1e1b39;
+  --color-lav-50: #f7f6ff;
+  --color-lav-100: #eeebff;
+  --color-lav-200: #dcd6ff;
+  --color-lav-300: #c3baff;
+  --color-lav-500: #6c5ce7;
+  --color-lav-600: #5b4bd6;
+  --color-lav-700: #4a3bb8;
+
+  --color-peach-100: #fff1e2;
+  --color-peach-400: #ffb36b;
+  --color-peach-700: #9a4a06;
+
+  --color-coral-100: #fdecec;
+  --color-coral-400: #ff7a6b;
+  --color-coral-700: #b42318;
+
+  --color-mint-100: #e3f6ee;
+  --color-mint-400: #45c992;
+  --color-mint-700: #047857;
+
+  --color-sky-100: #e3f1fd;
+  --color-sky-400: #5aa9f5;
+  --color-sky-700: #0369a1;
+
+  --color-rose-100: #fde8f3;
+  --color-rose-400: #f07bb7;
+  --color-rose-700: #a3195b;
+}
+
+/* Ajustes globales de componentes HeroUI para el estilo de la referencia */
+@layer components {
+  .card {
+    border-radius: 1.5rem;
+  }
+  .button {
+    font-weight: 600;
+    border-radius: 0.875rem;
+  }
+  .button--lg {
+    height: 3.25rem;
+    border-radius: 1rem;
+  }
+  .chip {
+    font-weight: 600;
+  }
+  .toggle-button {
+    --toggle-button-bg-selected: var(--accent);
+    --toggle-button-bg-selected-hover: #5b4bd6;
+    --toggle-button-bg-selected-pressed: #5b4bd6;
+    --toggle-button-fg-selected: #ffffff;
+    font-weight: 600;
+  }
+  /* Anillo de progreso grande con el valor al centro */
+  .anillo .progress-circle__track {
+    width: var(--anillo, 4.5rem);
+    height: var(--anillo, 4.5rem);
+  }
+}
+
+/*
+ * Marco del teléfono: los overlays (menú, hojas, modales) se quedan dentro del marco.
+ * transform crea el bloque contenedor de los elementos position: fixed.
+ */
+.marco {
+  transform: translateZ(0);
+}
+.marco :is(.drawer__backdrop, .drawer__content, .modal__backdrop, .modal__container) {
+  height: 100%;
+}
+
+/* Utilidades propias */
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
