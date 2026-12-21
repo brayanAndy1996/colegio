@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  Alert, Button, Chip, Description, Input, Label, ListBox, Modal, ProgressBar, Radio, RadioGroup, Select, Switch, Tabs, TextArea, TextField, toast,
+  Alert, Button, Chip, Description, Input, Label, ListBox, Modal, ProgressBar, Radio, RadioGroup, Select, Tabs, TextArea, TextField, toast,
 } from '@heroui/react'
 import {
   BookOpenCheck, CalendarDays, FileBadge, FileText, Info, LogOut, NotebookPen, ScrollText, Send, ShieldAlert, TriangleAlert, Wallet,
@@ -8,7 +8,7 @@ import {
 import { useApp } from '../store'
 import { CLASES_DOCENTE, COBRANZA_MES, DEUDA_NIVEL, ESTUDIANTES, NIVEL_NOMBRE, TIPOS_TRAMITE, type EstadoTramite, type Incidencia } from '../data'
 import { IlusAlcancia } from '../components/Ilustraciones'
-import { Encabezado, Pantalla, SelectorHijo, Titulo, soles } from '../components/ui'
+import { Encabezado, Pantalla, SelectorHijo, Titulo, soles, Interruptor } from '../components/ui'
 
 // ---------- Trámites (familia) ----------
 const ICONO_TRAMITE = { 'constancia-estudios': FileText, 'constancia-matricula': FileBadge, certificado: ScrollText, cita: CalendarDays, traslado: LogOut }
@@ -297,13 +297,7 @@ export function Convivencia() {
                 <Label>Qué pasó</Label>
                 <TextArea className="min-h-24 text-base" placeholder="Describe los hechos, sin opiniones" />
               </TextField>
-              <Switch isSelected={familia} onChange={setFamilia}>
-                <Switch.Control><Switch.Thumb /></Switch.Control>
-                <Switch.Content className="flex-col items-start gap-0">
-                  <Label>Se informó a la familia</Label>
-                  <Description>Si no, tutoría la citará</Description>
-                </Switch.Content>
-              </Switch>
+              <Interruptor titulo="Se informó a la familia" descripcion="Si no, tutoría la citará" isSelected={familia} onChange={setFamilia} />
             </Modal.Body>
             <Modal.Footer>
               <Button fullWidth size="lg" onPress={registrar}>Registrar</Button>

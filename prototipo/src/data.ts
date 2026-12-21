@@ -2,7 +2,7 @@
 // "Hoy" en el prototipo: lunes 17 de mayo de 2027 (año escolar 2027, II bimestre).
 
 export type Nivel = 'inicial' | 'primaria' | 'secundaria'
-export type Rol = 'apoderado' | 'docente' | 'direccion'
+export type Rol = 'apoderado' | 'alumno' | 'docente' | 'direccion'
 export type Gestion = 'privada' | 'publica'
 export type Periodo = 'bimestre' | 'trimestre'
 
@@ -487,4 +487,146 @@ export const RECLAMOS: Reclamo[] = [
   { id: 'r1', codigo: 'LR-2027-014', tipo: 'reclamo', asunto: 'Cobro duplicado de la pensión de abril', fecha: '5 may', diasHabilesRestantes: 7, estado: 'pendiente' },
   { id: 'r2', codigo: 'LR-2027-015', tipo: 'queja', asunto: 'Demora en la atención de secretaría', fecha: '11 may', diasHabilesRestantes: 11, estado: 'pendiente' },
   { id: 'r3', codigo: 'LR-2027-011', tipo: 'reclamo', asunto: 'Libro de texto no entregado', fecha: '20 abr', diasHabilesRestantes: 0, estado: 'respondido' },
+]
+
+// ---------- Biblioteca ----------
+export interface Libro {
+  id: string
+  titulo: string
+  autor: string
+  categoria: 'Literatura peruana' | 'Literatura' | 'Ciencia' | 'Consulta'
+  disponibles: number
+  total: number
+  color: 'lav' | 'peach' | 'mint' | 'sky' | 'rose' | 'coral'
+}
+
+export const LIBROS: Libro[] = [
+  { id: 'l1', titulo: 'Los ríos profundos', autor: 'José María Arguedas', categoria: 'Literatura peruana', disponibles: 0, total: 6, color: 'mint' },
+  { id: 'l2', titulo: 'Paco Yunque', autor: 'César Vallejo', categoria: 'Literatura peruana', disponibles: 4, total: 8, color: 'peach' },
+  { id: 'l3', titulo: 'El caballero Carmelo', autor: 'Abraham Valdelomar', categoria: 'Literatura peruana', disponibles: 3, total: 5, color: 'coral' },
+  { id: 'l4', titulo: 'Tradiciones peruanas', autor: 'Ricardo Palma', categoria: 'Literatura peruana', disponibles: 2, total: 4, color: 'lav' },
+  { id: 'l5', titulo: 'El principito', autor: 'Antoine de Saint-Exupéry', categoria: 'Literatura', disponibles: 5, total: 10, color: 'sky' },
+  { id: 'l6', titulo: 'Mi planta de naranja lima', autor: 'José Mauro de Vasconcelos', categoria: 'Literatura', disponibles: 1, total: 4, color: 'mint' },
+  { id: 'l7', titulo: 'Breve historia del tiempo', autor: 'Stephen Hawking', categoria: 'Ciencia', disponibles: 2, total: 2, color: 'lav' },
+  { id: 'l8', titulo: 'Atlas del Perú', autor: 'Edición escolar', categoria: 'Consulta', disponibles: 6, total: 6, color: 'rose' },
+]
+
+export interface Prestamo { id: string; libro: string; vence: string; dias: number; renovado?: boolean }
+
+export const PRESTAMOS: Prestamo[] = [{ id: 'pr1', libro: 'l1', vence: 'viernes 21 de mayo', dias: 4 }]
+
+// ---------- Comedor y kiosko ----------
+export const MENU_SEMANA = [
+  { dia: 'Lun 17', plato: 'Ají de gallina con arroz', extra: 'Sopa de verduras', bebida: 'Chicha morada' },
+  { dia: 'Mar 18', plato: 'Lentejas con pescado frito', extra: 'Ensalada fresca', bebida: 'Limonada' },
+  { dia: 'Mié 19', plato: 'Seco de res con frejoles', extra: 'Crema de zapallo', bebida: 'Maracuyá' },
+  { dia: 'Jue 20', plato: 'Arroz chaufa de pollo', extra: 'Sopa de quinua', bebida: 'Emoliente' },
+  { dia: 'Vie 21', plato: 'Pescado a la plancha con puré', extra: 'Ensalada de pallares', bebida: 'Chicha morada' },
+]
+
+export interface Consumo { id: string; detalle: string; cuando: string; monto: number }
+
+export const CONSUMOS: Consumo[] = [
+  { id: 'k1', detalle: 'Almuerzo del día', cuando: 'Hoy, 1:10 p. m.', monto: 9 },
+  { id: 'k2', detalle: 'Yogur y fruta', cuando: 'Hoy, 10:20 a. m.', monto: 4.5 },
+  { id: 'k3', detalle: 'Almuerzo del día', cuando: 'Vie 14, 1:05 p. m.', monto: 9 },
+  { id: 'k4', detalle: 'Recarga desde la app', cuando: 'Jue 13', monto: -50 },
+]
+
+// ---------- Movilidad ----------
+export const RUTA_MOVILIDAD = {
+  nombre: 'Ruta 3 · Surquillo – San Borja',
+  conductor: 'Wilfredo Ramos',
+  auxiliar: 'Gladys Torres',
+  placa: 'BXR-482',
+  celular: '955 210 774',
+  paraderos: [
+    { nombre: 'Av. Aviación cdra. 41', hora: '6:52 a. m.' },
+    { nombre: 'Parque Reducto', hora: '7:01 a. m.' },
+    { nombre: 'Av. Las Begonias 412 (casa)', hora: '7:09 a. m.', propio: true },
+    { nombre: 'Av. San Luis cdra. 25', hora: '7:18 a. m.' },
+    { nombre: 'Colegio · Sede Central', hora: '7:32 a. m.' },
+  ],
+}
+
+// ---------- Tópico ----------
+export interface Atencion { id: string; hora: string; alumno: string; seccion: string; motivo: string; accion: string; familia: boolean }
+
+export const ATENCIONES_HOY: Atencion[] = [
+  { id: 'at1', hora: '9:42 a. m.', alumno: 'Adrián Condori Vilca', seccion: '4.° A', motivo: 'Dolor de cabeza', accion: 'Reposo 15 minutos y agua. Volvió a clase.', familia: true },
+  { id: 'at2', hora: '10:25 a. m.', alumno: 'Emma Zapata Ccori', seccion: '3 años', motivo: 'Raspón en la rodilla', accion: 'Limpieza y curita.', familia: true },
+]
+
+// ---------- Personal ----------
+export interface Permiso { id: string; persona: string; cargo: string; tipo: string; fecha: string; detalle: string; estado: 'pendiente' | 'aprobado' | 'rechazado' }
+
+export const PERMISOS: Permiso[] = [
+  { id: 'pm1', persona: 'Andrea Flores', cargo: 'Docente de Inglés', tipo: 'Salud', fecha: 'Jue 20 · todo el día', detalle: 'Cita médica en EsSalud', estado: 'pendiente' },
+  { id: 'pm2', persona: 'Jorge Ríos', cargo: 'Docente de Ciencia', tipo: 'Capacitación', fecha: 'Vie 21 · 8:00 a 11:00', detalle: 'Taller de la UGEL', estado: 'pendiente' },
+  { id: 'pm3', persona: 'Carlos Mendoza', cargo: 'Docente de Matemática', tipo: 'Personal', fecha: 'Lun 10 · 12:00 a 13:35', detalle: 'Trámite bancario', estado: 'aprobado' },
+]
+
+export const MARCACIONES = [
+  { dia: 'Lun 17', entrada: '7:21 a. m.', salida: '—', estado: 'a tiempo' },
+  { dia: 'Vie 14', entrada: '7:18 a. m.', salida: '2:42 p. m.', estado: 'a tiempo' },
+  { dia: 'Jue 13', entrada: '7:46 a. m.', salida: '2:40 p. m.', estado: 'tardanza' },
+  { dia: 'Mié 12', entrada: '7:24 a. m.', salida: '2:45 p. m.', estado: 'a tiempo' },
+  { dia: 'Mar 11', entrada: '7:20 a. m.', salida: '2:38 p. m.', estado: 'a tiempo' },
+]
+
+export const PERSONAL_HOY = { total: 112, presentes: 101, tardanzas: 4, permiso: 5, sinMarcar: 2 }
+
+// ---------- Ambientes e inventario ----------
+export interface Ambiente { id: string; nombre: string; capacidad: number; color: 'lav' | 'peach' | 'mint' | 'sky' }
+
+export const AMBIENTES: Ambiente[] = [
+  { id: 'lab', nombre: 'Laboratorio de ciencias', capacidad: 32, color: 'mint' },
+  { id: 'comp', nombre: 'Sala de cómputo', capacidad: 30, color: 'sky' },
+  { id: 'aud', nombre: 'Auditorio', capacidad: 180, color: 'lav' },
+  { id: 'losa', nombre: 'Losa deportiva', capacidad: 60, color: 'peach' },
+]
+
+export const BLOQUES_DIA = ['8:00', '9:30', '11:20', '12:50']
+
+export interface Reserva { id: string; ambiente: string; dia: string; bloque: string; quien: string }
+
+export const RESERVAS: Reserva[] = [
+  { id: 'rv1', ambiente: 'lab', dia: 'Mar 18', bloque: '8:00', quien: 'Jorge Ríos · 4.° A' },
+  { id: 'rv2', ambiente: 'lab', dia: 'Mar 18', bloque: '11:20', quien: 'Jorge Ríos · 2.° B' },
+  { id: 'rv3', ambiente: 'comp', dia: 'Mar 18', bloque: '9:30', quien: 'Andrea Flores · 5.° A' },
+  { id: 'rv4', ambiente: 'aud', dia: 'Jue 20', bloque: '9:30', quien: 'Dirección · Simulacro' },
+  { id: 'rv5', ambiente: 'comp', dia: 'Mié 19', bloque: '12:50', quien: 'Lucía Paredes · 4.° A' },
+]
+
+export const INVENTARIO = [
+  { bien: 'Proyectores', total: 24, operativos: 22, ubicacion: 'Aulas y auditorio' },
+  { bien: 'Laptops para alumnos', total: 60, operativos: 57, ubicacion: 'Sala de cómputo' },
+  { bien: 'Microscopios', total: 16, operativos: 16, ubicacion: 'Laboratorio de ciencias' },
+  { bien: 'Pizarras digitales', total: 8, operativos: 7, ubicacion: 'Aulas de secundaria' },
+  { bien: 'Extintores', total: 18, operativos: 18, ubicacion: 'Todo el local · vencen en marzo 2028' },
+]
+
+// ---------- Horarios ----------
+export const CARGA_DOCENTE = [
+  { docente: 'Carlos Mendoza', area: 'Matemática', horas: 26, max: 30 },
+  { docente: 'Lucía Paredes', area: 'Comunicación', horas: 28, max: 30 },
+  { docente: 'Jorge Ríos', area: 'Ciencia y Tecnología', horas: 24, max: 30 },
+  { docente: 'Andrea Flores', area: 'Inglés', horas: 30, max: 30 },
+  { docente: 'Diego Campos', area: 'Educación Física', horas: 22, max: 30 },
+]
+
+// ---------- Reportes ----------
+export const ASISTENCIA_MES: { mes: string; inicial: number; primaria: number; secundaria: number }[] = [
+  { mes: 'Mar', inicial: 89, primaria: 95, secundaria: 94 },
+  { mes: 'Abr', inicial: 91, primaria: 96, secundaria: 93 },
+  { mes: 'May', inicial: 90, primaria: 94, secundaria: 92 },
+]
+
+export const PROMEDIO_AREA = [
+  { area: 'Arte y Cultura', valor: 17.4 },
+  { area: 'Personal Social', valor: 16.1 },
+  { area: 'Ciencia y Tecnología', valor: 15.2 },
+  { area: 'Comunicación', valor: 14.8 },
+  { area: 'Matemática', valor: 14.1 },
+  { area: 'Inglés', valor: 13.2 },
 ]

@@ -1,9 +1,9 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
-import { Avatar, Badge, Button, Chip, Drawer, Label, ListBox, ProgressCircle, Select, Separator } from '@heroui/react'
+import { Avatar, Badge, Button, Chip, Drawer, Label, ListBox, ProgressCircle, Select, Separator, Switch, type SwitchProps } from '@heroui/react'
 import {
   ArrowLeft, Bell, BookOpen, CalendarCheck, CalendarClock, ChevronRight, ClipboardCheck, GraduationCap, House,
   ClipboardSignature, FileText, IdCard, LayoutDashboard, LogOut, Megaphone, Menu, PenLine, Repeat2, Settings, ShieldAlert, Sparkles,
-  UserPlus, Users, Wallet, type LucideIcon,
+  UserPlus, Users, Wallet, Library, UtensilsCrossed, Bus, DoorOpen, Fingerprint, HeartPulse, ChartColumn, type LucideIcon,
 } from 'lucide-react'
 import { useApp, type Ruta } from '../store'
 import { APODERADO, DIRECTORA, DOCENTE, type Rol } from '../data'
@@ -66,6 +66,21 @@ export function Anillo({ valor, max = 100, texto, etiqueta, color = 'accent', ta
   )
 }
 
+/** Switch de HeroUI con título y descripción a la izquierda y el control a la derecha. */
+export function Interruptor({ titulo, descripcion, ...props }: { titulo: ReactNode; descripcion?: ReactNode } & Omit<SwitchProps, 'children'>) {
+  return (
+    <Switch {...props} className="w-full">
+      <Switch.Content className="w-full justify-between gap-4">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-[15px] font-semibold leading-snug">{titulo}</span>
+          {descripcion && <span className="text-sm font-normal text-muted">{descripcion}</span>}
+        </span>
+        <Switch.Control><Switch.Thumb /></Switch.Control>
+      </Switch.Content>
+    </Switch>
+  )
+}
+
 /** Botón con forma de tarjeta: ícono arriba y texto debajo. */
 export function AccionTarjeta({ icono: Icono, texto, color, onPress }: { icono: LucideIcon; texto: string; color: string; onPress: () => void }) {
   return (
@@ -94,9 +109,31 @@ export function MenuProvider({ children }: { children: ReactNode }) {
   )
 }
 
-interface ItemNav { ruta: Ruta; texto: string; icono: LucideIcon }
+interface ItemNav { ruta: Ruta; texto: string; icono: LucideIcon; grupo?: string }
+
+const g = (grupo: string, items: ItemNav[]) => items.map((x) => ({ ...x, grupo }))
 
 export function itemsDeRol(rol: Rol, esPrivada: boolean): { nav: ItemNav[]; menu: ItemNav[] } {
+  if (rol === 'alumno') {
+    const nav: ItemNav[] = [
+      { ruta: 'inicio', texto: 'Inicio', icono: House },
+      { ruta: 'tareas', texto: 'Tareas', icono: BookOpen },
+      { ruta: 'notas', texto: 'Notas', icono: GraduationCap },
+      { ruta: 'horario', texto: 'Horario', icono: CalendarClock },
+    ]
+    return {
+      nav,
+      menu: [
+        ...g('Día a día', [...nav, { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone }]),
+        ...g('Servicios', [
+          { ruta: 'carne', texto: 'Carné digital', icono: IdCard },
+          { ruta: 'biblioteca', texto: 'Biblioteca', icono: Library },
+          { ruta: 'comedor', texto: esPrivada ? 'Comedor y kiosko' : 'Alimentación', icono: UtensilsCrossed },
+          { ruta: 'movilidad', texto: 'Movilidad', icono: Bus },
+        ]),
+      ],
+    }
+  }
   if (rol === 'docente') {
     const nav: ItemNav[] = [
       { ruta: 'inicio', texto: 'Inicio', icono: House },
@@ -107,11 +144,17 @@ export function itemsDeRol(rol: Rol, esPrivada: boolean): { nav: ItemNav[]; menu
     return {
       nav,
       menu: [
-        ...nav,
-        { ruta: 'alumnos', texto: 'Mis alumnos', icono: Users },
-        { ruta: 'convivencia', texto: 'Convivencia', icono: ShieldAlert },
-        { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
-        { ruta: 'horario', texto: 'Mi horario', icono: CalendarClock },
+        ...g('Mis clases', [
+          ...nav,
+          { ruta: 'alumnos', texto: 'Mis alumnos', icono: Users },
+          { ruta: 'horario', texto: 'Mi horario', icono: CalendarClock },
+        ]),
+        ...g('Colegio', [
+          { ruta: 'convivencia', texto: 'Convivencia', icono: ShieldAlert },
+          { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
+          { ruta: 'ambientes', texto: 'Reservar ambientes', icono: DoorOpen },
+          { ruta: 'personal', texto: 'Mi asistencia y permisos', icono: Fingerprint },
+        ]),
       ],
     }
   }
@@ -120,16 +163,25 @@ export function itemsDeRol(rol: Rol, esPrivada: boolean): { nav: ItemNav[]; menu
       { ruta: 'inicio', texto: 'Panel', icono: LayoutDashboard },
       { ruta: 'alumnos', texto: 'Alumnos', icono: Users },
       esPrivada ? { ruta: 'cobranza', texto: 'Cobranza', icono: Wallet } : { ruta: 'convivencia', texto: 'Convivencia', icono: ShieldAlert },
-      { ruta: 'configuracion', texto: 'Colegio', icono: Settings },
+      { ruta: 'reportes', texto: 'Reportes', icono: ChartColumn },
     ]
     const menu: ItemNav[] = [
-      { ruta: 'inicio', texto: 'Panel', icono: LayoutDashboard },
-      { ruta: 'alumnos', texto: 'Alumnos', icono: Users },
-      { ruta: 'admision', texto: 'Admisión 2028', icono: UserPlus },
-      ...(esPrivada ? [{ ruta: 'cobranza' as Ruta, texto: 'Cobranza y reclamos', icono: Wallet }] : []),
-      { ruta: 'convivencia', texto: 'Convivencia', icono: ShieldAlert },
-      { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
-      { ruta: 'configuracion', texto: 'Configuración', icono: Settings },
+      ...g('Alumnos y familias', [
+        { ruta: 'inicio', texto: 'Panel', icono: LayoutDashboard },
+        { ruta: 'alumnos', texto: 'Alumnos', icono: Users },
+        { ruta: 'admision', texto: 'Admisión 2028', icono: UserPlus },
+        ...(esPrivada ? [{ ruta: 'cobranza' as Ruta, texto: 'Cobranza y reclamos', icono: Wallet }] : []),
+        { ruta: 'convivencia', texto: 'Convivencia', icono: ShieldAlert },
+        { ruta: 'topico', texto: 'Tópico', icono: HeartPulse },
+        { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
+      ]),
+      ...g('Gestión', [
+        { ruta: 'personal', texto: 'Personal', icono: Fingerprint },
+        { ruta: 'horarios', texto: 'Horarios', icono: CalendarClock },
+        { ruta: 'ambientes', texto: 'Ambientes e inventario', icono: DoorOpen },
+        { ruta: 'reportes', texto: 'Reportes', icono: ChartColumn },
+        { ruta: 'configuracion', texto: 'Configuración', icono: Settings },
+      ]),
     ]
     return { nav, menu }
   }
@@ -140,18 +192,29 @@ export function itemsDeRol(rol: Rol, esPrivada: boolean): { nav: ItemNav[]; menu
     { ruta: 'tareas', texto: 'Tareas', icono: BookOpen },
   ]
   const menu: ItemNav[] = [
-    ...nav,
-    ...(esPrivada ? [{ ruta: 'pagos' as Ruta, texto: 'Pagos', icono: Wallet }] : []),
-    { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
-    { ruta: 'horario', texto: 'Horario', icono: CalendarClock },
-    { ruta: 'ficha', texto: 'Ficha y recojo', icono: IdCard },
-    { ruta: 'tramites', texto: 'Trámites', icono: FileText },
-    { ruta: 'matricula', texto: 'Matrícula 2028', icono: ClipboardSignature },
+    ...g('Día a día', [
+      ...nav,
+      { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
+      { ruta: 'horario', texto: 'Horario', icono: CalendarClock },
+    ]),
+    ...g('Servicios', [
+      ...(esPrivada ? [{ ruta: 'pagos' as Ruta, texto: 'Pagos', icono: Wallet }] : []),
+      { ruta: 'comedor', texto: esPrivada ? 'Comedor y kiosko' : 'Alimentación', icono: UtensilsCrossed },
+      { ruta: 'movilidad', texto: 'Movilidad', icono: Bus },
+      { ruta: 'ficha', texto: 'Ficha y recojo', icono: IdCard },
+    ]),
+    ...g('Gestiones', [
+      { ruta: 'tramites', texto: 'Trámites', icono: FileText },
+      { ruta: 'matricula', texto: 'Matrícula 2028', icono: ClipboardSignature },
+    ]),
   ]
   return { nav, menu }
 }
 
-export function persona(rol: Rol) {
+export function persona(rol: Rol, hijo?: { nombre: string; apellidos: string; grado: string; seccion: string }) {
+  if (rol === 'alumno' && hijo) {
+    return { nombre: hijo.nombre, apellidos: hijo.apellidos, iniciales: `${hijo.nombre[0]}${hijo.apellidos[0]}`, cargo: `Estudiante de ${hijo.grado} ${hijo.seccion}` }
+  }
   if (rol === 'docente') return { ...DOCENTE, cargo: `Docente de ${DOCENTE.area}` }
   if (rol === 'direccion') return { ...DIRECTORA }
   return { ...APODERADO, cargo: 'Apoderada' }
@@ -194,8 +257,8 @@ export function SelectorSede({ compacto }: { compacto?: boolean }) {
 export function MenuLateral() {
   const { abierto, cerrar } = useMenu()
   const abrirDemo = useContext(DemoCtx)
-  const { rol, ruta, ir, esPrivada, nombreColegio, multiSede } = useApp()
-  const p = persona(rol)
+  const { rol, ruta, ir, esPrivada, nombreColegio, multiSede, hijo } = useApp()
+  const p = persona(rol, hijo)
   const { menu } = itemsDeRol(rol, esPrivada)
   const navegar = (r: Ruta) => {
     cerrar()
@@ -215,27 +278,30 @@ export function MenuLateral() {
                 <p className="text-sm text-muted">{p.cargo}</p>
               </div>
             </div>
-            {multiSede && rol !== 'apoderado' && (
+            {multiSede && (rol === 'docente' || rol === 'direccion') && (
               <div className="mt-4">
                 <SelectorSede />
               </div>
             )}
           </Drawer.Header>
           <Drawer.Body className="px-3">
-            <nav className="flex flex-col gap-1">
-              {menu.map((m) => {
+            <nav className="flex flex-col gap-0.5">
+              {menu.map((m, i) => {
                 const activo = m.ruta === ruta
                 const Icono = m.icono
+                const titulo = m.grupo && m.grupo !== menu[i - 1]?.grupo ? m.grupo : null
                 return (
+                  <div key={m.ruta}>
+                  {titulo && <p className={`px-3 pb-1 text-xs font-semibold text-muted ${i ? 'pt-4' : ''}`}>{titulo}</p>}
                   <button
-                    key={m.ruta}
                     type="button"
                     onClick={() => navegar(m.ruta)}
-                    className={`flex h-12 items-center gap-3 rounded-2xl px-3 text-left text-[15px] font-semibold transition-colors ${activo ? 'bg-accent text-white' : 'text-foreground hover:bg-lav-50'}`}
+                    className={`flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-left text-[15px] font-semibold transition-colors ${activo ? 'bg-accent text-white' : 'text-foreground hover:bg-lav-50'}`}
                   >
                     <Icono className="size-5" aria-hidden="true" />
                     {m.texto}
                   </button>
+                  </div>
                 )
               })}
             </nav>
@@ -265,9 +331,9 @@ export function MenuLateral() {
 // ---------- Estructura de pantalla ----------
 export function Encabezado({ titulo, atras, derecha }: { titulo?: ReactNode; atras?: Ruta; derecha?: ReactNode }) {
   const { abrir } = useMenu()
-  const { ir, comunicados, rol } = useApp()
+  const { ir, comunicados, rol, hijo } = useApp()
   const sinLeer = comunicados.filter((c) => !c.leido).length
-  const p = persona(rol)
+  const p = persona(rol, hijo)
   return (
     <header className="flex items-center gap-3 px-5 pb-3 pt-5">
       {atras ? (
@@ -365,8 +431,8 @@ export function Titulo({ children, accion }: { children: ReactNode; accion?: { t
 
 /** Selector de hijo (apoderado con varios hijos). */
 export function SelectorHijo() {
-  const { hijos, hijo, set } = useApp()
-  if (hijos.length < 2) return null
+  const { hijos, hijo, set, rol } = useApp()
+  if (hijos.length < 2 || rol === 'alumno') return null
   return (
     <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="radiogroup" aria-label="Elegir hijo">
       {hijos.map((h) => {

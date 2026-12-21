@@ -1,5 +1,5 @@
 import {
-  Alert, Button, Checkbox, CheckboxGroup, Chip, Description, Input, Label, Radio, RadioGroup, Switch, TextField, toast,
+  Alert, Button, Checkbox, CheckboxGroup, Chip, Description, Input, Label, Radio, RadioGroup, TextField, toast,
 } from '@heroui/react'
 import {
   AlertTriangle, BookX, Building2, FileSpreadsheet, GraduationCap, Info, Plus, ShieldAlert, Trash2, UserPlus, Users, Wallet,
@@ -7,7 +7,7 @@ import {
 import { useApp } from '../store'
 import { ALERTAS, ASISTENCIA_SEMANA, HOY, KPI_SEDE, NIVEL_NOMBRE, type Nivel, type Sede } from '../data'
 import { IlusSede } from '../components/Ilustraciones'
-import { AccionTarjeta, Anillo, Encabezado, Pantalla, SelectorSede, Titulo } from '../components/ui'
+import { AccionTarjeta, Anillo, Encabezado, Pantalla, SelectorSede, Titulo, Interruptor } from '../components/ui'
 
 // ---------- Panel de dirección ----------
 export function InicioDireccion() {
@@ -299,13 +299,7 @@ export function Configuracion() {
             { t: 'Convivencia e incidencias', d: 'Libro de Registro de Incidencias', on: true, dis: false },
             { t: 'Tareas en línea', d: 'Entregas desde la app', on: true, dis: false },
           ].map((m) => (
-            <Switch key={m.t} defaultSelected={m.on} isSelected={m.dis ? m.on : undefined} isDisabled={m.dis}>
-              <Switch.Control><Switch.Thumb /></Switch.Control>
-              <Switch.Content className="flex-col items-start gap-0">
-                <Label>{m.t}</Label>
-                <Description>{m.d}</Description>
-              </Switch.Content>
-            </Switch>
+            <Interruptor key={m.t} titulo={m.t} descripcion={m.d} defaultSelected={m.on} isSelected={m.dis ? m.on : undefined} isDisabled={m.dis} />
           ))}
         </div>
       </section>

@@ -32,10 +32,11 @@ El tema está en `src/index.css`:
 
 | Perfil | Pantallas |
 | --- | --- |
-| Común | Bienvenida, ingreso, elegir perfil y sede, menú lateral, postulación de alumnos nuevos (admisión 2028) |
-| Familia | Inicio, asistencia (calendario y justificaciones), notas (0–20 y AD/A/B/C), tareas, pagos, comunicados, horario, ficha del alumno con salud y recojo seguro por QR, trámites y Libro de Reclamaciones, matrícula 2028 (reserva de vacante) |
-| Docente | Inicio, tomar asistencia, registro de notas, tareas, comunicados, horario, mis alumnos, convivencia (incidencias) |
-| Dirección | Panel con indicadores y alertas, directorio y ficha de alumnos, admisión con vacantes y postulantes, cobranza y Libro de Reclamaciones, convivencia, comunicados, configuración del colegio |
+| Común | Bienvenida, ingreso, elegir perfil y sede, menú lateral agrupado, postulación de alumnos nuevos (admisión 2028) |
+| Familia | Inicio, asistencia, notas (0–20 y AD/A/B/C), tareas, pagos, comunicados, horario, ficha del alumno con recojo seguro por QR, trámites y Libro de Reclamaciones, matrícula 2028, comedor (saldo y recargas), movilidad, biblioteca |
+| Alumno | Inicio, tareas, notas, horario, carné digital con QR, biblioteca (préstamos y reservas), comedor y kiosko, movilidad |
+| Docente | Inicio, tomar asistencia, registro de notas, tareas, comunicados, horario, mis alumnos, convivencia, reserva de ambientes, mi asistencia y permisos |
+| Dirección | Panel, alumnos, admisión, cobranza y reclamos, convivencia, tópico, comunicados, personal (asistencia y permisos), horarios (generador), ambientes e inventario, reportes, configuración |
 
 La configuración del colegio (privado o público, niveles, una o varias sedes, bimestres o trimestres)
 cambia la app al instante: un solo sistema para todos los casos.
@@ -48,5 +49,6 @@ src/
   store.tsx          estado global y rutas (#inicio, #notas…)
   App.tsx            marco del teléfono y panel de la demo
   components/        ui.tsx (piezas comunes) e Ilustraciones.tsx
-  screens/           Acceso, Familia, Gestiones, Docente, Direccion, Matricula, Alumnos, Servicios
+  screens/           Acceso, Familia, Gestiones, Docente, Direccion, Matricula, Alumnos, Servicios,
+                     Alumno, Vida, Operacion
 ```

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import {
-  Alert, Button, Chip, Description, Input, Label, ListBox, Modal, ProgressBar, Radio, RadioGroup, Select, Switch, Tabs, TextArea, TextField, toast,
+  Alert, Button, Chip, Description, Input, Label, ListBox, Modal, ProgressBar, Radio, RadioGroup, Select, Tabs, TextArea, TextField, toast,
 } from '@heroui/react'
 import { CalendarDays, CheckCircle2, CreditCard, FileText, Landmark, Megaphone, Paperclip, Plus, QrCode, ShieldCheck, Smartphone, Upload } from 'lucide-react'
 import { useApp } from '../store'
 import { CLASES_DOCENTE, HORARIO_MATEO, type Bloque, type Comunicado, type Pago, type Tarea } from '../data'
 import { IlusAlcancia, IlusExito, IlusVacio } from '../components/Ilustraciones'
-import { Encabezado, Pantalla, SelectorHijo, TONO, Titulo, soles } from '../components/ui'
+import { Encabezado, Pantalla, SelectorHijo, TONO, Titulo, soles, Interruptor } from '../components/ui'
 
 // ---------- Tareas ----------
 function TarjetaTarea({ t, onPress }: { t: Tarea; onPress: () => void }) {
@@ -554,13 +554,7 @@ export function Comunicados() {
                 <Label>Mensaje</Label>
                 <TextArea placeholder="Escribe el comunicado" className="min-h-24 text-base" />
               </TextField>
-              <Switch isSelected={pideAutorizacion} onChange={setPideAutorizacion}>
-                <Switch.Control><Switch.Thumb /></Switch.Control>
-                <Switch.Content className="flex-col items-start gap-0">
-                  <Label>Pedir autorización con firma</Label>
-                  <Description>Para salidas, actividades o permisos</Description>
-                </Switch.Content>
-              </Switch>
+              <Interruptor titulo="Pedir autorización con firma" descripcion="Para salidas, actividades o permisos" isSelected={pideAutorizacion} onChange={setPideAutorizacion} />
             </Modal.Body>
             <Modal.Footer>
               <Button

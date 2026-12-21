@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  AUTORIZADOS, COMUNICADOS, HIJOS, INCIDENCIAS, PAGOS_BASE, POSTULANTES, RECLAMOS, SEDES_BASE, TAREAS, TRAMITES,
-  type Autorizado, type Comunicado, type Gestion, type Incidencia, type Nivel, type Pago, type Periodo, type Postulante,
+  ATENCIONES_HOY, AUTORIZADOS, COMUNICADOS, CONSUMOS, HIJOS, INCIDENCIAS, PAGOS_BASE, PERMISOS, POSTULANTES, PRESTAMOS, RECLAMOS,
+  RESERVAS, SEDES_BASE, TAREAS, TRAMITES,
+  type Atencion, type Autorizado, type Comunicado, type Consumo, type Permiso, type Prestamo, type Reserva, type Gestion, type Incidencia, type Nivel, type Pago, type Periodo, type Postulante,
   type Reclamo, type Rol, type Sede, type Tarea, type Tramite,
 } from './data'
 
@@ -10,10 +11,12 @@ export type Ruta =
   | 'inicio' | 'asistencia' | 'notas' | 'tareas' | 'pagos' | 'comunicados' | 'horario'
   | 'registro' | 'configuracion'
   | 'postular' | 'matricula' | 'ficha' | 'tramites' | 'convivencia' | 'alumnos' | 'admision' | 'cobranza'
+  | 'carne' | 'biblioteca' | 'comedor' | 'movilidad' | 'topico' | 'personal' | 'ambientes' | 'horarios' | 'reportes'
 
 export const RUTAS: Ruta[] = [
   'bienvenida', 'ingreso', 'perfil', 'inicio', 'asistencia', 'notas', 'tareas', 'pagos', 'comunicados', 'horario', 'registro',
   'configuracion', 'postular', 'matricula', 'ficha', 'tramites', 'convivencia', 'alumnos', 'admision', 'cobranza',
+  'carne', 'biblioteca', 'comedor', 'movilidad', 'topico', 'personal', 'ambientes', 'horarios', 'reportes',
 ]
 
 export interface Config {
@@ -38,6 +41,12 @@ export interface Estado {
   autorizados: Autorizado[]
   postulantes: Postulante[]
   reclamos: Reclamo[]
+  prestamos: Prestamo[]
+  saldo: number
+  consumos: Consumo[]
+  atenciones: Atencion[]
+  permisos: Permiso[]
+  reservas: Reserva[]
 }
 
 export const ESTADO_INICIAL: Estado = {
@@ -60,6 +69,12 @@ export const ESTADO_INICIAL: Estado = {
   autorizados: AUTORIZADOS,
   postulantes: POSTULANTES,
   reclamos: RECLAMOS,
+  prestamos: PRESTAMOS,
+  saldo: 37.5,
+  consumos: CONSUMOS,
+  atenciones: ATENCIONES_HOY,
+  permisos: PERMISOS,
+  reservas: RESERVAS,
 }
 
 interface Ctx extends Estado {
@@ -119,7 +134,9 @@ export function AppProvider({ children, inicial }: { children: ReactNode; inicia
 
   const valor = useMemo<Ctx>(() => {
     const hijos = HIJOS.filter((h) => estado.config.niveles[h.nivel])
-    const hijo = hijos.find((h) => h.id === estado.hijoId) ?? hijos[0] ?? HIJOS[0]
+    // El perfil Alumno es el hijo mayor disponible (de preferencia en secundaria)
+    const alumno = hijos.find((h) => h.nivel === 'secundaria') ?? hijos.find((h) => h.nivel === 'primaria') ?? hijos[0] ?? HIJOS[0]
+    const hijo = estado.rol === 'alumno' ? alumno : hijos.find((h) => h.id === estado.hijoId) ?? hijos[0] ?? HIJOS[0]
     const esPrivada = estado.config.gestion === 'privada'
     return {
       ...estado,

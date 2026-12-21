@@ -13,6 +13,9 @@ import { Configuracion, InicioDireccion } from './screens/Direccion'
 import { Admision, Postular, Ratificacion } from './screens/Matricula'
 import { Directorio, FichaFamilia } from './screens/Alumnos'
 import { Cobranza, Convivencia, Tramites } from './screens/Servicios'
+import { Carne, InicioAlumno } from './screens/Alumno'
+import { Biblioteca, Comedor, Movilidad } from './screens/Vida'
+import { Ambientes, Horarios, Personal, Reportes, Topico } from './screens/Operacion'
 
 function Ruteo() {
   const { ruta, rol } = useApp()
@@ -22,9 +25,9 @@ function Ruteo() {
     case 'perfil': return <Perfil />
     case 'asistencia':
       if (rol === 'docente') return <TomarAsistencia />
-      if (rol === 'apoderado') return <AsistenciaFamilia />
+      if (rol === 'apoderado' || rol === 'alumno') return <AsistenciaFamilia />
       return <InicioDireccion />
-    case 'notas': return rol === 'apoderado' ? <NotasFamilia /> : <RegistroNotas />
+    case 'notas': return rol === 'apoderado' || rol === 'alumno' ? <NotasFamilia /> : <RegistroNotas />
     case 'registro': return <RegistroNotas />
     case 'tareas': return <Tareas />
     case 'pagos': return <Pagos />
@@ -39,9 +42,19 @@ function Ruteo() {
     case 'alumnos': return <Directorio />
     case 'admision': return <Admision />
     case 'cobranza': return <Cobranza />
+    case 'carne': return <Carne />
+    case 'biblioteca': return <Biblioteca />
+    case 'comedor': return <Comedor />
+    case 'movilidad': return <Movilidad />
+    case 'topico': return <Topico />
+    case 'personal': return <Personal />
+    case 'ambientes': return <Ambientes />
+    case 'horarios': return <Horarios />
+    case 'reportes': return <Reportes />
     default:
       if (rol === 'docente') return <InicioDocente />
       if (rol === 'direccion') return <InicioDireccion />
+      if (rol === 'alumno') return <InicioAlumno />
       return <InicioFamilia />
   }
 }
@@ -51,15 +64,23 @@ const PANTALLAS: Record<Rol, { r: Ruta; t: string }[]> = {
     { r: 'inicio', t: 'Inicio' }, { r: 'asistencia', t: 'Asistencia' }, { r: 'notas', t: 'Notas y libreta' },
     { r: 'tareas', t: 'Tareas' }, { r: 'pagos', t: 'Pagos' }, { r: 'comunicados', t: 'Comunicados' }, { r: 'horario', t: 'Horario' },
     { r: 'ficha', t: 'Ficha y recojo' }, { r: 'tramites', t: 'Trámites' }, { r: 'matricula', t: 'Matrícula 2028' },
+    { r: 'comedor', t: 'Comedor' }, { r: 'movilidad', t: 'Movilidad' },
+  ],
+  alumno: [
+    { r: 'inicio', t: 'Inicio' }, { r: 'tareas', t: 'Tareas' }, { r: 'notas', t: 'Notas' }, { r: 'horario', t: 'Horario' },
+    { r: 'carne', t: 'Carné digital' }, { r: 'biblioteca', t: 'Biblioteca' }, { r: 'comedor', t: 'Comedor' }, { r: 'movilidad', t: 'Movilidad' },
   ],
   docente: [
     { r: 'inicio', t: 'Inicio' }, { r: 'asistencia', t: 'Tomar asistencia' }, { r: 'registro', t: 'Registro de notas' },
     { r: 'tareas', t: 'Tareas' }, { r: 'comunicados', t: 'Comunicados' }, { r: 'horario', t: 'Mi horario' },
-    { r: 'alumnos', t: 'Mis alumnos' }, { r: 'convivencia', t: 'Convivencia' },
+    { r: 'alumnos', t: 'Mis alumnos' }, { r: 'convivencia', t: 'Convivencia' }, { r: 'ambientes', t: 'Reservar ambientes' },
+    { r: 'personal', t: 'Mi asistencia' },
   ],
   direccion: [
     { r: 'inicio', t: 'Panel' }, { r: 'alumnos', t: 'Alumnos' }, { r: 'admision', t: 'Admisión 2028' }, { r: 'cobranza', t: 'Cobranza y reclamos' },
-    { r: 'convivencia', t: 'Convivencia' }, { r: 'comunicados', t: 'Comunicados' }, { r: 'configuracion', t: 'Configuración' },
+    { r: 'convivencia', t: 'Convivencia' }, { r: 'topico', t: 'Tópico' }, { r: 'comunicados', t: 'Comunicados' },
+    { r: 'personal', t: 'Personal' }, { r: 'horarios', t: 'Horarios' }, { r: 'ambientes', t: 'Ambientes' }, { r: 'reportes', t: 'Reportes' },
+    { r: 'configuracion', t: 'Configuración' },
   ],
 }
 
@@ -99,9 +120,10 @@ function PanelDemo({ alNavegar }: { alNavegar?: () => void }) {
           }}
           aria-label="Perfil"
         >
-          <ToggleButton id="apoderado">Familia</ToggleButton>
-          <ToggleButton id="docente"><ToggleButtonGroup.Separator />Docente</ToggleButton>
-          <ToggleButton id="direccion"><ToggleButtonGroup.Separator />Dirección</ToggleButton>
+          <ToggleButton id="apoderado" className="px-2">Familia</ToggleButton>
+          <ToggleButton id="alumno" className="px-2"><ToggleButtonGroup.Separator />Alumno</ToggleButton>
+          <ToggleButton id="docente" className="px-2"><ToggleButtonGroup.Separator />Docente</ToggleButton>
+          <ToggleButton id="direccion" className="px-2"><ToggleButtonGroup.Separator />Dirección</ToggleButton>
         </ToggleButtonGroup>
       </Grupo>
       <Grupo titulo="Tipo de colegio">
@@ -187,7 +209,7 @@ export default function App() {
   return (
     <div className="h-full lg:flex lg:items-center lg:justify-center lg:gap-14 lg:bg-lav-50 lg:p-6">
       {/* Panel lateral solo en pantallas grandes */}
-      <aside className="hidden w-[340px] shrink-0 lg:block">
+      <aside className="no-scrollbar hidden max-h-[calc(100dvh-48px)] w-[360px] shrink-0 overflow-y-auto lg:block">
         <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-tight">Colegio app</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">
           Prototipo navegable para definir el estilo: HeroUI con tema lavanda. Pensado para celular.

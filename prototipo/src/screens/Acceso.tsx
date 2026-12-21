@@ -3,7 +3,7 @@ import { Button, Description, Input, Label, TextField } from '@heroui/react'
 import { ArrowLeft, Check, Eye, EyeOff, School, Sparkles } from 'lucide-react'
 import { useApp } from '../store'
 import type { Rol } from '../data'
-import { IlusBienvenida, IlusDireccion, IlusDocente, IlusFamilia, IlusSede } from '../components/Ilustraciones'
+import { IlusBienvenida, IlusDireccion, IlusDocente, IlusFamilia, IlusMochila, IlusSede } from '../components/Ilustraciones'
 
 export function Bienvenida() {
   const { ir, nombreColegio } = useApp()
@@ -110,6 +110,7 @@ export function Ingreso() {
 
 const ROLES: { id: Rol; titulo: string; texto: string; Ilus: typeof IlusFamilia; fondo: string }[] = [
   { id: 'apoderado', titulo: 'Familia', texto: 'Apoderado o apoderada', Ilus: IlusFamilia, fondo: 'bg-peach-100' },
+  { id: 'alumno', titulo: 'Alumno', texto: 'Tareas, notas y carné', Ilus: IlusMochila, fondo: 'bg-sky-100' },
   { id: 'docente', titulo: 'Docente', texto: 'Clases y registro', Ilus: IlusDocente, fondo: 'bg-lav-100' },
   { id: 'direccion', titulo: 'Dirección', texto: 'Panel del colegio', Ilus: IlusDireccion, fondo: 'bg-mint-100' },
 ]
@@ -122,7 +123,7 @@ export function Perfil() {
 
   const finalizar = (s: string) => set({ rol: elegido, sedeActual: s, ruta: 'inicio' })
   const continuar = () => {
-    if (multiSede && elegido !== 'apoderado') {
+    if (multiSede && (elegido === 'docente' || elegido === 'direccion')) {
       setSede(elegido === 'direccion' ? 'todas' : sede === 'todas' ? config.sedes[0].id : sede)
       setPaso('sede')
       return
@@ -188,12 +189,12 @@ export function Perfil() {
               role="radio"
               aria-checked={activo}
               onClick={() => setElegido(id)}
-              className={`relative flex rounded-3xl bg-white p-3 text-left shadow-sm outline-2 transition ${activo ? 'outline outline-accent' : 'outline-transparent'} ${id === 'direccion' ? 'col-span-2 flex-row items-center gap-4' : 'flex-col items-start'}`}
+              className={`relative flex rounded-3xl bg-white p-3 text-left shadow-sm outline-2 transition ${activo ? 'outline outline-accent' : 'outline-transparent'} flex-col items-start`}
             >
-              <span className={`flex items-center justify-center rounded-2xl ${fondo} ${id === 'direccion' ? 'h-24 w-32 shrink-0' : 'h-28 w-full'}`}>
+              <span className={`flex h-24 w-full items-center justify-center rounded-2xl ${fondo}`}>
                 <Ilus className="h-full w-auto" />
               </span>
-              <span className={id === 'direccion' ? 'min-w-0 flex-1' : 'mt-3 px-1'}>
+              <span className="mt-3 px-1">
                 <span className="block font-bold">{titulo}</span>
                 <span className="block text-sm text-muted">{texto}</span>
               </span>
