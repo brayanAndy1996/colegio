@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Avatar, Badge, Button, Chip, Description, Drawer, FieldError, Input, Label, ListBox, Modal, ProgressCircle, SearchField, Select, Separator, Switch, TextArea, TextField, type SwitchProps,
 } from '@heroui/react'
@@ -130,8 +130,14 @@ export function Elegir({ label, valor, onChange, opciones, compacto, className }
 
 /** Fila de opciones en pastillas. */
 export function Pastillas<T extends string>({ opciones, valor, onChange, etiqueta }: { opciones: { id: T; t: string }[]; valor: T; onChange: (v: T) => void; etiqueta: string }) {
+  // La opción elegida siempre queda a la vista
+  const caja = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const x = caja.current?.querySelector<HTMLElement>('[aria-checked=true]')
+    if (x && caja.current) caja.current.scrollLeft = x.offsetLeft - (caja.current.clientWidth - x.clientWidth) / 2
+  }, [valor])
   return (
-    <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="radiogroup" aria-label={etiqueta}>
+    <div ref={caja} className="no-scrollbar relative -mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="radiogroup" aria-label={etiqueta}>
       {opciones.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={valor === o.id} onClick={() => onChange(o.id)} className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold ${valor === o.id ? 'bg-ink text-white' : 'bg-white shadow-sm'}`}>
           {o.t}

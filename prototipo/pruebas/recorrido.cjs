@@ -19,7 +19,6 @@ let actual
   const boton = (t, q = p) => q.getByRole('button', { name: t }).first()
   const ve = async (t, q = p) => { await q.getByText(t).first().waitFor({ state: 'visible' }) }
   const campo = (id, v) => p.locator(`#${id} input, input#${id}, #${id} textarea, textarea#${id}`).first().fill(v)
-  const elegir = async (label, op) => { await p.getByRole('button', { name: new RegExp(label) }).first().click(); await p.getByRole('option', { name: op }).first().click() }
   const entrar = async (dni, clave) => {
     await p.goto(URL + '#ingreso'); await p.evaluate(() => sessionStorage.clear()); await p.reload()
     await campo('usuario', dni); await campo('codigo-acceso', clave); await p.getByRole('button', { name: 'Ingresar', exact: true }).click()

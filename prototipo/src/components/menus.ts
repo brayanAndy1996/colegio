@@ -1,5 +1,5 @@
 import {
-  BookOpen, Bus, CalendarCheck, CalendarClock, ChartColumn, ClipboardCheck, ClipboardSignature, DoorOpen, FileText, Fingerprint, GraduationCap, HeartPulse, House, IdCard,
+  BookOpen, Bus, CalendarCheck, CalendarClock, ChartColumn, ClipboardCheck, ClipboardSignature, DoorOpen, FileCheck2, FileText, Fingerprint, GraduationCap, HeartPulse, House, IdCard,
   LayoutDashboard, Library, Megaphone, PenLine, Settings, ShieldAlert, UserPlus, Users, UtensilsCrossed, Wallet, type LucideIcon,
 } from 'lucide-react'
 import type { Ruta } from '../store'
@@ -22,7 +22,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, conHijos = true): { nav: 
     return {
       nav,
       menu: [
-        ...g('Mis clases', [...nav, i('alumnos', 'Mis alumnos', Users), i('horario', 'Mi horario', CalendarClock)]),
+        ...g('Mis clases', [...nav, i('cierre', 'Cierre de notas', FileCheck2), i('alumnos', 'Mis alumnos', Users), i('horario', 'Mi horario', CalendarClock)]),
         ...g('Colegio', [i('convivencia', 'Convivencia', ShieldAlert), comunicados, i('tramites', 'Citas con familias', FileText), i('ambientes', 'Reservar ambientes', DoorOpen), i('personal', 'Mi asistencia y permisos', Fingerprint)]),
       ],
     }
@@ -32,7 +32,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, conHijos = true): { nav: 
     return {
       nav,
       menu: [
-        ...g('Secretaría', [...nav, comunicados]),
+        ...g('Secretaría', [...nav, i('cierre', 'Notas y libretas', FileCheck2), comunicados]),
         ...g('Servicios', [privada && i('cobranza', 'Caja y pensiones', Wallet), i('topico', 'Tópico', HeartPulse), i('biblioteca', 'Biblioteca', Library), privada && i('comedor', 'Kiosko', UtensilsCrossed)]),
       ],
     }
@@ -44,7 +44,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, conHijos = true): { nav: 
       nav: [panel, i('alumnos', 'Alumnos', Users), privada ? i('cobranza', 'Cobranza', Wallet) : conv, i('reportes', 'Reportes', ChartColumn)],
       menu: [
         ...g('Alumnos y familias', [panel, i('alumnos', 'Alumnos', Users), i('admision', 'Admisión y matrícula', UserPlus), privada && i('cobranza', 'Cobranza y reclamos', Wallet), conv, i('topico', 'Tópico', HeartPulse), i('tramites', 'Trámites', FileText), comunicados]),
-        ...g('Gestión', [i('personal', 'Personal', Fingerprint), i('horarios', 'Horarios', CalendarClock), i('ambientes', 'Ambientes e inventario', DoorOpen), i('reportes', 'Reportes', ChartColumn), i('configuracion', 'Configuración', Settings)]),
+        ...g('Gestión', [i('cierre', 'Cierre de notas', FileCheck2), i('personal', 'Personal', Fingerprint), i('horarios', 'Horarios', CalendarClock), i('ambientes', 'Ambientes e inventario', DoorOpen), i('reportes', 'Reportes', ChartColumn), i('configuracion', 'Configuración', Settings)]),
       ],
     }
   }

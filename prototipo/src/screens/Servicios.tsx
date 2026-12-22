@@ -3,7 +3,7 @@ import { Alert, Button, Chip, ProgressBar } from '@heroui/react'
 import { BookOpenCheck, CalendarDays, FileBadge, FileText, Info, LogOut, NotebookPen, ScrollText, Send, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { fechaMedia, mayus, relativa, semilla, soles, soloDigitos, sumarHabiles } from '../dominio/base'
+import { fechaMedia, mayus, relativa, semilla, soles, soloDigitos, sumarHabiles, mesEscolar } from '../dominio/base'
 import { NIVEL_NOMBRE, NIVELES, SECCIONES_DOCENTE, empleado } from '../dominio/catalogo'
 import { alumnoPor, alumnosDe2027, cobranza, cuotas, dondeEstudia, gradoDe, nombreCorto, plazo, seccionPor } from '../dominio/reglas'
 import type { EstadoTramite, Incidencia, Reclamo, Tramite } from '../dominio/tipos'
@@ -202,7 +202,7 @@ export function Cobranza() {
     <Pantalla encabezado={<Encabezado titulo={rol === 'secretaria' ? 'Caja y pensiones' : 'Cobranza'} />}>
       {multiSede && <div className="mb-3"><SelectorSede compacto /></div>}
       <div className="rounded-[28px] bg-lav-100 p-5">
-        <p className="text-sm font-semibold text-lav-600">Pensiones de {['', '', '', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'][Number(d.hoy.slice(5, 7))]}</p>
+        <p className="text-sm font-semibold text-lav-600">Pensiones de {['', '', '', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'][mesEscolar(d.hoy)]}</p>
         <p className="mt-1 text-[32px] font-extrabold leading-none tracking-tight tabular">{soles(r.recaudado)}</p><p className="mt-1.5 text-sm text-muted">de {soles(r.esperado)} por cobrar este mes</p>
         <ProgressBar aria-label="Recaudación del mes" value={pct} className="mt-4" color="success"><ProgressBar.Track className="bg-white"><ProgressBar.Fill /></ProgressBar.Track></ProgressBar>
         <p className="mt-2 text-sm font-semibold">{pct}% cobrado · {soles(r.vencido)} vencidos de meses anteriores</p>

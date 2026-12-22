@@ -16,9 +16,9 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 | --- | --- |
 | Familia | Postula, paga, justifica faltas, autoriza, ve notas y tareas, pide constancias, reclama |
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, usa el carné, la biblioteca y el comedor |
-| Docente | Toma asistencia, registra notas y tareas, envía comunicados, registra incidencias |
-| Secretaría | Matricula, revisa documentos, emite constancias, cobra en caja, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, responde reclamos, cierra casos de convivencia, aprueba permisos, configura |
+| Docente | Toma asistencia, registra y entrega notas, crea tareas, envía comunicados, registra incidencias |
+| Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra en caja, marca lo registrado en SIAGIE |
+| Dirección | Ve indicadores, cierra periodos, aprueba rectificaciones, responde reclamos, cierra casos de convivencia, aprueba permisos, configura |
 
 ## 2. Matrícula de un alumno nuevo
 
@@ -47,12 +47,56 @@ Pasos: postulación → revisión de documentos → cita → admisión (separa v
 | Clases del 8 de marzo al 23 de julio y del 9 de agosto al 17 de diciembre de 2027 | Prensa [4] |
 | Desde 2.° de primaria se califica de 0 a 20, con recomendaciones pedagógicas | Texto de la norma reproducido por terceros [5] |
 | Inicial y 1.° de primaria siguen con AD, A, B, C | Se deduce de [5]; la norma citada no los menciona |
-| Conducta de 0 a 20, aparte de las áreas, con 11 como mínimo | Guía [6] |
+| Conducta de 0 a 20; menos de 11 es desaprobatoria y exige describir la conducta | DS 021-2026-MINEDU, texto reproducido por terceros [10] |
 | Mínimo aprobatorio de las áreas: 11 | Guía [6]; falta confirmar en la norma |
-| Nota del área: promedio redondeado de sus competencias | Colegio; la norma aún no define el cálculo |
+| Nota del área: promedio redondeado de sus competencias evaluadas | Colegio; la norma aún no define el cálculo |
 | Para publicar una nota menor a 11 (o C) hay que escribir una recomendación | Colegio |
 | Fechas de cada bimestre o trimestre | Colegio |
 | La familia recibe un aviso al registrarse una falta o tardanza | Colegio |
+
+### 3.1. Cierre de cada periodo
+
+Pasos: el docente completa y entrega cada registro → dirección revisa, devuelve o acepta → dirección cierra la sección → la familia recibe la libreta → secretaría la registra en SIAGIE.
+
+Un **registro** es un área en una sección. La conducta es un registro más, a cargo de la tutoría.
+
+| Regla | Origen |
+| --- | --- |
+| La entrega se abre el lunes de la última semana del periodo | Colegio |
+| Docentes: hasta 2 días hábiles después del fin; libretas: 3 días hábiles (configurable) | Colegio |
+| No se entrega un registro con notas o recomendaciones pendientes | Colegio |
+| Un alumno sin evidencias queda como "no evaluado", con su motivo, y no baja el promedio | Colegio; falta confirmar cómo se anota en SIAGIE |
+| Al entregar, el docente ya no edita; dirección puede devolver el registro con una observación | Colegio |
+| Una sección se cierra solo si todos sus registros están entregados y el periodo terminó | Colegio |
+| Se pueden cerrar las secciones completas sin esperar a las demás | Colegio |
+| La familia confirma que revisó la libreta | Colegio |
+
+### 3.2. Rectificación de una nota cerrada
+
+| Regla | Origen |
+| --- | --- |
+| Dirección puede reabrir un periodo en SIAGIE para corregir una nota | Guía [11] |
+| El docente pide la corrección con motivo y sustento; la nota cambia solo si dirección aprueba | Colegio |
+| Se guarda la nota anterior, quién pidió, quién decidió y cuándo | Colegio |
+| La libreta pasa a una versión nueva, la familia recibe un aviso y la sección vuelve a la lista de SIAGIE | Colegio |
+
+### 3.3. Cierre del año
+
+| Regla | Origen |
+| --- | --- |
+| La nota anual de una competencia es la del último periodo en que se evaluó, no un promedio | RVM 094-2020, según guía [11] |
+| Inicial y 1.° de primaria: promoción automática | Guías [11] y [12] |
+| 3.° y 5.° de primaria, 1.°, 3.° y 4.° de secundaria: pasa con B o más en la mitad o más de las competencias de cada área | RVM 094-2020 y 048-2024, según [12] y [13] |
+| 2.°, 4.° y 6.° de primaria: pasa con A en la mitad o más de cuatro áreas y sin ninguna C | Igual |
+| 2.° y 5.° de secundaria: pasa con A en la mitad o más de tres áreas y sin ninguna C | Igual |
+| Permanece con C en más de la mitad de las competencias de cuatro áreas (2.° y 5.° de secundaria: en la mitad o más) | Igual |
+| Quien no cumple ninguna condición va a recuperación | Igual |
+| La recuperación presencial dura seis semanas, en enero y febrero | Guía [12] |
+| En secundaria, después de la recuperación, se puede pasar con un área en C y subsanarla hasta diciembre siguiente | RVM 048-2024, según [12] y [13] |
+| Conducta anual (promedio) menor a 11: matrícula condicional | DS 021-2026-MINEDU [10] |
+| Equivalencia: C hasta 10, B de 11 a 13, A de 14 a 17, AD desde 18 | **Colegio, provisional** |
+
+Las condiciones de promoción vigentes están escritas en letras. Mientras el MINEDU no publique cómo se aplican con notas de 0 a 20, la situación final que calcula la prueba es una estimación.
 
 ## 4. Pagos y reclamos (solo gestión privada)
 
@@ -72,7 +116,7 @@ Pasos: postulación → revisión de documentos → cita → admisión (separa v
 ## 6. Qué es real y qué es simulado en la prueba
 
 - **Funciona:** los datos se guardan en el navegador, se comparten entre perfiles y pestañas, y las reglas de este documento se aplican de verdad.
-- **Simulado:** pagos, boletas ante SUNAT, correos, códigos QR, ubicación de la movilidad y registro en SIAGIE. De los archivos adjuntos solo se guarda el nombre.
+- **Simulado:** pagos, boletas ante SUNAT, correos, códigos QR, ubicación de la movilidad y registro en SIAGIE. El archivo de notas que descarga secretaría es una tabla propia, no el formato oficial. De los archivos adjuntos solo se guarda el nombre.
 - **Fijo, sin edición:** horarios (se revisan los cruces, pero no se generan), inventario, menú y catálogo de biblioteca.
 
 ## 7. Requisitos para el sistema real
@@ -86,7 +130,7 @@ Pasos: postulación → revisión de documentos → cita → admisión (separa v
 
 ## 8. Por confirmar antes de construir
 
-1. Texto completo de la norma del año escolar 2027: cálculo de la nota del área y redondeo.
+1. Norma de evaluación con notas de 0 a 20: cálculo de la nota del área, redondeo, nota anual y condiciones de promoción.
 2. Reglamento de colegios privados: el DS 005-2021-MINEDU dejó de regir en marzo de 2026 y el nuevo seguía pendiente en las fuentes consultadas.
 3. Fórmula de devolución de la cuota de ingreso (Ley 32562).
 
@@ -101,3 +145,7 @@ Pasos: postulación → revisión de documentos → cita → admisión (separa v
 7. [Indecopi: evaluaciones y deudas de pensiones](https://www.gob.pe/institucion/indecopi/noticias/1455155-el-indecopi-informa-que-colegios-privados-no-pueden-impedir-que-estudiantes-rindan-evaluaciones-finales-por-deuda-de-pensiones)
 8. [Modelo: qué puede cobrar un colegio](https://modelo.pe/blog/pensiones-escolares-que-puede-cobrar-un-colegio-ley-27665/)
 9. [KOM: Libro de Reclamaciones en colegios](https://kom.pe/libro-reclamaciones-colegios-institutos-universidades-peru/)
+10. [Recursos Minedu: lineamientos de disciplina escolar, DS 021-2026-MINEDU](https://www.recursosminedu.com/2026/11/lineamientos-para-la-gestion-de-la.html)
+11. [Aula Creactiva: las notas pueden bajar o subir en los periodos](https://aulacreactiva.pe/normativa/las-notas-pueden-bajar-o-subir-en-los-periodos-que-dice-las-normas/)
+12. [Micole: recuperación pedagógica](https://www.micole.net/pe/articulos/escolarizacion-y-eleccion-de-centro/guia-para-elegir-colegio/recuperacion-pedagogica-en-peru-quien-la-lleva-y-como-funciona)
+13. [Colegio Esclavas, Arequipa: condiciones del servicio 2026](https://esclavasaqp.edu.pe/wp-content/uploads/2026/01/CONDICIONES-DEL-SERVICIO-EDUCATIVO-2026.pdf) (reproduce los cuadros de promoción)

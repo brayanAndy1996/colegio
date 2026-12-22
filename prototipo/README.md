@@ -27,6 +27,15 @@ Contraseña de todas: `colegio2027`. Las familias admitidas durante la prueba re
 
 Para probar dos perfiles a la vez, abre dos pestañas: comparten los datos, pero cada una tiene su sesión.
 
+## Probar el cierre de notas
+
+1. En el panel de la prueba, toca **Cierre del II bimestre** para ir al lunes 19 de julio.
+2. Entra como Carlos y abre **Cierre de notas**: completa lo que falta y entrega.
+3. Pasa al 27 de julio, entra como Patricia, recuerda a quienes faltan y cierra las secciones listas.
+4. Rosa recibe la libreta y Nelly ve las secciones por registrar en SIAGIE.
+
+La rectificación se puede probar desde el primer día, con el I bimestre ya cerrado.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -39,6 +48,7 @@ src/dominio/     reglas, sin pantallas
   inicio.ts      situación inicial: lunes 17 de mayo de 2027
   reglas.ts      lo que se calcula: vacantes, asistencia, notas, cuotas, alertas
   acciones.ts    lo que se puede hacer y cuándo no se permite
+  cierre.ts      entrega y cierre de notas, rectificación, SIAGIE y recuperación
 src/store.tsx    guarda los datos en el navegador y la sesión en cada pestaña
 src/components/  piezas comunes, documentos y pagos
 src/screens/     pantallas por proceso
@@ -61,6 +71,7 @@ npm run test:navegador
 ```
 
 - `reglas.test.ts`: edades, vacantes, pagos, notas y horarios.
+- `cierre.test.ts`: fechas, entrega, cierre, rectificación, promoción por grado y recuperación.
 - `recorrido.cjs`: una familia matricula a una alumna y la ven secretaría, docente y dirección.
-- `procesos.cjs`: colegio público, lista de espera, reclamos, convivencia, tópico y otros, sobre el archivo único.
-- `pantallas.cjs`: abre todas las pantallas de cada perfil y busca errores y desbordes.
+- `procesos.cjs`: cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, convivencia, tópico y otros, sobre el archivo único.
+- `pantallas.cjs`: abre todas las pantallas de cada perfil, en cuatro momentos del año, y busca errores y desbordes.

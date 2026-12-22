@@ -3,14 +3,16 @@ import { UNSAFE_PortalProvider } from 'react-aria'
 import { Button, Checkbox, CheckboxGroup, Drawer, Toast, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { CalendarArrowUp, RotateCcw, Sparkles } from 'lucide-react'
 import { useApp } from './store'
-import { pasarDia } from './dominio/acciones'
-import { fechaLarga, mayus, siguienteLectivo } from './dominio/base'
+import { irADia, pasarDia } from './dominio/acciones'
+import { fechaCorta, fechaLarga, mayus, sumarHabiles } from './dominio/base'
 import { NIVELES, NIVEL_NOMBRE, SEDES_BASE } from './dominio/catalogo'
+import { hitos } from './dominio/reglas'
 import { DemoCtx, MenuProvider } from './components/ui'
 import { Bienvenida, CUENTAS, Ingreso, Perfil } from './screens/Acceso'
 import { AsistenciaFamilia, InicioFamilia, NotasFamilia } from './screens/Familia'
 import { Avisos, Comunicados, Horario, Pagos, Tareas } from './screens/Gestiones'
 import { InicioDocente, RegistroNotas, TomarAsistencia } from './screens/Docente'
+import { Cierre } from './screens/Cierre'
 import { Configuracion, InicioDireccion } from './screens/Direccion'
 import { Postular, Ratificacion, Seguimiento } from './screens/Matricula'
 import { Admision, InicioSecretaria } from './screens/Secretaria'
@@ -37,6 +39,7 @@ function Ruteo() {
     case 'asistencia': return rol === 'docente' ? <TomarAsistencia /> : <AsistenciaFamilia key={alumno?.id} />
     case 'notas': return <NotasFamilia />
     case 'registro': return <RegistroNotas />
+    case 'cierre': return <Cierre />
     case 'tareas': return <Tareas />
     case 'pagos': return <Pagos key={alumno?.id} />
     case 'horario': return <Horario />
@@ -89,7 +92,8 @@ function PanelPrueba({ listo }: { listo?: () => void }) {
         </div>
       </Grupo>
       <Grupo titulo={mayus(fechaLarga(d.hoy))}>
-        <Button variant="secondary" fullWidth className="bg-white" isDisabled={d.hoy >= '2027-12-17'} onPress={() => hacer(pasarDia, `Hoy es ${fechaLarga(siguienteLectivo(d.hoy))}`)}><CalendarArrowUp className="size-4" /> Pasar al siguiente día de clases</Button>
+        <Button variant="secondary" fullWidth className="bg-white" isDisabled={d.hoy >= '2028-02-14'} onPress={() => hacer(pasarDia, `Hoy es ${fechaLarga(sumarHabiles(d.hoy, 1))}`)}><CalendarArrowUp className="size-4" /> Pasar al siguiente día hábil</Button>
+        {hitos(d).map((h) => <button key={h.f} type="button" onClick={() => hacer((x) => irADia(x, h.f), `Hoy es ${fechaLarga(h.f)}`)} className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2.5 text-left text-sm hover:bg-lav-200"><span className="font-semibold">{h.t}</span><span className="shrink-0 text-muted">{fechaCorta(h.f)}{h.f > '2028' ? ' 2028' : ''}</span></button>)}
       </Grupo>
       <Grupo titulo="Colegio">
         <ToggleButtonGroup fullWidth disallowEmptySelection className={grupo} selectedKeys={[c.gestion]} onSelectionChange={(k) => configurar({ gestion: [...k][0] as 'privada' })} aria-label="Tipo de gestión"><ToggleButton id="privada">Privado</ToggleButton><ToggleButton id="publica"><ToggleButtonGroup.Separator />Público</ToggleButton></ToggleButtonGroup>

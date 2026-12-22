@@ -4,10 +4,11 @@ import { AlertTriangle, BookX, Building2, FileCheck2, GraduationCap, Info, Plus,
 import { useApp, type Ruta } from '../store'
 import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, mayus, miles, sumarDias } from '../dominio/base'
 import { NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
-import { alertas, alumnosDe2027, asistenciaGrupo, cobranza, dondeEstudia, gradoDe, nombreCorto, plazo, seccionPor } from '../dominio/reglas'
+import { tablero } from '../dominio/cierre'
+import { alertas, alumnosDe2027, asistenciaGrupo, cobranza, dondeEstudia, gradoDe, nombreCorto, nombrePeriodo, periodoEnCierre, plazo, seccionPor } from '../dominio/reglas'
 import type { Sede } from '../dominio/tipos'
 import { IlusSede } from '../components/Ilustraciones'
-import { AccionTarjeta, Anillo, Campo, Encabezado, Fila, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
+import { AccionTarjeta, Anillo, Campo, Elegir, Encabezado, Fila, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
 import { Nomina } from './Secretaria'
 
 export function InicioDireccion() {
@@ -29,13 +30,17 @@ export function InicioDireccion() {
   const inc = d.incidencias.filter((i) => i.estado !== 'cerrada').length
   const rec = d.reclamos.filter((r) => r.estado === 'pendiente').sort((a, b) => a.limite.localeCompare(b.limite))
   const perm = d.permisos.filter((p) => p.estado === 'pendiente').length
+  const rect = d.rectificaciones.filter((r) => r.estado === 'pendiente').length
+  const enCierre = periodoEnCierre(d)
+  const cierre = useMemo(() => (enCierre === null ? null : tablero(d, enCierre, sede)), [d, enCierre, sede])
+  const abierto = !!cierre && cierre.cerradas.length < cierre.filas.length
   return (
     <Pantalla encabezado={<Encabezado />}>
       <p className="text-sm font-medium text-muted">{mayus(fechaLarga(d.hoy))}</p>
       <h1 className="mt-0.5 text-[30px] font-extrabold leading-tight tracking-tight">Hola, {yo.nombres}</h1>
       <div className="mt-3">{multiSede ? <SelectorSede compacto /> : <Chip variant="soft" color="accent">{d.config.sedes[0].nombre}</Chip>}</div>
       <div className="mt-4 flex items-center gap-4 rounded-[28px] bg-lav-100 p-5">
-        <div className="flex-1"><p className="text-sm font-semibold text-lav-600">Asistencia de hoy</p><p className="mt-1 text-[40px] font-extrabold leading-none tracking-tight tabular">{x.hoy.total ? `${x.hoy.pct}%` : '—'}</p><p className="mt-1.5 text-sm text-muted">{miles(x.hoy.van)} de {miles(x.hoy.total)} alumnos{x.hoy.sin ? ` · ${x.hoy.sin} por registrar` : ''}</p></div>
+        <div className="flex-1"><p className="text-sm font-semibold text-lav-600">Asistencia de hoy</p><p className="mt-1 text-[40px] font-extrabold leading-none tracking-tight tabular">{x.hoy.total ? `${x.hoy.pct}%` : '—'}</p><p className="mt-1.5 text-sm text-muted">{esLectivo(d.hoy) ? `${miles(x.hoy.van)} de ${miles(x.hoy.total)} alumnos${x.hoy.sin ? ` · ${x.hoy.sin} por registrar` : ''}` : 'Hoy no hay clases'}</p></div>
         <Anillo valor={x.hoy.pct} texto={<Users className="size-6 text-lav-600" />} etiqueta="Asistencia de hoy" tam="5rem" />
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2.5">
@@ -49,8 +54,10 @@ export function InicioDireccion() {
           <button key={t} type="button" onClick={() => ir(r)} className="rounded-[22px] bg-white p-3.5 text-left shadow-sm"><span className={`flex size-9 items-center justify-center rounded-xl ${c}`}><I className="size-4.5" aria-hidden="true" /></span><p className="mt-2 text-xl font-extrabold tabular">{v}</p><p className="text-xs font-semibold text-muted">{t}</p></button>
         ))}
       </div>
-      {(rec.length > 0 && esPrivada) || perm > 0 ? (
+      {(rec.length > 0 && esPrivada) || perm > 0 || rect > 0 || abierto ? (
         <><Titulo>Pendientes de dirección</Titulo><div className="flex flex-col gap-2">
+          {abierto && <Fila icono={<FileCheck2 className="size-5" />} color="bg-mint-100 text-mint-700" titulo={`Cierre del ${nombrePeriodo(d, enCierre!)}`} detalle={`${cierre!.entregados} de ${cierre!.registros} registros · ${cierre!.listas.length} secciones listas`} onPress={() => ir('cierre')} />}
+          {rect > 0 && <Fila icono={rect} titulo="Rectificaciones de notas por aprobar" onPress={() => ir('cierre')} />}
           {esPrivada && rec.slice(0, 2).map((r) => <Fila key={r.codigo} icono={<ShieldAlert className="size-5" />} color="bg-peach-100 text-peach-700" titulo={mayus(`${r.tipo} ${r.codigo}`)} detalle={`Responder: ${plazo(d.hoy, r.limite)}`} onPress={() => ir('cobranza', r.codigo)} />)}
           {perm > 0 && <Fila icono={perm} titulo="Permisos del personal por aprobar" onPress={() => ir('personal')} />}
         </div></>
@@ -62,8 +69,8 @@ export function InicioDireccion() {
         </div>
         <p className="mt-3 text-sm text-muted">En porcentaje; el eje empieza en 85. El día más bajo fue el {fechaMedia(x.dias.find((y) => y.v === min)!.f)}.</p>
       </div>
-      <Titulo>Hoy por nivel</Titulo>
-      <div className="flex flex-col gap-2.5 rounded-[24px] bg-white p-4 shadow-sm">
+      {esLectivo(d.hoy) && <Titulo>Hoy por nivel</Titulo>}
+      <div className={`flex-col gap-2.5 rounded-[24px] bg-white p-4 shadow-sm ${esLectivo(d.hoy) ? 'flex' : 'hidden'}`}>
         {x.niveles.map(({ n, v }) => <div key={n} className="flex items-center gap-3"><span className="w-20 text-sm font-semibold">{NIVEL_NOMBRE[n]}</span><span className="h-3 flex-1 overflow-hidden rounded-full bg-lav-50"><span className="block h-full rounded-full bg-accent" style={{ width: `${v.pct}%` }} /></span><span className="w-12 text-right text-sm font-bold tabular">{v.pct}%</span></div>)}
       </div>
       <Titulo>Alertas tempranas ({x.alertas.length})</Titulo>
@@ -71,7 +78,7 @@ export function InicioDireccion() {
         {!x.alertas.length && <Vacio>Sin alertas.</Vacio>}
         {x.alertas.slice(0, 4).map((y) => <Fila key={y.a.id} icono={y.tipo === 'notas' ? <BookX className="size-5" /> : <AlertTriangle className="size-5" />} color={y.tipo === 'notas' ? 'bg-lav-100 text-lav-600' : 'bg-peach-100 text-peach-700'} titulo={nombreCorto(y.a)} detalle={<>{y.motivo}<span className="block text-xs">{dondeEstudia(d, y.a)}</span></>} onPress={() => ir('alumnos', y.a.id)} />)}
       </div>
-      {multiSede && sede === 'todas' && <><Titulo>Sedes</Titulo><div className="flex flex-col gap-2">{x.sedes.map(({ s, n, v }) => <button key={s.id} type="button" onClick={() => ver({ sede: s.id })} className="flex items-center gap-3 rounded-[22px] bg-white p-3 text-left shadow-sm"><IlusSede color={s.color} className="h-12 w-14 shrink-0" /><span className="min-w-0 flex-1"><span className="block font-semibold">{s.nombre}</span><span className="block text-sm text-muted">{s.distrito} · {miles(n)} alumnos</span></span><span className="text-right"><span className="block font-extrabold tabular">{n ? `${v}%` : '—'}</span><span className="block text-xs text-muted">hoy</span></span></button>)}</div></>}
+      {multiSede && sede === 'todas' && <><Titulo>Sedes</Titulo><div className="flex flex-col gap-2">{x.sedes.map(({ s, n, v }) => <button key={s.id} type="button" onClick={() => ver({ sede: s.id })} className="flex items-center gap-3 rounded-[22px] bg-white p-3 text-left shadow-sm"><IlusSede color={s.color} className="h-12 w-14 shrink-0" /><span className="min-w-0 flex-1"><span className="block font-semibold">{s.nombre}</span><span className="block text-sm text-muted">{s.distrito} · {miles(n)} alumnos</span></span><span className="text-right"><span className="block font-extrabold tabular">{n && esLectivo(d.hoy) ? `${v}%` : '—'}</span><span className="block text-xs text-muted">hoy</span></span></button>)}</div></>}
       <Titulo>Acciones</Titulo>
       <div className="grid grid-cols-2 gap-2.5">
         <AccionTarjeta icono={FileCheck2} color="text-mint-700" texto="Nómina por sección" onPress={() => setNomina(true)} />
@@ -131,6 +138,12 @@ export function Configuracion() {
           <Label className="text-base font-bold">Periodos de evaluación</Label>
           <div className="mt-2 flex gap-5">{([['bimestre', '4 bimestres'], ['trimestre', '3 trimestres']] as const).map(([v, t]) => <Radio key={v} value={v}><Radio.Content><Radio.Control><Radio.Indicator /></Radio.Control>{t}</Radio.Content></Radio>)}</div>
         </RadioGroup>
+        <p className="mt-5 text-base font-bold">Cierre de cada periodo</p>
+        <p className="text-sm text-muted">Días hábiles después del último día.</p>
+        <div className="mt-2 grid grid-cols-2 gap-3">
+          <Elegir label="Docentes entregan" valor={String(c.cierre.entrega)} onChange={(v) => configurar({ cierre: { entrega: +v, libretas: Math.max(+v, c.cierre.libretas) } })} opciones={[1, 2, 3, 4].map((n) => ({ id: String(n), t: `${n} ${n === 1 ? 'día' : 'días'}` }))} />
+          <Elegir label="Libretas" valor={String(c.cierre.libretas)} onChange={(v) => configurar({ cierre: { ...c.cierre, libretas: +v } })} opciones={[1, 2, 3, 4, 5].filter((n) => n >= c.cierre.entrega).map((n) => ({ id: String(n), t: `${n} ${n === 1 ? 'día' : 'días'}` }))} />
+        </div>
         <p className="mt-5 text-base font-bold">Escala de calificación 2027</p>
         <div className="mt-2 flex flex-col gap-2">{[['Inicial y 1.° de primaria', 'AD, A, B, C'], ['Desde 2.° de primaria', '0 a 20'], ['Conducta', '0 a 20']].map(([g, e]) => <div key={g} className="flex items-center justify-between gap-3 rounded-2xl bg-lav-50 p-3"><span className="text-sm font-semibold">{g}</span><Chip size="sm" variant="soft" color="accent">{e}</Chip></div>)}</div>
         <Alert status="accent" className="mt-3"><Alert.Indicator><Info className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>Mínimo aprobatorio: 11. Clases del {fechaCorta('2027-03-08')} al {fechaCorta('2027-12-17')}.</Alert.Description></Alert.Content></Alert>

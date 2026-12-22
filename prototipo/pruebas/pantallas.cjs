@@ -1,22 +1,24 @@
-// Abre todas las pantallas de cada perfil, en colegio privado y público, y busca errores, texto roto y desbordes a 390 y 360 px.
+// Abre todas las pantallas de cada perfil, en colegio privado y público y en varios momentos del año, y busca errores, texto roto y desbordes a 390 y 360 px.
 const { chromium } = require('playwright')
 const URL = process.env.URL || 'http://localhost:4173/'
 const out = process.argv[2]
 const RUTAS = {
   '98100001': ['apoderado', ['inicio', 'asistencia', 'notas', 'tareas', 'pagos', 'comunicados', 'avisos', 'horario', 'comedor', 'movilidad', 'biblioteca', 'ficha', 'tramites', 'matricula', 'postular']],
   '99400003': ['alumno', ['inicio', 'tareas', 'notas', 'horario', 'asistencia', 'carne', 'biblioteca', 'comedor', 'movilidad', 'comunicados']],
-  '99200001': ['docente', ['inicio', 'asistencia', 'registro', 'tareas', 'alumnos', 'horario', 'convivencia', 'comunicados', 'tramites', 'ambientes', 'personal']],
-  '99200002': ['docente', ['inicio', 'asistencia', 'registro', 'tareas', 'horario']],
-  '99300001': ['secretaria', ['inicio', 'admision', 'alumnos', 'tramites', 'comunicados', 'cobranza', 'topico', 'biblioteca', 'comedor']],
-  '99300002': ['direccion', ['inicio', 'alumnos', 'admision', 'cobranza', 'convivencia', 'topico', 'tramites', 'comunicados', 'personal', 'horarios', 'ambientes', 'reportes', 'configuracion']],
+  '99200001': ['docente', ['inicio', 'asistencia', 'registro', 'cierre', 'tareas', 'alumnos', 'horario', 'convivencia', 'comunicados', 'tramites', 'ambientes', 'personal']],
+  '99200002': ['docente', ['inicio', 'asistencia', 'registro', 'cierre', 'tareas', 'horario']],
+  '99300001': ['secretaria', ['inicio', 'admision', 'cierre', 'alumnos', 'tramites', 'comunicados', 'cobranza', 'topico', 'biblioteca', 'comedor']],
+  '99300002': ['direccion', ['inicio', 'cierre', 'alumnos', 'admision', 'cobranza', 'convivencia', 'topico', 'tramites', 'comunicados', 'personal', 'horarios', 'ambientes', 'reportes', 'configuracion']],
 }
 ;(async () => {
   const b = await chromium.launch()
   const fallas = []
-  const revisar = async (dni, rol, rutas, publico, ancho) => {
+  const { datosIniciales } = await import('../src/dominio/inicio.ts')
+  const revisar = async (dni, rol, rutas, publico, ancho, hoy) => {
     const ctx = await b.newContext({ viewport: { width: ancho, height: 844 } })
     const p = await ctx.newPage()
-    const aqui = () => `${dni}/${rol}${publico ? '/publico' : ''}/${ancho}`
+    if (hoy) await ctx.addInitScript((x) => { if (!localStorage.getItem('colegio-prueba-datos')) localStorage.setItem('colegio-prueba-datos', x) }, JSON.stringify({ ...datosIniciales(), hoy }))
+    const aqui = () => `${dni}/${rol}${publico ? '/publico' : ''}/${ancho}${hoy ? `/${hoy}` : ''}`
     let ruta = ''
     p.on('pageerror', (e) => fallas.push(`${aqui()}/${ruta}: ${e}`))
     p.on('console', (m) => m.type() === 'error' && fallas.push(`${aqui()}/${ruta}: ${m.text()}`))
@@ -39,7 +41,7 @@ const RUTAS = {
       if (r.hash !== ruta) fallas.push(`${aqui()}/${ruta}: terminó en ${r.hash}`)
       if (r.raro) fallas.push(`${aqui()}/${ruta}: texto "${r.raro}"`)
       if (r.anchos.length) fallas.push(`${aqui()}/${ruta}: desborda ${r.anchos.join(' | ')}`)
-      if (out && !publico && ancho === 390) { await p.waitForTimeout(150); await p.screenshot({ path: `${out}/${rol}-${dni.slice(-1)}-${ruta}.png` }) }
+      if (out && !publico && ancho === 390) { await p.waitForTimeout(150); await p.screenshot({ path: `${out}/${rol}-${dni.slice(-1)}-${ruta}${hoy ?? ''}.png` }) }
     }
     await ctx.close()
   }
@@ -47,6 +49,9 @@ const RUTAS = {
   await Promise.all(casos.slice(0, 3).map(([d, [r, x]]) => revisar(d, r, x, false, 390)))
   await Promise.all(casos.slice(3).map(([d, [r, x]]) => revisar(d, r, x, false, 390)))
   await Promise.all([['98100001', 'apoderado'], ['99300001', 'secretaria'], ['99300002', 'direccion']].map(([d, r]) => revisar(d, r, RUTAS[d][1], true, 360)))
+  // Semana de gestión, después del cierre del año y al terminar la recuperación
+  const NO_CAMBIAN = ['postular', 'movilidad', 'biblioteca', 'comedor', 'ambientes', 'topico', 'configuracion', 'convivencia']
+  for (const hoy of ['2027-07-27', '2027-12-22', '2028-02-14']) await Promise.all(['98100001', '99400003', '99200001', '99300001', '99300002'].map((d) => revisar(d, RUTAS[d][0], RUTAS[d][1].filter((r) => !NO_CAMBIAN.includes(r)), false, 390, hoy)))
   await b.close()
   console.log(fallas.length ? [...new Set(fallas)].join('\n') : 'Todas las pantallas abren sin errores ni desbordes')
   process.exit(fallas.length ? 1 : 0)

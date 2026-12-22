@@ -29,6 +29,8 @@ export const diaSemana = (f: string) => aFecha(f).getUTCDay()
 export const diasEntre = (a: string, b: string) => Math.round((aFecha(b).getTime() - aFecha(a).getTime()) / 86400000)
 export const partes = (f: string) => ({ a: +f.slice(0, 4), m: +f.slice(5, 7), d: +f.slice(8, 10) })
 export const nombreMes = (m: number) => MESES[m - 1]
+/** Mes del año escolar: fuera de marzo a diciembre de 2027 se queda en el más cercano. */
+export const mesEscolar = (hoy: string) => (hoy > '2027-12-31' ? 12 : Math.max(3, +hoy.slice(5, 7)))
 export const ultimoDia = (a: number, m: number) => new Date(Date.UTC(a, m, 0)).getUTCDate()
 
 export const fechaCorta = (f: string) => `${partes(f).d} ${MESES[partes(f).m - 1].slice(0, 3)}`

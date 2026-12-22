@@ -206,6 +206,8 @@
 
 /* Al imprimir un documento sale solo la hoja */
 @media print {
+  .papel .overflow-x-auto { overflow: visible; }
+  .papel td, .papel th { position: static !important; max-width: none !important; }
   body * {
     visibility: hidden;
   }

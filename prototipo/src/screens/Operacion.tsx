@@ -3,9 +3,9 @@ import { Button, Chip, Label, ProgressBar, Tabs, toast } from '@heroui/react'
 import { CalendarClock, Clock3, Copy, Fingerprint, HeartPulse, Plus, TriangleAlert, Wrench } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { fechaLarga, fechaMedia, iso, lectivosEntre, mayus, miles, nombreMes, partes, relativa, sumarDias, sumarHabiles, ultimoDia, esHabil } from '../dominio/base'
+import { fechaLarga, fechaMedia, iso, lectivosEntre, mayus, miles, nombreMes, partes, relativa, sumarDias, sumarHabiles, ultimoDia, esHabil, mesEscolar } from '../dominio/base'
 import { AREAS, GRADO, NIVELES, NIVEL_NOMBRE, SECCIONES_DOCENTE, horarioDe, revisarHorario } from '../dominio/catalogo'
-import { alumnoPor, alumnosDe2027, apoderadoPor, areasEnRiesgo, asistenciaGrupo, dondeEstudia, gradoDe, nombreCorto, notaArea, periodoActual, periodos, saludDe, seccionPor } from '../dominio/reglas'
+import { alumnoPor, alumnosDe2027, apoderadoPor, areasEnRiesgo, asistenciaGrupo, dondeEstudia, gradoDe, nombreCorto, notaArea, periodos, saludDe, seccionPor, ultimoPeriodo } from '../dominio/reglas'
 import { AMBIENTES, BLOQUES_DIA, INVENTARIO } from '../dominio/servicios'
 import type { Nivel } from '../dominio/tipos'
 import { IlusSede } from '../components/Ilustraciones'
@@ -249,7 +249,7 @@ export function Reportes() {
     const por = (n: Nivel) => al.filter((a) => gradoDe(d, a).nivel === n)
     const grupos = { inicial: por('inicial'), primaria: por('primaria'), secundaria: por('secundaria') }
     const meses: Mes[] = []
-    for (let m = 3; m <= partes(d.hoy).m; m++) {
+    for (let m = 3; m <= mesEscolar(d.hoy); m++) {
       const dias = lectivosEntre(iso(2027, m, 1), d.hoy < iso(2027, m, ultimoDia(2027, m)) ? d.hoy : iso(2027, m, ultimoDia(2027, m)))
       if (!dias.length) continue
       // Se toma un día de cada tres: basta para la tendencia y mantiene ágil la pantalla
@@ -257,7 +257,7 @@ export function Reportes() {
       const v = (g: typeof al) => Math.round((muestra.reduce((t, f) => t + asistenciaGrupo(d, g, f).pct, 0) / muestra.length) * 10) / 10
       meses.push({ mes: mayus(nombreMes(m).slice(0, 3)), inicial: grupos.inicial.length ? v(grupos.inicial) : 100, primaria: grupos.primaria.length ? v(grupos.primaria) : 100, secundaria: grupos.secundaria.length ? v(grupos.secundaria) : 100 })
     }
-    const per = Math.max(0, periodoActual(d) - 1)
+    const per = ultimoPeriodo(d)
     const num = al.filter((a) => gradoDe(d, a).escala === 'vigesimal')
     const areas = [...new Set([...AREAS.primaria, ...AREAS.secundaria].map((y) => y.nombre))].map((n) => {
       const ns = num.map((a) => { const ar = AREAS[gradoDe(d, a).nivel].find((y) => y.nombre === n); return ar ? notaArea(d, a, per, ar) : null }).filter((y): y is number => typeof y === 'number')

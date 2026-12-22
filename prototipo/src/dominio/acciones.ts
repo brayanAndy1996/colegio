@@ -1,9 +1,9 @@
 // Acciones: reciben los datos, aplican la regla y devuelven los datos nuevos.
 // Ninguna modifica lo recibido. Si algo no se puede hacer, lanzan un Error con el motivo.
-import { fechaMedia, relativa, siguienteLectivo, sumarDias, sumarHabiles, titulo } from './base.ts'
+import { fechaMedia, relativa, sumarDias, sumarHabiles, titulo } from './base.ts'
 import { CONDUCTA, GRADO, empleado } from './catalogo.ts'
 import {
-  NOTA_MINIMA, alumnoPor, apoderadoPor, cuotas, destinatarios, dniOcupado, documentosPara, dondeEstudia, entregaDe, escalaDe, hayVacante, lista, marcaDe,
+  NE, alumnoPor, apoderadoPor, cierreDe, cuotas, destinatarios, dniOcupado, documentosPara, dondeEstudia, entregaDe, esBaja, escalaDe, hayVacante, lista, marcaDe, nombrePeriodo, periodos, registroDe,
   nombreCorto, perfilesDe, puedeEvaluarse, revisarGrado, seccionPor, vacantesSeccion,
 } from './reglas.ts'
 import type {
@@ -195,18 +195,26 @@ export function resolverJustificacion(d: Datos, id: string, aceptar: boolean): D
 }
 
 // ---------- Notas ----------
+export function notaValida(d: Datos, s: Parameters<typeof escalaDe>[1], area: string, a: Alumno, n: Pick<NotaReg, 'v'>) {
+  if (n.v === NE) return
+  const literal = area !== CONDUCTA.nombre && escalaDe(d, s) === 'literal'
+  if (literal ? !['AD', 'A', 'B', 'C'].includes(String(n.v)) : typeof n.v !== 'number' || !Number.isInteger(n.v) || n.v < 0 || n.v > 20) falla(`La nota de ${nombreCorto(a)} no es válida`)
+}
+/** Una nota baja necesita recomendación (o descripción, si es conducta) y un alumno no evaluado, un motivo. */
+export const faltaTexto = (n: NotaReg) => (esBaja(n.v) && (n.rec ?? '').trim().length < 10) || (n.v === NE && !(n.rec ?? '').trim())
 /** Guarda las notas de una competencia. Al publicar exige recomendación si está por debajo del mínimo. */
 export function guardarNotas(d: Datos, seccion: string, per: number, area: string, comp: number, notas: Record<string, NotaReg>, publicar: boolean): Datos {
   const s = seccionPor(d, seccion)!
-  const literal = area !== CONDUCTA.nombre && escalaDe(d, s) === 'literal'
+  if (cierreDe(d, per, seccion)) falla(`El ${nombrePeriodo(d, per)} de ${s.nombre} está cerrado. Pide una rectificación.`)
+  if (registroDe(d, per, s, area).estado === 'entregado') falla('Ya entregaste este registro. Dirección te lo puede devolver.')
+  if (d.hoy < periodos(d)[per].desde) falla('Ese periodo aún no empieza')
   let r: Datos = { ...d, notas: { ...d.notas } }
   for (const [id, n] of Object.entries(notas)) {
     const a = alumnoPor(d, id)!
-    if (literal ? !['AD', 'A', 'B', 'C'].includes(String(n.v)) : typeof n.v !== 'number' || !Number.isInteger(n.v) || n.v < 0 || n.v > 20) falla(`La nota de ${nombreCorto(a)} no es válida`)
-    const baja = literal ? n.v === 'C' : (n.v as number) < NOTA_MINIMA
-    if (publicar && baja && (n.rec ?? '').trim().length < 10) falla(`Falta la recomendación para ${nombreCorto(a)} (nota por debajo del mínimo)`)
+    notaValida(d, s, area, a, n)
+    if (publicar && faltaTexto(n)) falla(n.v === NE ? `Indica por qué ${nombreCorto(a)} no fue ${a.sexo === 'F' ? 'evaluada' : 'evaluado'}` : area === CONDUCTA.nombre ? `Falta describir la conducta de ${nombreCorto(a)} (nota por debajo del mínimo)` : `Falta la recomendación para ${nombreCorto(a)} (nota por debajo del mínimo)`)
     r.notas[`${id}|${per}|${area}|${comp}`] = { v: n.v, rec: n.rec?.trim() || undefined, pub: publicar }
-    if (publicar) r = avisar(r, a.apoderado, `Nueva nota de ${a.nombres}`, `${area}: ${n.v}`, { ruta: 'notas', alumno: id })
+    if (publicar) r = avisar(r, a.apoderado, `Nueva nota de ${a.nombres}`, `${area}: ${n.v === NE ? 'no evaluado' : n.v}`, { ruta: 'notas', alumno: id })
   }
   return r
 }
@@ -353,5 +361,6 @@ export function consumir(d: Datos, alumno: string, detalle: string, monto: numbe
 // ---------- Paso del tiempo ----------
 /** Adelanta la fecha de la prueba, nunca hacia atrás. */
 export const irADia = (d: Datos, fecha: string): Datos => ({ ...d, hoy: fecha > d.hoy ? fecha : d.hoy })
-export const pasarDia = (d: Datos): Datos => ({ ...d, hoy: siguienteLectivo(d.hoy) })
-export { nuevoId, relativa }
+/** Pasa al siguiente día hábil: en las semanas de gestión no hay clases, pero el colegio trabaja. */
+export const pasarDia = (d: Datos): Datos => ({ ...d, hoy: sumarHabiles(d.hoy, 1) })
+export { falla, nuevoId, relativa }

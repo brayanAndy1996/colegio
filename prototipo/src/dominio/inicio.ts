@@ -2,14 +2,14 @@
 import { sumarHabiles } from './base.ts'
 import { CONFIG_BASE } from './catalogo.ts'
 import { EJEMPLO, MATEO, ROSA, SOFIA, VALENTINA } from './poblacion.ts'
-import { documentosPara } from './reglas.ts'
+import { documentosPara, notaDe } from './reglas.ts'
 import type { Apoderado, Datos, GradoId, Postulacion, Tarea } from './tipos.ts'
 
 /** Un alumno de ejemplo de esa sección. */
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 5
+export const VERSION = 6
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}` })
@@ -27,7 +27,7 @@ function post(n: number, anio: 2027 | 2028, dia: string, al: [string, string, 'F
 }
 
 export function datosIniciales(): Datos {
-  return {
+  const d: Datos = {
     version: VERSION,
     hoy: HOY_INICIAL,
     config: structuredClone(CONFIG_BASE),
@@ -58,6 +58,13 @@ export function datosIniciales(): Datos {
     tomas: {},
     justificaciones: [],
     notas: {},
+    registros: {},
+    cierres: {},
+    comentarios: {},
+    recibidas: Object.fromEntries([MATEO, SOFIA, VALENTINA].map((x) => [`0|${x}`, '2027-05-12'])),
+    rectificaciones: [],
+    siagieNotas: {},
+    recuperacion: {},
     tareas: [
       t('t1', 'P4-A', 'Matemática', '99200001', 'Fracciones homogéneas', 'Resolver los ejercicios 1 al 12 de la página 48 del cuaderno de trabajo y explicar el ejercicio 12 con un dibujo.', '14', '18'),
       t('t2', 'P4-A', 'Comunicación', '99200003', 'Leyenda de mi región', 'Escribir una leyenda corta (una página) sobre la región de un familiar. Puede llevar ilustración.', '13', '20'),
@@ -85,7 +92,7 @@ export function datosIniciales(): Datos {
       { id: 'c2', de: '99300002', cargo: 'Dirección', para: { tipo: 'colegio' }, tipo: 'importante', titulo: 'Simulacro de sismo', cuerpo: 'El jueves 20 de mayo a las 10:00 a. m. realizaremos un simulacro de evacuación. Verifique que el contacto de emergencia de su hijo esté al día en la ficha.', fecha: '2027-05-14', hora: '3:20 p. m.' },
       { id: 'c3', de: '99200001', cargo: 'Carlos Mendoza, tutor de 4.° A', para: { tipo: 'seccion', id: 'central-P4-A' }, tipo: 'general', titulo: 'Reunión de padres de 4.° A', cuerpo: 'Viernes 21 de mayo, 6:00 p. m., en el aula 207. Revisaremos los resultados del I bimestre y el plan del II bimestre.', fecha: '2027-05-13', hora: '11:05 a. m.' },
       { id: 'c4', de: '99300001', cargo: 'Secretaría académica', para: { tipo: 'colegio' }, tipo: 'general', titulo: 'Libretas del I bimestre disponibles', cuerpo: 'Las libretas del I bimestre ya se pueden ver en la sección Notas.', fecha: '2027-05-12', hora: '9:00 a. m.' },
-      { id: 'c5', de: '99300002', cargo: 'Dirección', para: { tipo: 'docentes' }, tipo: 'general', titulo: 'Registro de notas del II bimestre', cuerpo: 'Las notas se registran por competencia, de 0 a 20 desde 2.° de primaria. Si la nota es menor a 11, incluyan una recomendación para la familia.', fecha: '2027-05-10', hora: '8:10 a. m.' },
+      { id: 'c5', de: '99300002', cargo: 'Dirección', para: { tipo: 'docentes' }, tipo: 'general', titulo: 'Registro de notas del II bimestre', cuerpo: 'Las notas se registran por competencia, de 0 a 20 desde 2.° de primaria. Si la nota es menor a 11, incluyan una recomendación para la familia. Los registros se entregan desde el lunes 19 de julio.', fecha: '2027-05-10', hora: '8:10 a. m.' },
     ],
     lecturas: { [`c3|${ROSA.dni}`]: '2027-05-13', [`c4|${ROSA.dni}`]: '2027-05-12' },
     respuestas: {},
@@ -135,4 +142,9 @@ export function datosIniciales(): Datos {
       { id: 'k3', alumno: SOFIA, detalle: 'Almuerzo del día', fecha: '2027-05-14', hora: '1:10 p. m.', monto: -9 },
     ],
   }
+  // Una rectificación del I bimestre espera la decisión de dirección
+  const al = de('central-P4-B', 5)
+  const nota = notaDe(d, al, 0, 'Matemática', 1)!.v as number
+  d.rectificaciones = [{ id: 'rc1', alumno: al.id, per: 0, area: 'Matemática', comp: 1, de: nota, a: Math.min(20, nota + 2), motivo: 'Faltó sumar la práctica calificada del 28 de abril, que rindió después por salud.', sustento: 'practica-28-abril.pdf', pide: '99200001', fecha: '2027-05-14', estado: 'pendiente' }]
+  return d
 }

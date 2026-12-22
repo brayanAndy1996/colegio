@@ -1,11 +1,11 @@
 // Reglas y consultas: todo lo que se calcula a partir de los datos guardados.
 import {
-  PERIODOS, azar, diaSemana, elegir, esLectivo, fechaCorta, habilesHasta, iso, lectivosEntre, nombreMes, partes, semilla, sinTildes, sumarDias, ultimoDia,
+  PERIODOS, azar, diaSemana, elegir, esLectivo, fechaCorta, fechaMedia, habilesHasta, iso, lectivosEntre, mesEscolar, nombreMes, partes, semilla, sinTildes, sumarDias, sumarHabiles, ultimoDia,
 } from './base.ts'
-import { AREAS, CONDUCTA, GRADO, GRADOS, SECCIONES_DOCENTE, empleado, secciones, siguienteGrado, type Area } from './catalogo.ts'
+import { AREAS, CONDUCTA, GRADO, GRADOS, SECCIONES_DOCENTE, docenteDe, empleado, secciones, siguienteGrado, type Area } from './catalogo.ts'
 import { EJEMPLO, MATEO, ROSA, SOFIA, VALENTINA, saludEjemplo } from './poblacion.ts'
 import type {
-  Alumno, Anio, Apoderado, Comunicado, Cuota, Datos, DocPost, Escala, GradoId, Marca, NotaReg, PagoHecho, Postulacion, Rol, Salud, Seccion, Tarea, Entrega,
+  Alumno, Anio, Apoderado, Aviso, Cierre, Comunicado, Cuota, Datos, DocPost, Escala, GradoId, Marca, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tarea, Entrega,
 } from './tipos.ts'
 
 // ---------- Personas ----------
@@ -118,7 +118,12 @@ export function vacantes(d: Datos, anio: Anio, sede: string, grado: GradoId) {
     return { aforo, ocupadas, separadas: posts.length, inclusion: 0, libres: Math.max(0, aforo - ocupadas - posts.length) }
   }
   const previo = GRADOS[GRADOS.findIndex((x) => x.id === grado) - 1]
-  const pasan = previo ? alumnosDe2027(d).filter((a) => { const s = seccionPor(d, a.seccion)!; return s.sede === sede && s.grado === previo.id && d.ratificaciones[a.id]?.continua !== false }).length : 0
+  // Pasa quien viene del grado anterior; quien permanece ocupa otra vez su grado
+  const pasan = alumnosDe2027(d).filter((a) => {
+    const s = seccionPor(d, a.seccion)!
+    if (s.sede !== sede || d.ratificaciones[a.id]?.continua === false) return false
+    return situacionDe(d, a).estado === 'permanece' ? s.grado === grado : s.grado === previo?.id
+  }).length
   const nuevos = alumnosDe2028(d).filter((a) => { const s = seccionPor(d, a.seccion)!; return s.sede === sede && s.grado === grado })
   const quedan = Math.max(0, aforo - pasan - nuevos.length - posts.length)
   const inclusion = Math.min(quedan, Math.max(0, secs.length * 2 - nuevos.filter((a) => a.nee).length - posts.filter((p) => p.nee).length))
@@ -210,37 +215,246 @@ export function periodoActual(d: Datos) {
   const i = ps.findIndex((p) => d.hoy <= p.hasta)
   return i < 0 ? ps.length - 1 : i
 }
+/** Último periodo que ya terminó (0 si todavía no termina ninguno). */
+export const ultimoPeriodo = (d: Datos) => Math.max(0, periodos(d).filter((p) => d.hoy > p.hasta).length - 1)
+export const nombrePeriodo = (d: Datos, per: number) => `${periodos(d)[per].n} ${d.config.periodo}`
+
+// ---------- Cierre de periodo ----------
+/** Las libretas anteriores a esta fecha ya estaban entregadas cuando empieza la prueba. */
+const INICIO_PRUEBA = '2027-05-17'
+/**
+ * Fechas del cierre. Se abre el lunes de la última semana; docentes y dirección tienen unos días hábiles después.
+ * Si nadie cierra en la prueba, pasados 10 días hábiles el periodo se da por cerrado para que el año siga.
+ */
+export const fechasCierre = (d: Datos, per: number) => memo(d, `fc${per}`, () => {
+  const { hasta } = periodos(d)[per]
+  const { entrega, libretas } = d.config.cierre
+  return { abre: sumarDias(hasta, 1 - diaSemana(hasta)), fin: hasta, entrega: sumarHabiles(hasta, entrega), libretas: sumarHabiles(hasta, libretas), olvido: sumarHabiles(hasta, libretas + 10) }
+})
+/** Periodo cuyo cierre está en marcha, si hay alguno. */
+export function periodoEnCierre(d: Datos): number | null {
+  const i = periodos(d).findIndex((_, per) => { const f = fechasCierre(d, per); return f.libretas >= INICIO_PRUEBA && d.hoy >= f.abre && d.hoy <= f.olvido })
+  return i < 0 ? null : i
+}
+export function cierreDe(d: Datos, per: number, seccion: string): Cierre | null {
+  const g = d.cierres[`${per}|${seccion}`]
+  if (g) return g
+  const f = fechasCierre(d, per)
+  return f.libretas < INICIO_PRUEBA || d.hoy > f.olvido ? { fecha: f.libretas, por: 'Patricia Salazar' } : null
+}
+/** Último periodo cerrado de una sección, o -1. */
+export const ultimoCerrado = (d: Datos, seccion: string) => periodos(d).reduce((r, _, per) => (cierreDe(d, per, seccion) ? per : r), -1)
+export const areasCierre = (s: Seccion): Area[] => [...AREAS[GRADO[s.grado].nivel], CONDUCTA]
+/** Cuenta de prueba a cargo de ese registro; null si lo lleva un docente simulado. */
+export const cargoDe = (s: Seccion, area: string): string | null =>
+  Object.entries(SECCIONES_DOCENTE).find(([dni, xs]) => xs.some((x) => x.seccion === s.id) && (area === CONDUCTA.nombre ? s.tutor === dni : (empleado(dni)?.area ?? area) === area))?.[0] ?? null
+export const quienRegistra = (s: Seccion, area: string) => (area === CONDUCTA.nombre ? nombreCorto(empleado(s.tutor)!) : docenteDe(s, area))
+
+/** Registros que las cuentas de prueba ya entregaron al empezar el cierre. */
+const YA_ENTREGADOS = new Set(['central-P5-A|Matemática', 'central-I5-A|Personal Social'])
+export const registroDe = (d: Datos, per: number, s: Seccion, area: string): Registro => memo(d, `rg${per}|${s.id}|${area}`, () => {
+  const k = `${per}|${s.id}|${area}`
+  const g = d.registros[k]
+  const f = fechasCierre(d, per)
+  if (cierreDe(d, per, s.id)) return g?.estado === 'entregado' ? g : { estado: 'entregado', fecha: f.entrega, por: quienRegistra(s, area) }
+  const demo = cargoDe(s, area)
+  // Un docente simulado corrige lo observado al día siguiente
+  if (g) return g.estado === 'observado' && !demo && d.hoy > g.fecha! ? { estado: 'entregado', fecha: sumarHabiles(g.fecha!, 1), por: quienRegistra(s, area) } : g
+  if (d.hoy < f.abre) return { estado: 'abierto' }
+  const listo = (fecha: string): Registro => (d.hoy >= fecha ? { estado: 'entregado', fecha, por: quienRegistra(s, area) } : { estado: 'abierto' })
+  if (demo) return YA_ENTREGADOS.has(`${s.id}|${area}`) ? listo(f.abre) : { estado: 'abierto' }
+  const x = azar(`rg${k}`)
+  // Unos pocos se atrasan: entregan al día siguiente del recordatorio o cuatro días tarde
+  const recordado = d.recordatorios[`reg|${k}`]
+  if (x > 0.975) return listo(recordado ? sumarHabiles(recordado, 1) : sumarHabiles(f.entrega, 4))
+  return listo(sumarHabiles(f.abre, Math.floor((x / 0.976) * (habilesHasta(f.abre, f.entrega) + 1))))
+})
+
+// ---------- Notas de ejemplo ----------
 export const NOTA_MINIMA = 11
+export const NE = 'NE'
 const LETRAS = ['C', 'B', 'A', 'AD']
+export const esBaja = (v: number | string) => (typeof v === 'number' ? v < NOTA_MINIMA : v === 'C')
 export const claveNota = (a: string, per: number, area: string, comp: number) => `${a}|${per}|${area}|${comp}`
+const RECOMENDACION: Record<string, string[]> = {
+  'Matemática': ['Resolver en casa dos problemas al día y explicar en voz alta cada paso.', 'Repasar las tablas y las fracciones con objetos de la casa.'],
+  'Comunicación': ['Leer 15 minutos al día y contar con sus palabras lo que entendió.', 'Escribir un párrafo cada tarde y revisar juntos las tildes y los puntos.'],
+  'Inglés': ['Escuchar una canción en inglés y anotar cinco palabras nuevas por semana.', 'Practicar diálogos cortos de saludo y rutina con un familiar.'],
+  Conducta: ['Interrumpió varias clases y usó el celular sin permiso. Se conversó con la familia y firmó un compromiso.', 'Llegó tarde después del recreo en varias ocasiones y discutió con sus compañeros. Tiene seguimiento de tutoría.'],
+}
+const recomendacion = (a: Alumno, area: string, comp: number) => elegir(RECOMENDACION[area] ?? [`Revisar el cuaderno de ${area} cada semana y completar las actividades pendientes.`, `Pedir apoyo al docente de ${area} en la hora de asesoría.`], `rc${a.id}${area}${comp}`)
+
+/** Lo que a las cuentas de prueba les falta completar para entregar: posición en la lista por sección, área y competencia. */
+const HUECOS: Record<string, { nota?: number[]; rec?: number[] }> = {
+  'central-P4-A|Matemática|3': { nota: [4, 11, 19] },
+  'central-P4-A|Matemática|2': { rec: [7] },
+  'central-P4-A|Conducta|0': { nota: [6, 20] },
+  'central-S2-B|Matemática|3': { nota: [2, 15] },
+  'central-I5-A|Comunicación|2': { nota: [3, 9] },
+}
+const huecoDe = (d: Datos, a: Alumno, area: string, comp: number): 'nota' | 'rec' | null => {
+  const h = HUECOS[`${a.seccion}|${area}|${comp}`]
+  if (!h) return null
+  const i = memo(d, `hu${a.seccion}`, () => new Map(lista(d, a.seccion).filter((x) => x.ejemplo && x.apoderado !== ROSA.dni).map((x, k) => [x.id, k]))).get(a.id) ?? -1
+  return h.nota?.includes(i) ? 'nota' : h.rec?.includes(i) ? 'rec' : null
+}
+function notaEjemplo(d: Datos, a: Alumno, per: number, area: string, comp: number): NotaReg {
+  const base = { [MATEO]: 15.6, [SOFIA]: 17.2, [VALENTINA]: 15.4 }[a.id] ?? 10.6 + azar(`ba${a.id}`) * 7
+  const nivel = base + per * 0.45 + (azar(`aa${a.id}${area}`) - 0.5) * 3.6 + (azar(`nn${a.id}${per}${area}${comp}`) - 0.5) * 2.4 + ({ 'Inglés': -0.9, 'Arte y Cultura': 1.3, Conducta: a.apoderado !== ROSA.dni && azar(`cx${a.id}`) < 0.012 ? -5 : 2.4 }[area] ?? 0)
+  const n = Math.max(7, Math.min(20, Math.round(nivel)))
+  const v = gradoDe(d, a).escala === 'literal' && area !== CONDUCTA.nombre ? LETRAS[n < 10 ? 0 : n < 13 ? 1 : n < 18 ? 2 : 3] : n
+  return { v, pub: true, rec: esBaja(v) ? recomendacion(a, area, comp) : undefined }
+}
 export function notaDe(d: Datos, a: Alumno, per: number, area: string, comp: number): NotaReg | null {
   const g = d.notas[claveNota(a.id, per, area, comp)]
   if (g) return g
   const p = periodos(d)[per]
-  if (!a.ejemplo || !p || d.hoy < p.desde) return null
-  const cerrado = d.hoy > p.hasta
-  if (!cerrado && !(comp === 0 && azar(`pa${a.seccion}${area}`) < 0.4 && area !== 'Matemática' && area !== 'Conducta')) return null
-  const base = { [MATEO]: 15.6, [SOFIA]: 17.2, [VALENTINA]: 15.4 }[a.id] ?? 10.6 + azar(`ba${a.id}`) * 7
-  const nivel = base + (azar(`aa${a.id}${area}`) - 0.5) * 3.6 + (azar(`nn${a.id}${per}${area}${comp}`) - 0.5) * 2.4 + ({ 'Inglés': -0.9, 'Arte y Cultura': 1.3, Conducta: 2.4 }[area] ?? 0)
-  const v = Math.max(7, Math.min(20, Math.round(nivel)))
-  return { v: gradoDe(d, a).escala === 'literal' ? LETRAS[v < 10 ? 0 : v < 13 ? 1 : v < 18 ? 2 : 3] : v, pub: true }
+  if (!p || d.hoy < p.desde || a.ingreso > p.hasta) return null
+  const s = seccionPor(d, a.seccion)!
+  const demo = cargoDe(s, area)
+  const cerrado = !!cierreDe(d, per, s.id)
+  const entregado = cerrado || registroDe(d, per, s, area).estado !== 'abierto'
+  if (!a.ejemplo) {
+    // Un alumno nuevo: lo califican los docentes simulados; el de la cuenta de prueba lo registra quien prueba
+    if (!entregado || (demo && !cerrado)) return null
+    return lectivosEntre(a.ingreso > p.desde ? a.ingreso : p.desde, p.hasta).length >= 15 ? notaEjemplo(d, a, per, area, comp) : { v: NE, pub: true, rec: `Ingresó el ${fechaMedia(a.ingreso)}` }
+  }
+  if (entregado) return demo && !cerrado && huecoDe(d, a, area, comp) === 'nota' ? null : notaEjemplo(d, a, per, area, comp)
+  if (d.hoy >= fechasCierre(d, per).abre) {
+    if (!demo) return azar(`pc${per}${a.seccion}${area}${comp}`) < 0.7 ? notaEjemplo(d, a, per, area, comp) : null
+    const h = huecoDe(d, a, area, comp)
+    if (h === 'nota') return null
+    if (h === 'rec') return { v: gradoDe(d, a).escala === 'literal' ? 'C' : 9, pub: false }
+    return { ...notaEjemplo(d, a, per, area, comp), pub: comp < 2 && area !== CONDUCTA.nombre }
+  }
+  return comp === 0 && azar(`pa${a.seccion}${area}`) < 0.4 && !demo && area !== 'Matemática' && area !== CONDUCTA.nombre ? notaEjemplo(d, a, per, area, comp) : null
 }
-/** Nota del área: promedio redondeado de sus competencias; con letras, el nivel que más se repite. */
-export function notaArea(d: Datos, a: Alumno, per: number, ar: Area, soloPublicadas = true): number | string | null {
-  const vs = ar.competencias.map((_, i) => notaDe(d, a, per, ar.nombre, i)).filter((n): n is NotaReg => !!n && (n.pub || !soloPublicadas)).map((n) => n.v)
-  if (!vs.length) return null
-  if (typeof vs[0] === 'number') return Math.round((vs as number[]).reduce((x, y) => x + y, 0) / vs.length)
-  return LETRAS.map((l) => ({ l, n: vs.filter((v) => v === l).length })).sort((x, y) => y.n - x.n || LETRAS.indexOf(x.l) - LETRAS.indexOf(y.l))[0].l
+/** Nota del área: promedio redondeado de sus competencias evaluadas; con letras, el nivel que más se repite. */
+export const combinar = (vs: (number | string)[]): number | string | null => {
+  const con = vs.filter((v) => v !== NE)
+  if (!con.length) return vs.length ? NE : null
+  if (typeof con[0] === 'number') return Math.round((con as number[]).reduce((x, y) => x + y, 0) / con.length)
+  return LETRAS.map((l) => ({ l, n: con.filter((v) => v === l).length })).sort((x, y) => y.n - x.n || LETRAS.indexOf(x.l) - LETRAS.indexOf(y.l))[0].l
 }
+export const notaArea = (d: Datos, a: Alumno, per: number, ar: Area, soloPublicadas = true) =>
+  combinar(ar.competencias.map((_, i) => notaDe(d, a, per, ar.nombre, i)).filter((n): n is NotaReg => !!n && (n.pub || !soloPublicadas)).map((n) => n.v))
 export const areasDe = (d: Datos, a: Alumno) => AREAS[gradoDe(d, a).nivel]
 export function promedio(d: Datos, a: Alumno, per: number): number | null {
   const ns = areasDe(d, a).map((x) => notaArea(d, a, per, x)).filter((n): n is number => typeof n === 'number')
   return ns.length ? Math.round((ns.reduce((x, y) => x + y, 0) / ns.length) * 10) / 10 : null
 }
 export function areasEnRiesgo(d: Datos, a: Alumno, per: number) {
-  return areasDe(d, a).filter((x) => { const n = notaArea(d, a, per, x); return typeof n === 'number' ? n < NOTA_MINIMA : n === 'C' })
+  return areasDe(d, a).filter((x) => { const n = notaArea(d, a, per, x); return n !== null && esBaja(n) })
 }
 export const notaConducta = (d: Datos, a: Alumno, per: number) => { const n = notaDe(d, a, per, CONDUCTA.nombre, 0); return n?.pub ? n.v : null }
+/** Comentario del tutor en la libreta. */
+export function comentarioDe(d: Datos, a: Alumno, per: number): string {
+  const g = d.comentarios[`${a.id}|${per}`]
+  if (g !== undefined || !cierreDe(d, per, a.seccion)) return g ?? ''
+  const mal = areasEnRiesgo(d, a, per).length
+  return elegir(mal > 2
+    ? ['Necesita apoyo diario en casa. Sugerimos una reunión para acordar un plan.', 'Con más constancia en las tareas puede mejorar. Quedamos atentos a coordinar con la familia.']
+    : mal ? [`Participa en clase. Conviene reforzar ${areasEnRiesgo(d, a, per)[0].nombre} con práctica en casa.`]
+      : ['Trabaja con orden y ayuda a sus compañeros. Sigue así.', 'Muestra interés y cumple con sus tareas. Buen periodo.', 'Participa con buenas ideas. Puede leer más por su cuenta.'], `co${a.id}${per}`)
+}
+/** Versión de la libreta: sube cada vez que se rectifica una nota después del cierre. */
+export const versionLibreta = (d: Datos, a: Alumno, per: number) => 1 + d.rectificaciones.filter((x) => x.alumno === a.id && x.per === per && x.estado === 'aprobada').length
+export const libretaRevisada = (d: Datos, a: Alumno, per: number) => {
+  if (d.recibidas[`${per}|${a.id}`]) return true
+  const c = cierreDe(d, per, a.seccion)
+  return !!c && !!a.ejemplo && a.apoderado !== ROSA.dni && azar(`lr${per}${a.id}`) < Math.min(0.9, 0.22 * Math.max(0, habilesHasta(c.fecha, d.hoy)))
+}
+
+// ---------- Cierre del año ----------
+/** Letra equivalente a una nota de 0 a 20. Criterio provisional del colegio: la norma 2027 aún no lo define. */
+export const nivelDe = (v: number | string) => (typeof v === 'string' ? v : v < 11 ? 'C' : v < 14 ? 'B' : v < 18 ? 'A' : 'AD')
+/** La nota anual de una competencia es la del último periodo en que se evaluó, no un promedio. */
+export function notaAnual(d: Datos, a: Alumno, area: string, comp: number): number | string | null {
+  for (let per = periodos(d).length - 1; per >= 0; per--) {
+    const n = notaDe(d, a, per, area, comp)
+    if (n?.pub && n.v !== NE) return n.v
+  }
+  return null
+}
+export const anualArea = (d: Datos, a: Alumno, ar: Area) => combinar(ar.competencias.map((_, i) => notaAnual(d, a, ar.nombre, i)).filter((v) => v !== null))
+/** La conducta anual sí se promedia. Por debajo de 11 lleva a matrícula condicional. */
+export function conductaAnual(d: Datos, a: Alumno): number | null {
+  const vs = periodos(d).map((_, i) => notaConducta(d, a, i)).filter((v): v is number => typeof v === 'number')
+  return vs.length ? Math.round(vs.reduce((x, y) => x + y, 0) / vs.length) : null
+}
+const FIN_DE_CICLO: GradoId[] = ['P2', 'P4', 'P6', 'S2', 'S5']
+/** Niveles de las competencias de un área; null si no se evaluó en todo el año. */
+export interface NivelesArea { nombre: string; niveles: (string | null)[] }
+export interface Resultado { estado: Situacion; areas: string[]; recuperar: { area: string; comp: number }[]; cargo?: string }
+/**
+ * Condiciones de promoción, recuperación y permanencia (RVM 094-2020 y 048-2024).
+ * `tras` indica que ya terminó la recuperación: entonces solo queda promovido o permanece.
+ */
+export function evaluarSituacion(grado: GradoId, areas: NivelesArea[], tras = false): Resultado {
+  const promovido: Resultado = { estado: 'promovido', areas: [], recuperar: [] }
+  if (GRADO[grado].nivel === 'inicial' || grado === 'P1') return promovido
+  const sec = grado[0] === 'S'
+  const fin = FIN_DE_CICLO.includes(grado)
+  const minimo = sec ? 3 : 4
+  const parte = (x: NivelesArea, f: (n: string) => boolean) => { const l = x.niveles.filter((n) => n !== null); return l.length ? l.filter(f).length / l.length : 0 }
+  const enC = (n: string | null) => n === 'C'
+  const alto = (n: string | null) => n === 'A' || n === 'AD'
+  const cumple = (l: NivelesArea[]) => (fin ? l.filter((x) => parte(x, alto) >= 0.5).length >= minimo && !l.some((x) => x.niveles.some(enC)) : l.every((x) => parte(x, enC) <= 0.5))
+  if (cumple(areas)) return promovido
+  if (tras) {
+    // En secundaria se puede pasar con un área en C, que se subsana hasta diciembre del año siguiente
+    const cargo = sec ? areas.find((x) => parte(x, enC) === 1 && cumple(areas.filter((y) => y !== x))) : undefined
+    return cargo ? { ...promovido, cargo: cargo.nombre } : { estado: 'permanece', areas: areas.filter((x) => x.niveles.some(enC)).map((x) => x.nombre), recuperar: [] }
+  }
+  const caidas = areas.filter((x) => (sec && fin ? parte(x, enC) >= 0.5 : parte(x, enC) > 0.5))
+  if (caidas.length >= 4) return { estado: 'permanece', areas: caidas.map((x) => x.nombre), recuperar: [] }
+  // Qué recuperar: lo que está en C y, en fin de ciclo, lo que falte para llegar al mínimo de áreas en A
+  const sim = areas.map((x) => ({ ...x, niveles: [...x.niveles] }))
+  const recuperar: Resultado['recuperar'] = []
+  const subir = (x: NivelesArea, comp: number) => { x.niveles[comp] = 'A'; recuperar.push({ area: x.nombre, comp }) }
+  for (const x of sim) if (fin || parte(x, enC) > 0.5) x.niveles.forEach((n, i) => { if (enC(n)) subir(x, i) })
+  while (!cumple(sim)) {
+    const x = sim.filter((y) => parte(y, alto) < 0.5).sort((y, z) => parte(z, alto) - parte(y, alto))[0]
+    if (!x) break
+    subir(x, x.niveles.findIndex((n) => n === 'B'))
+  }
+  return { estado: 'recuperacion', areas: [...new Set(recuperar.map((x) => x.area))], recuperar }
+}
+export const RECUPERACION = { desde: '2028-01-03', hasta: '2028-02-11', evalua: '2028-02-14' }
+export interface SituacionFinal extends Resultado { tras: boolean; condicional: boolean }
+export const situacionDe = (d: Datos, a: Alumno): SituacionFinal => memo(d, `sf${a.id}`, () => {
+  const nada: SituacionFinal = { estado: 'pendiente', areas: [], recuperar: [], tras: false, condicional: false }
+  if (a.ingreso >= '2028' || !cierreDe(d, periodos(d).length - 1, a.seccion)) return nada
+  const rec = d.recuperacion[a.id]
+  const areas = areasDe(d, a).map((ar) => ({ nombre: ar.nombre, niveles: ar.competencias.map((_, i) => rec?.notas[`${ar.nombre}|${i}`] ?? notaAnual(d, a, ar.nombre, i)).map((v) => (v === null ? null : nivelDe(v))) }))
+  const c = conductaAnual(d, a)
+  return { ...evaluarSituacion(gradoDe(d, a).id, areas, !!rec), tras: !!rec, condicional: c !== null && c < NOTA_MINIMA }
+})
+export const SITUACION: Record<Situacion, { t: string; c: 'default' | 'success' | 'warning' | 'danger' }> = {
+  pendiente: { t: 'Año en curso', c: 'default' },
+  promovido: { t: 'Promovido', c: 'success' },
+  recuperacion: { t: 'Requiere recuperación', c: 'warning' },
+  permanece: { t: 'Permanece en el grado', c: 'danger' },
+}
+/** Fechas útiles para adelantar la prueba. */
+export function hitos(d: Datos): { t: string; f: string }[] {
+  const n = periodos(d).length - 1
+  const r: { t: string; f: string }[] = []
+  periodos(d).forEach((_, per) => {
+    const f = fechasCierre(d, per)
+    r.push({ t: `Cierre del ${nombrePeriodo(d, per)}`, f: f.abre }, { t: 'Límite para entregar notas', f: f.entrega }, { t: 'Entrega de libretas', f: f.libretas })
+    if (per === n) r.push({ t: 'Fin de la recuperación', f: RECUPERACION.evalua })
+  })
+  const futuros = r.filter((x) => x.f > d.hoy)
+  const anio = fechasCierre(d, n).abre
+  return futuros.slice(0, 1).concat(futuros.filter((x, i) => i > 0 && x.f === anio))
+}
+/** Avisos de una cuenta: los suyos y los de las secciones de sus hijos. */
+export function avisosDe(d: Datos, dni: string, alumnos: Alumno[]): Aviso[] {
+  if (!dni) return []
+  const por = new Map(alumnos.map((a) => [`sec:${a.seccion}`, a.id]))
+  return d.avisos.filter((a) => a.para === dni || por.has(a.para)).map((a) => (a.para === dni ? a : { ...a, alumno: por.get(a.para), leido: !!d.lecturas[`${a.id}|${dni}`] }))
+}
 export const escalaDe = (d: Datos, s: Seccion): Escala => (d ? GRADO[s.grado].escala : 'vigesimal')
 
 // ---------- Tareas ----------
@@ -292,7 +506,7 @@ export function cuotas(d: Datos, a: Alumno): Cuota[] {
 }
 export const deuda = (d: Datos, a: Alumno) => cuotas(d, a).filter((c) => c.estado === 'vencido').reduce((n, c) => n + c.monto, 0)
 export const cobranza = (d: Datos, alumnos: Alumno[]) => {
-  const mes = `p${d.hoy.slice(5, 7)}`
+  const mes = `p${String(mesEscolar(d.hoy)).padStart(2, '0')}`
   const r = { esperado: 0, recaudado: 0, vencido: 0, morosos: [] as { a: Alumno; monto: number; cuotas: string[] }[] }
   for (const a of alumnos) {
     const cs = cuotas(d, a)
@@ -339,7 +553,7 @@ export function respuestaDe(d: Datos, c: Comunicado, a: Alumno): 'si' | 'no' | n
 export interface Alerta { a: Alumno; motivo: string; tipo: 'asistencia' | 'notas' }
 export function alertas(d: Datos, alumnos: Alumno[]): Alerta[] {
   const desde = iso(partes(d.hoy).a, partes(d.hoy).m, 1)
-  const cerrado = periodoActual(d) - 1
+  const cerrado = d.hoy > periodos(d)[0].hasta ? ultimoPeriodo(d) : -1
   const r: (Alerta & { peso: number })[] = []
   for (const a of alumnos) {
     const s = resumenAsistencia(d, a, desde, d.hoy)
@@ -355,6 +569,7 @@ export const plazo = (hoy: string, limite: string) => {
   const n = habilesHasta(hoy, limite)
   return n < 0 ? `Venció el ${fechaCorta(limite)}` : n === 0 ? 'Vence hoy' : `${n} ${n === 1 ? 'día hábil' : 'días hábiles'}`
 }
-export const siguienteDe = (d: Datos, a: Alumno) => siguienteGrado(seccionPor(d, a.seccion)!.grado)
+/** Grado que le toca en 2028. */
+export const siguienteDe = (d: Datos, a: Alumno) => (situacionDe(d, a).estado === 'permanece' ? gradoDe(d, a) : siguienteGrado(seccionPor(d, a.seccion)!.grado))
 export const esFinDeSemana = (f: string) => [0, 6].includes(diaSemana(f))
 export const LETRA_TEXTO: Record<string, string> = { AD: 'Logro destacado', A: 'Logro esperado', B: 'En proceso', C: 'En inicio' }

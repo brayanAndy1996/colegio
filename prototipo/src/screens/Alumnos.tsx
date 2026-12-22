@@ -3,10 +3,10 @@ import { Button, Chip, SearchField, Tabs } from '@heroui/react'
 import { FileText, HeartPulse, Pencil, Plus, QrCode, ShieldCheck, Trash2 } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { fechaCorta, fechaDoc, fechaMedia, iso, miles, partes, soles, soloDigitos, titulo, validar } from '../dominio/base'
+import { fechaCorta, fechaDoc, fechaMedia, iso, miles, soles, soloDigitos, titulo, validar, mesEscolar } from '../dominio/base'
 import { GRADO, NIVELES, NIVEL_NOMBRE, SECCIONES_DOCENTE } from '../dominio/catalogo'
 import {
-  alertas, alumnosDe2027, apoderadoPor, areasEnRiesgo, buscarAlumnos, cuotas, deuda, dondeEstudia, gradoDe, nombreCorto, nombreLista, periodoActual, periodos, promedio, resumenAsistencia, saludDe, seccionPor,
+  alertas, alumnosDe2027, apoderadoPor, areasEnRiesgo, buscarAlumnos, cuotas, deuda, dondeEstudia, gradoDe, nombreCorto, nombreLista, periodos, promedio, resumenAsistencia, saludDe, seccionPor, situacionDe, SITUACION, ultimoPeriodo,
 } from '../dominio/reglas'
 import type { Alumno, Nivel, Salud } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
@@ -123,8 +123,9 @@ function FichaAlumno({ id, cerrar, alerta }: { id: string; cerrar: () => void; a
   const [doc, setDoc] = useState<Doc | null>(null)
   const a: Alumno | undefined = alumnosDe2027(d).find((x) => x.id === id)
   if (!a) return null
-  const per = Math.max(0, periodoActual(d) - 1)
-  const mes = resumenAsistencia(d, a, iso(2027, partes(d.hoy).m, 1), d.hoy)
+  const per = ultimoPeriodo(d)
+  const fin = situacionDe(d, a)
+  const mes = resumenAsistencia(d, a, iso(2027, mesEscolar(d.hoy), 1), d.hoy)
   const anio = resumenAsistencia(d, a, '2027-03-08', d.hoy)
   const apo = apoderadoPor(d, a.apoderado)!
   const s = saludDe(d, a)
@@ -143,7 +144,7 @@ function FichaAlumno({ id, cerrar, alerta }: { id: string; cerrar: () => void; a
               <div className="rounded-2xl bg-lav-50 p-3"><p className="text-xl font-extrabold tabular">{anio.total ? `${anio.pct}%` : '—'}</p><p className="text-xs font-semibold text-muted">Asistencia del año</p></div>
               <div className="rounded-2xl bg-lav-50 p-3">{pr !== null ? <p className="text-xl font-extrabold tabular">{pr.toFixed(1)}</p> : <Nota valor={null} />}<p className="text-xs font-semibold text-muted">Promedio {periodos(d)[per].n} {d.config.periodo}</p></div>
             </div>
-            <div className="mt-2"><Datos2 filas={[['Este mes', `${mes.falta} faltas · ${mes.tardanza} tardanzas`], ['Por debajo de 11', riesgo.length ? riesgo.map((x) => x.nombre).join(', ') : 'Ninguna área'], ['Inclusión', a.nee ? 'Requiere apoyos' : ''], ...(oficina && esPrivada ? [['Pensiones', debe ? `${soles(debe)} vencidos` : 'Al día'] as [string, string]] : [])]} /></div>
+            <div className="mt-2"><Datos2 filas={[['Este mes', `${mes.falta} faltas · ${mes.tardanza} tardanzas`], ['Por debajo de 11', riesgo.length ? riesgo.map((x) => x.nombre).join(', ') : 'Ninguna área'], ['Situación final', fin.estado === 'pendiente' ? '' : `${SITUACION[fin.estado].t}${fin.condicional ? ', matrícula condicional' : ''}`], ['Inclusión', a.nee ? 'Requiere apoyos' : ''], ...(oficina && esPrivada ? [['Pensiones', debe ? `${soles(debe)} vencidos` : 'Al día'] as [string, string]] : [])]} /></div>
           </Tabs.Panel>
           <Tabs.Panel id="Familia" className="pt-3"><Datos2 filas={[['Apoderado', `${apo.nombres} ${apo.apellidos}`], ['Parentesco', apo.parentesco], ['Celular', <a key="t" className="text-lav-600" href={`tel:+51${apo.celular}`}>{apo.celular}</a>], ['Correo', apo.correo], ...(oficina ? [['Dirección', apo.direccion] as [string, string]] : [])]} /></Tabs.Panel>
           <Tabs.Panel id="Salud" className="pt-3"><Datos2 filas={[['Alergias', s.alergias || 'Ninguna registrada'], ['Condiciones', s.condiciones || 'Ninguna registrada'], ['Sangre', s.sangre || 'Por completar'], ['Seguro', s.seguro || 'Por completar'], ['Emergencia', s.emergencia || apo.celular]]} /><p className="mt-2 text-xs text-muted">Información reservada: la ven dirección, tutoría, secretaría y tópico.</p></Tabs.Panel>

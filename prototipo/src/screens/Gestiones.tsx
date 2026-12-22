@@ -284,7 +284,13 @@ export function Comunicados() {
 export function Avisos() {
   const { d, avisos, dni, hacer, ir, ver } = useApp()
   // Se marcan como leídos al salir de la pantalla
-  useEffect(() => () => { hacer((x) => (x.avisos.some((a) => a.para === dni && !a.leido) ? { ...x, avisos: x.avisos.map((a) => (a.para === dni ? { ...a, leido: true } : a)) } : x)) }, [dni, hacer])
+  const deSeccion = avisos.filter((a) => a.para !== dni && !a.leido).map((a) => a.id).join()
+  useEffect(() => () => {
+    hacer((x) => {
+      const lecturas = deSeccion ? { ...x.lecturas, ...Object.fromEntries(deSeccion.split(',').map((id) => [`${id}|${dni}`, x.hoy])) } : x.lecturas
+      return lecturas !== x.lecturas || x.avisos.some((a) => a.para === dni && !a.leido) ? { ...x, lecturas, avisos: x.avisos.map((a) => (a.para === dni ? { ...a, leido: true } : a)) } : x
+    })
+  }, [dni, hacer, deSeccion])
   return (
     <Pantalla encabezado={<Encabezado titulo="Avisos" />}>
       <div className="flex flex-col gap-2">

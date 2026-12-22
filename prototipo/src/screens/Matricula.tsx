@@ -6,7 +6,7 @@ import * as A from '../dominio/acciones'
 import { fechaCorta, fechaDoc, fechaMedia, mayus, semilla, soles, soloDigitos, validar } from '../dominio/base'
 import { GRADO, GRADOS, NIVEL_NOMBRE } from '../dominio/catalogo'
 import {
-  ETAPA, apoderadoPor, costosAdmision, cuotas, dniOcupado, documentosPara, edadAl31Marzo, gradoDe, gradoSugerido, nombreCorto, puedeEvaluarse, revisarGrado, siguienteDe, vacantes,
+  ETAPA, apoderadoPor, costosAdmision, cuotas, dniOcupado, documentosPara, edadAl31Marzo, gradoDe, gradoSugerido, nombreCorto, puedeEvaluarse, revisarGrado, siguienteDe, situacionDe, vacantes,
 } from '../dominio/reglas'
 import type { Anio, Apoderado, GradoId, Postulacion } from '../dominio/tipos'
 import { IlusExito, IlusSede } from '../components/Ilustraciones'
@@ -366,7 +366,7 @@ export function Ratificacion() {
             const sig = siguienteDe(d, h)
             return (
               <Checkbox key={h.id} isSelected={si[h.id]} isDisabled={!sig} onChange={(v) => setSi({ ...si, [h.id]: v })} className={`rounded-[22px] p-4 shadow-sm ${si[h.id] ? 'bg-lav-100' : 'bg-white'}`}>
-                <Checkbox.Content className="w-full"><span className="min-w-0 flex-1"><span className="block font-bold">{nombreCorto(h)}</span><span className="block text-sm text-muted">{gradoDe(d, h).nombre} → {sig?.nombre ?? 'egresa este año'}</span></span><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control></Checkbox.Content>
+                <Checkbox.Content className="w-full"><span className="min-w-0 flex-1"><span className="block font-bold">{nombreCorto(h)}</span><span className="block text-sm text-muted">{gradoDe(d, h).nombre} → {sig?.nombre ?? 'egresa este año'}{situacionDe(d, h).estado === 'recuperacion' ? ', si aprueba la recuperación' : situacionDe(d, h).condicional ? ', matrícula condicional' : ''}</span></span><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control></Checkbox.Content>
               </Checkbox>
             )
           })}

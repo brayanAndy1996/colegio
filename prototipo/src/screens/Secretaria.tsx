@@ -5,6 +5,7 @@ import { useApp } from '../store'
 import * as A from '../dominio/acciones'
 import { diasEntre, fechaDoc, fechaLarga, fechaMedia, mayus, relativa, semilla, siguienteLectivo, soles, sumarHabiles } from '../dominio/base'
 import { GRADO, GRADOS } from '../dominio/catalogo'
+import { porRegistrar } from '../dominio/cierre'
 import {
   ETAPA, alumnoPor, alumnosDe2027, alumnosDe2028, apoderadoPor, costosAdmision, dondeEstudia, edadAl31Marzo, hayVacante, nombreCorto, nombreLista, plazo, puedeEvaluarse, vacantes, vacantesSeccion,
 } from '../dominio/reglas'
@@ -29,10 +30,11 @@ const porSiagie = (d: Parameters<typeof alumnosDe2027>[0]) => [...alumnosDe2027(
 
 // ---------- Inicio de secretaría ----------
 export function InicioSecretaria() {
-  const { d, ir, yo, esPrivada, multiSede } = useApp()
+  const { d, ir, yo, esPrivada, multiSede, sede } = useApp()
   const post = d.postulaciones.filter((p) => urgente(p, d.hoy))
   const tram = d.tramites.filter((t) => t.tipo !== 'cita' && ['recibido', 'en proceso'].includes(t.estado))
   const siagie = porSiagie(d)
+  const notas = porRegistrar(d, sede).length
   return (
     <Pantalla encabezado={<Encabezado />}>
       <p className="text-sm font-medium text-muted">{mayus(fechaLarga(d.hoy))}</p>
@@ -53,6 +55,7 @@ export function InicioSecretaria() {
       </div>
 
       {siagie.length > 0 && <><Titulo>Registrar en SIAGIE</Titulo><Siagie /></>}
+      {notas > 0 && <div className="mt-3"><Fila icono={<FileCheck2 className="size-5" />} color="bg-mint-100 text-mint-700" titulo="Notas por registrar en SIAGIE" detalle={`${notas} ${notas === 1 ? 'sección' : 'secciones'}`} derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('cierre')} /></div>}
 
       <Titulo accion={{ texto: 'Todos', ruta: 'tramites' }}>Trámites</Titulo>
       <div className="flex flex-col gap-2">

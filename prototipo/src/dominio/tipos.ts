@@ -65,7 +65,19 @@ export type EstadoAsistencia = 'presente' | 'tardanza' | 'falta' | 'justificada'
 export interface Marca { e: EstadoAsistencia; h?: string }
 export interface Justificacion { id: string; alumno: string; fecha: string; motivo: string; archivo?: string; estado: 'enviada' | 'aceptada' | 'rechazada' }
 
+/** `v` es la nota (0 a 20 o letra) o 'NE' si no se evaluó; en ese caso `rec` guarda el motivo. */
 export interface NotaReg { v: number | string; pub: boolean; rec?: string }
+
+// ---------- Cierre de notas ----------
+export interface Registro { estado: 'abierto' | 'entregado' | 'observado'; fecha?: string; por?: string; obs?: string }
+export interface Cierre { fecha: string; por: string }
+export interface Rectificacion {
+  id: string; alumno: string; per: number; area: string; comp: number
+  de: number | string; a: number | string; rec?: string
+  motivo: string; sustento?: string; pide: string; fecha: string
+  estado: 'pendiente' | 'aprobada' | 'rechazada'; respuesta?: string; resuelta?: string
+}
+export type Situacion = 'pendiente' | 'promovido' | 'recuperacion' | 'permanece'
 
 export interface Tarea { id: string; seccion: string; area: string; docente: string; titulo: string; detalle: string; creada: string; vence: string; archivo?: string }
 export interface Entrega { fecha: string; archivo?: string; comentario?: string; tarde?: boolean; nota?: number | string; retro?: string }
@@ -100,6 +112,8 @@ export interface Config {
   periodo: Periodo
   pension: Record<Nivel, number>
   cuotaIngreso: number
+  /** Días hábiles después del último día del periodo. */
+  cierre: { entrega: number; libretas: number }
 }
 
 /** Todo lo que se guarda. Lo que no está aquí se calcula. */
@@ -118,6 +132,13 @@ export interface Datos {
   tomas: Record<string, { por: string; hora: string }> // fecha|seccion
   justificaciones: Justificacion[]
   notas: Record<string, NotaReg> // alumno|periodo|area|competencia
+  registros: Record<string, Registro> // periodo|seccion|area
+  cierres: Record<string, Cierre> // periodo|seccion
+  comentarios: Record<string, string> // alumno|periodo
+  recibidas: Record<string, string> // periodo|alumno: la familia revisó la libreta
+  rectificaciones: Rectificacion[]
+  siagieNotas: Record<string, string> // periodo|seccion
+  recuperacion: Record<string, { fecha: string; por: string; notas: Record<string, number | string> }> // alumno → area|competencia
   tareas: Tarea[]
   entregas: Record<string, Entrega> // tarea|alumno
   pagos: Record<string, PagoHecho> // alumno|cuota

@@ -4,9 +4,10 @@ import { Button, toast } from '@heroui/react'
 import { Copy, Printer } from 'lucide-react'
 import { useApp } from '../store'
 import { fechaDoc, soles } from '../dominio/base'
-import { GRADO, empleado } from '../dominio/catalogo'
+import { CONDUCTA, GRADO, empleado } from '../dominio/catalogo'
 import {
-  LETRA_TEXTO, alumnoPor, apoderadoPor, areasDe, cuotas, dondeEstudia, notaArea, notaConducta, notaDe, periodos, promedio, resumenAsistencia, saludDe, seccionPor,
+  LETRA_TEXTO, NE, SITUACION, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, lista, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
+  periodos, promedio, resumenAsistencia, saludDe, seccionPor, siguienteDe, situacionDe, versionLibreta,
 } from '../dominio/reglas'
 import type { Reclamo } from '../dominio/tipos'
 import { Hoja, Nota } from './ui'
@@ -14,12 +15,13 @@ import { Hoja, Nota } from './ui'
 export type Doc =
   | { tipo: 'constancia-matricula' | 'constancia-estudios' | 'certificado' | 'ficha-matricula'; alumno: string; codigo?: string }
   | { tipo: 'libreta'; alumno: string; periodo: number }
+  | { tipo: 'consolidado'; seccion: string; periodo: number }
   | { tipo: 'boleta'; alumno: string; cuota: string }
   | { tipo: 'reclamo'; reclamo: Reclamo }
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', boleta: 'Boleta de venta electrónica', reclamo: 'Hoja de reclamación',
+  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', boleta: 'Boleta de venta electrónica', reclamo: 'Hoja de reclamación',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="text-muted">{k}</span><span className="text-right font-semibold">{v || '—'}</span></p>
 
@@ -67,6 +69,24 @@ function Contenido({ doc }: { doc: Doc }) {
     const r = doc.reclamo
     return <>{cab('Libro de Reclamaciones virtual')}<Linea k="Código" v={r.codigo} /><Linea k="Tipo" v={r.tipo} /><Linea k="Fecha" v={fechaDoc(r.fecha)} /><Linea k="Presenta" v={`${r.nombre} · DNI ${r.dni}`} />{r.monto && <Linea k="Monto reclamado" v={soles(Number(r.monto))} />}<p className="mt-2"><b>Detalle:</b> {r.detalle}</p><p className="mt-1"><b>Pedido:</b> {r.pedido}</p><Linea k="Responder hasta" v={fechaDoc(r.limite)} />{r.respuesta && <p className="mt-2"><b>Respuesta ({fechaDoc(r.respondido!)}):</b> {r.respuesta}</p>}</>
   }
+  if (doc.tipo === 'consolidado') {
+    const s = seccionPor(d, doc.seccion)!
+    const cols = areasCierre(s)
+    const fin = doc.periodo === periodos(d).length - 1
+    const cierre = cierreDe(d, doc.periodo, s.id)
+    return (
+      <>
+        {cab(`${nombrePeriodo(d, doc.periodo)} 2027 · ${GRADO[s.grado].nombre} ${GRADO[s.grado].nivel === 'inicial' ? s.nombre.replace(GRADO[s.grado].nombre, '').trim() : s.letra}`)}
+        <p className="mb-2 text-muted">{cierre ? `Cerrado por ${cierre.por} el ${fechaDoc(cierre.fecha)}` : 'Preliminar: el periodo sigue abierto'}</p>
+        <div className="overflow-x-auto"><table className="w-full text-xs">
+          <thead><tr className="border-b border-ink text-left"><th className="sticky left-0 bg-white py-1 pr-2">Estudiante</th>{cols.map((c) => <th key={c.nombre} title={c.nombre} className="px-1 text-center">{c.corto}</th>)}{fin && cierre && <th className="px-1">Situación</th>}</tr></thead>
+          <tbody>{lista(d, s.id).map((a, i) => <tr key={a.id} className="border-b border-dashed border-separator"><td className="sticky left-0 max-w-36 truncate bg-white py-1 pr-2">{i + 1}. {nombreLista(a)}</td>{cols.map((c) => { const v = c === CONDUCTA ? notaDe(d, a, doc.periodo, c.nombre, 0)?.v ?? null : notaArea(d, a, doc.periodo, c, false); return <td key={c.nombre} className={`px-1 text-center font-semibold tabular ${v === 'C' || (typeof v === 'number' && v < 11) ? 'text-coral-700' : ''}`}>{v ?? '–'}</td> })}{fin && cierre && <td className="whitespace-nowrap px-1">{SITUACION[situacionDe(d, a).estado].t}</td>}</tr>)}</tbody>
+        </table></div>
+        <p className="mt-2 text-xs text-muted">{cols.map((c) => `${c.corto}: ${c.nombre}`).join(' · ')}. NE: no evaluado.</p>
+        {firma('99300002')}
+      </>
+    )
+  }
   const a = alumnoPor(d, doc.alumno)
   if (!a) return <p>No encontramos al alumno.</p>
   const s = seccionPor(d, a.seccion)!
@@ -85,23 +105,31 @@ function Contenido({ doc }: { doc: Doc }) {
     const r = resumenAsistencia(d, a, p.desde, p.hasta < d.hoy ? p.hasta : d.hoy)
     const lit = GRADO[s.grado].escala === 'literal'
     const pr = promedio(d, a, doc.periodo)
+    const fin = doc.periodo === periodos(d).length - 1 && situacionDe(d, a).estado !== 'pendiente' ? situacionDe(d, a) : null
+    const cierre = cierreDe(d, doc.periodo, s.id)
+    const version = versionLibreta(d, a, doc.periodo)
+    const cn = notaDe(d, a, doc.periodo, CONDUCTA.nombre, 0)
+    const comentario = comentarioDe(d, a, doc.periodo)
     return (
       <>
         {cab(`${p.n} ${d.config.periodo} 2027`)}
-        <Linea k="Estudiante" v={nombre} /><Linea k="Grado y sección" v={dondeEstudia(d, a)} />
+        <Linea k="Estudiante" v={nombre} /><Linea k="Grado y sección" v={dondeEstudia(d, a)} />{cierre && <Linea k="Emitida" v={`${fechaDoc(cierre.fecha)}${version > 1 ? ` · versión ${version}` : ''}`} />}
+        {fin && <p className="mt-2 text-xs text-muted">Cada competencia muestra la nota del periodo y la anual.</p>}
         {areasDe(d, a).map((ar) => {
           const n = notaArea(d, a, doc.periodo, ar)
           return (
             <div key={ar.nombre} className="mt-3">
-              <p className="flex items-center justify-between font-bold">{ar.nombre}{!lit && <Nota valor={n} />}</p>
+              <p className="flex items-center justify-between font-bold">{ar.nombre}{!lit && <span className="flex items-center gap-1.5"><Nota valor={n} />{fin && <Nota valor={anualArea(d, a, ar)} />}</span>}</p>
               {ar.competencias.map((c, i) => {
                 const x = notaDe(d, a, doc.periodo, ar.nombre, i)
-                return <div key={c} className="border-b border-dashed border-separator py-0.5"><p className="flex justify-between gap-3"><span className="text-muted">{c}</span><b>{x?.pub ? x.v : '—'}</b></p>{x?.pub && x.rec && <p className="text-xs">Recomendación: {x.rec}</p>}</div>
+                return <div key={c} className="border-b border-dashed border-separator py-0.5"><p className="flex justify-between gap-3"><span className="text-muted">{c}</span><b className="shrink-0 tabular">{x?.pub ? x.v : '—'}{fin && ` · ${notaAnual(d, a, ar.nombre, i) ?? '—'}`}</b></p>{x?.pub && x.rec && <p className="text-xs">{x.v === NE ? 'No evaluado' : 'Recomendación'}: {x.rec}</p>}</div>
               })}
             </div>
           )
         })}
-        <div className="mt-3"><Linea k="Conducta" v={notaConducta(d, a, doc.periodo)} />{pr !== null && <Linea k="Promedio" v={pr.toFixed(1)} />}<Linea k="Asistencia" v={`${r.pct}% · ${r.tardanza} tardanzas · ${r.falta} faltas`} /></div>
+        <div className="mt-3"><Linea k="Conducta" v={fin ? `${notaConducta(d, a, doc.periodo) ?? '—'} · anual ${conductaAnual(d, a) ?? '—'}` : notaConducta(d, a, doc.periodo)} />{cn?.pub && cn.rec && <p className="text-xs">{cn.rec}</p>}{pr !== null && <Linea k="Promedio" v={pr.toFixed(1)} />}<Linea k="Asistencia" v={`${r.pct}% · ${r.tardanza} tardanzas · ${r.falta} faltas`} /></div>
+        {comentario && <p className="mt-3"><b>Comentario de tutoría:</b> {comentario}</p>}
+        {fin && <p className="mt-3 rounded bg-lav-50 p-2"><b>Situación final:</b> {fin.estado === 'promovido' ? (siguienteDe(d, a) ? `promovido a ${siguienteDe(d, a)!.nombre}` : 'concluyó la secundaria') : SITUACION[fin.estado].t.toLowerCase()}{fin.areas.length ? ` en ${fin.areas.join(', ')}` : ''}{fin.cargo ? `, con ${fin.cargo} por subsanar` : ''}{fin.condicional ? '. Matrícula 2028 condicional por conducta' : ''}. Criterio provisional.</p>}
         {lit && <p className="mt-2 text-xs text-muted">{Object.entries(LETRA_TEXTO).map(([k, v]) => `${k}: ${v.toLowerCase()}`).join(' · ')}</p>}
         {firma(s.tutor)}
       </>
@@ -127,7 +155,7 @@ function Contenido({ doc }: { doc: Doc }) {
   }
   const cierra = <><p className="mt-3">Se expide a solicitud de la parte interesada, el {fechaDoc(d.hoy)}.</p>{doc.codigo && <p className="mt-1 text-muted">Código {doc.codigo}</p>}{firma('99300002')}</>
   if (doc.tipo === 'certificado') {
-    const cerrados = periodos(d).map((p, i) => ({ ...p, i })).filter((p) => p.hasta < d.hoy)
+    const cerrados = periodos(d).map((p, i) => ({ ...p, i })).filter((p) => cierreDe(d, p.i, a.seccion))
     return (
       <>
         {cab()}

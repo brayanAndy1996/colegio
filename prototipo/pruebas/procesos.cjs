@@ -56,10 +56,54 @@ const casos = {
     await p.evaluate(() => { const k = 'colegio-prueba-datos'; const d = JSON.parse(localStorage.getItem(k)); d.hoy = '2027-06-01'; localStorage.setItem(k, JSON.stringify(d)) })
     await entrar('98100001'); await ve(/venció el 31 may/); await ir('matricula'); await boton('Continuar').click(); await ve(/tiene pensiones vencidas|tienen pensiones vencidas/)
   },
+  async 'cierre: el docente completa y entrega, dirección devuelve y cierra, la familia recibe la libreta'({ entrar, ir, boton, ve, campo, p, foto }) {
+    await entrar('99200001'); await ir('cierre'); await ve('Cerrado'); await p.getByRole('radio', { name: /^II bimestre/ }).click(); await ve(/desde el lun 19 jul/); await saltar(p, '2027-07-19')
+    await entrar('99200001'); await ve('Cierre del II bimestre'); await foto('docente-inicio'); await ir('cierre'); await ve(/Falta: 3 notas y 1 recomendación/); await foto('docente-cierre')
+    const fila = (t) => p.getByRole('listitem').filter({ hasText: t })
+    await fila('4.° A · Matemática').getByRole('button', { name: 'Completar' }).click(); await ve('Registro de notas')
+    // La primera competencia incompleta es la 3: falta una recomendación
+    await ve('Falta la recomendación'); await foto('registro-faltantes'); await boton(/^Recomendación para/).click(); await campo('rec', 'Dibujar figuras con regla y medir los lados en casa'); await boton('Listo').click(); await boton('Publicar').click(); await ve('Notas publicadas')
+    await p.getByRole('button', { name: /Competencia/ }).first().click(); await p.getByRole('option', { name: /gestión de datos/ }).click(); await ve('3 por completar')
+    const notas = p.getByLabel(/^Nota de/); await notas.nth(0).fill('14'); await notas.nth(1).fill('12')
+    await p.getByRole('listitem').nth(2).getByRole('button').click(); await p.getByRole('dialog').getByText('No evaluado').first().click(); await p.getByRole('radio', { name: 'Ausencia prolongada por salud' }).click(); await foto('no-evaluado'); await boton('Listo').click()
+    await boton('Publicar').click(); await ve(/27 de 27 con nota/); await ir('cierre'); await fila('4.° A · Matemática').getByRole('button', { name: 'Entregar' }).click(); await foto('entregar'); await p.getByRole('dialog').getByRole('button', { name: 'Entregar' }).click(); await ve('Registro entregado')
+    await ir('registro'); await ve(/dirección te lo tiene que devolver/)
+    // Dirección lo devuelve y el docente lo corrige
+    await entrar('99300002'); await ir('cierre'); await ve('Registros entregados'); await p.getByRole('radio', { name: /En espera/ }).click(); await boton(/4\.° A primaria/).click(); await foto('direccion-seccion'); await boton('Devolver').click(); await boton('Devolver').click(); await ve('Explica qué debe corregirse'); await campo('dv-o', 'Revisa el promedio de la competencia 4'); await p.getByRole('dialog').getByRole('button', { name: 'Devolver' }).click(); await ve('Registro devuelto')
+    await entrar('99200001'); await ir('cierre'); await ve('Revisa el promedio de la competencia 4')
+    for (let i = 0; i < 6 && await p.getByRole('button', { name: 'Entregar', exact: true }).count(); i++) { await p.getByRole('button', { name: 'Entregar', exact: true }).first().click(); await p.getByRole('dialog').getByRole('button', { name: 'Entregar' }).click(); await p.getByRole('dialog').waitFor({ state: 'detached' }) }
+    // Conducta de 4.° A
+    await fila('4.° A · Conducta').getByRole('button', { name: 'Completar' }).click(); const con = p.getByLabel(/^Nota de/); await con.nth(0).fill('9'); await con.nth(1).fill('15'); await ve('Falta describir la conducta'); await boton('Publicar').click(); await ve(/Falta describir la conducta de/); await boton(/^Descripción para/).click(); await campo('rec', 'Discutió con sus compañeros en tres recreos'); await campo('com', 'Conviene una reunión con la familia'); await foto('conducta'); await boton('Listo').click(); await boton('Publicar').click(); await ve('Notas publicadas')
+    await ir('cierre'); await fila('4.° A · Conducta').getByRole('button', { name: 'Entregar' }).click(); await p.getByRole('dialog').getByRole('button', { name: 'Entregar' }).click(); await ve('Registro entregado')
+    // Cierre
+    await saltar(p, '2027-07-27'); await entrar('99300002'); await ve(/Cierre del II bimestre/); await ir('cierre'); await foto('direccion-cierre'); await boton(/^Recordar a/).click(); await ve(/Recordatorio a/); await boton(/Cerrar las \d+ listas/).click(); await foto('confirmar-cierre'); await p.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).last().click(); await ve(/secciones cerradas/)
+    await p.getByRole('radio', { name: /^Cerradas/ }).click(); const mia = boton(/4\.° A primaria.*Central/); if (await mia.count()) { await mia.click() } else { await boton(/4\.° A primaria/).click() } await boton('Consolidado').click(); await ve('Consolidado de notas'); await foto('consolidado')
+    await entrar('98100001'); await ve(/Libreta del II bimestre/); await foto('familia-inicio'); await boton(/^Libreta del II/).click(); await foto('familia-notas'); await boton('Ver libreta').click(); await ve('Informe de progreso'); await foto('libreta'); await p.getByRole('dialog').getByRole('button', { name: /Close|Cerrar/ }).first().click(); await boton('Ya la revisé').click(); await ve(/La revisaste/)
+    await entrar('99300001'); await ve('Notas por registrar en SIAGIE'); await ir('cierre'); await foto('secretaria'); await boton('Ya está en SIAGIE').click(); await ve(/registrada en SIAGIE/)
+  },
+  async 'rectificación después del cierre'({ entrar, ir, boton, ve, campo, p, foto }) {
+    await entrar('99200001'); await ir('cierre'); await boton('Pedir rectificación').click(); await p.getByRole('dialog').getByPlaceholder(/Nombre, apellido/).fill('mateo huaman'); await p.getByRole('dialog').getByRole('button', { name: /Mateo Huamán/ }).click()
+    await p.getByRole('dialog').getByRole('button', { name: /Competencia/ }).click(); await p.getByRole('option', { name: 'Resuelve problemas de cantidad' }).click(); await campo('rc-n', '19'); await boton('Enviar a dirección').click(); await ve('Explica el motivo con más detalle'); await campo('rc-m', 'No se sumó la práctica 3, que rindió después'); await foto('pedir-rectificacion'); await boton('Enviar a dirección').click(); await ve('Pedido enviado')
+    await entrar('99300002'); await ve('Rectificaciones de notas por aprobar'); await ir('cierre'); await ve('Rectificaciones por aprobar'); await foto('direccion-rectificacion'); await p.locator('div.shadow-sm').filter({ hasText: 'Mateo Huamán' }).getByRole('button', { name: 'Aprobar', exact: true }).click(); await ve('Nota corregida')
+    await entrar('98100001'); await ve(/Se corrigió una nota/); await ir('notas'); await ve('Versión 2'); await ir('avisos'); await ve(/Se corrigió una nota de Mateo/)
+    await entrar('99300001'); await ir('cierre'); await ve('1 nota corregida')
+  },
+  async 'fin de año: situación final, recuperación y ratificación'({ entrar, ir, boton, ve, p, foto }) {
+    await saltar(p, '2028-01-14'); await entrar('98100001'); await ir('notas'); await p.getByRole('radio', { name: /^IV/ }).click(); await ve('Pasa a 5.° de primaria'); await foto('situacion-final')
+    await entrar('99300002'); await ir('cierre'); await p.getByRole('radio', { name: /^IV/ }).click(); await ve('Situación final'); await foto('fin-de-anio'); await ve(/Los resultados se registran al terminar/)
+    await saltar(p, '2028-02-14'); await entrar('99300002'); await ir('cierre'); await boton('Resultado').click(); for (const c of await p.getByRole('dialog').getByRole('textbox').all()) await c.fill('14'); await foto('recuperacion'); await boton('Registrar').click(); await ve('Resultado registrado'); await ve('Promovido')
+  },
+}
+/** Cambia la fecha de la prueba, como lo hace el panel. */
+async function saltar(p, hoy) {
+  const { datosIniciales } = await import('../src/dominio/inicio.ts')
+  if (p.url() === 'about:blank') await p.goto(URL)
+  await p.evaluate(([x, h]) => { const k = 'colegio-prueba-datos'; const d = JSON.parse(localStorage.getItem(k) ?? x); d.hoy = h; localStorage.setItem(k, JSON.stringify(d)) }, [JSON.stringify(datosIniciales()), hoy])
 }
 ;(async () => {
   const b = await chromium.launch()
   let mal = 0
+  const solo = process.env.SOLO
   const probar = async ([nombre, f]) => {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 } })
     const p = await ctx.newPage()
@@ -69,11 +113,13 @@ const casos = {
     const boton = (t) => p.getByRole('button', { name: t }).first()
     const campo = (id, v) => p.locator(`#${id} input, input#${id}, #${id} textarea, textarea#${id}`).first().fill(v)
     const ve = (t) => p.getByText(t).first().waitFor({ state: 'visible' })
+    let nf = 0
+    const foto = async (t) => { if (out) { await p.waitForTimeout(350); await p.screenshot({ path: `${out}/c${String(++nf).padStart(2, '0')}-${t}.png` }) } }
     const noVe = async (t) => { if (await p.getByText(t, { exact: true }).count()) throw new Error(`no debía verse: ${t}`) }
     const ir = (r) => p.goto(`${URL}#${r}`)
     const entrar = async (dni) => { await p.goto(`${URL}#ingreso`); await p.evaluate(() => sessionStorage.clear()); await p.reload(); await campo('usuario', dni); await campo('codigo-acceso', CLAVE); await p.getByRole('button', { name: 'Ingresar', exact: true }).click(); await ve(/^Hola, /) }
     try {
-      await f({ p, boton, campo, ve, noVe, ir, entrar })
+      await f({ p, boton, campo, ve, noVe, ir, entrar, foto })
       if (errores.length) throw new Error(errores[0])
       console.log('✓', nombre)
     } catch (e) {
@@ -83,9 +129,8 @@ const casos = {
     }
     await ctx.close()
   }
-  const lista = Object.entries(casos)
-  await Promise.all(lista.slice(0, 4).map(probar))
-  await Promise.all(lista.slice(4).map(probar))
+  const lista = Object.entries(casos).filter(([n]) => !solo || n.includes(solo))
+  for (let i = 0; i < lista.length; i += 5) await Promise.all(lista.slice(i, i + 5).map(probar))
   await b.close()
   process.exit(mal ? 1 : 0)
 })()

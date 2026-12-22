@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { Accordion, Alert, Button, Chip } from '@heroui/react'
 import {
-  BookOpen, CalendarClock, ChevronLeft, ChevronRight, ClipboardSignature, Clock3, Download, FileText, GraduationCap, IdCard, Info, Megaphone, UserPlus, Wallet,
+  BookOpen, CalendarClock, Check, ChevronLeft, ChevronRight, ClipboardSignature, Clock3, Download, FileText, GraduationCap, IdCard, Info, Megaphone, UserPlus, Wallet,
 } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, iso, mayus, nombreMes, partes, relativa, soles, sumarDias, ultimoDia } from '../dominio/base'
-import { GRADO } from '../dominio/catalogo'
+import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, iso, mayus, mesEscolar, nombreMes, partes, relativa, soles, sumarDias, ultimoDia } from '../dominio/base'
+import { CONDUCTA, GRADO } from '../dominio/catalogo'
+import { confirmarLibreta } from '../dominio/cierre'
 import {
-  LETRA_TEXTO, areasDe, cuotas, dondeEstudia, estadoTarea, gradoDe, leyo, marcaDe, meLlega, nombreCorto, notaArea, notaConducta, notaDe, periodoActual, periodos, promedio, racha,
-  resumenAsistencia, tareasDe,
+  LETRA_TEXTO, NE, RECUPERACION, SITUACION, areasDe, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, estadoTarea, fechasCierre, gradoDe, leyo, libretaRevisada, marcaDe, meLlega, nombreCorto,
+  nombrePeriodo, notaArea, notaDe, periodos, promedio, racha, resumenAsistencia, siguienteDe, situacionDe, tareasDe, ultimoCerrado, versionLibreta,
 } from '../dominio/reglas'
 import type { EstadoAsistencia } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
@@ -53,8 +54,9 @@ export function InicioFamilia() {
   const lunes = sumarDias(d.hoy, 1 - (diaSemana(d.hoy) || 7))
   const semana = [0, 1, 2, 3, 4].map((n) => sumarDias(lunes, n))
   const hoy = marcaDe(d, a, d.hoy)
-  const per = periodoActual(d)
-  const cerrado = per > 0 ? per - 1 : 0
+  const ultimo = ultimoCerrado(d, a.seccion)
+  const cerrado = Math.max(0, ultimo)
+  const libreta = ultimo >= 0 && a.ingreso <= periodos(d)[ultimo].hasta && !libretaRevisada(d, a, ultimo)
   const lit = gradoDe(d, a).escala === 'literal'
   const pr = promedio(d, a, cerrado)
   const empieza = a.ingreso > d.hoy
@@ -74,6 +76,12 @@ export function InicioFamilia() {
         <button type="button" onClick={() => ir('asistencia')} className="mt-4 flex w-full items-center gap-2 rounded-[28px] bg-lav-100 p-5 text-left">
           <div className="flex-1"><p className="text-sm font-semibold text-lav-600">Racha de asistencia</p><p className="mt-1 text-[34px] font-extrabold leading-none tracking-tight tabular">{racha(d, a)} {racha(d, a) === 1 ? 'día' : 'días'}</p><p className="mt-1.5 text-sm text-muted">de clases sin faltar</p></div>
           <IlusDiana className="h-24 w-28 shrink-0" />
+        </button>
+      )}
+      {libreta && (
+        <button type="button" onClick={() => ir('notas')} className="mt-3 flex w-full items-center gap-3 rounded-[24px] bg-mint-100 p-4 text-left">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-mint-700"><GraduationCap className="size-5" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block font-bold">Libreta del {nombrePeriodo(d, ultimo)}</span><span className="block text-sm text-mint-700">{versionLibreta(d, a, ultimo) > 1 ? 'Se corrigió una nota: revísala otra vez' : 'Ya puedes revisarla'}</span></span><ChevronRight className="size-5 text-mint-700" aria-hidden="true" />
         </button>
       )}
       <div className="mt-3 rounded-[28px] bg-white p-4 shadow-sm">
@@ -128,7 +136,7 @@ export function InicioFamilia() {
 // ---------- Asistencia (familia y alumno) ----------
 export function AsistenciaFamilia() {
   const { d, alumno, hacer, rol } = useApp()
-  const [mes, setMes] = useState(partes(d.hoy).m)
+  const [mes, setMes] = useState(mesEscolar(d.hoy))
   const [falta, setFalta] = useState<string | null>(null)
   const [motivo, setMotivo] = useState('')
   const [archivo, setArchivo] = useState('')
@@ -147,7 +155,7 @@ export function AsistenciaFamilia() {
         <div className="mb-3 flex items-center justify-between">
           <Button isIconOnly size="sm" variant="ghost" aria-label="Mes anterior" isDisabled={mes <= desde} onPress={() => setMes(mes - 1)}><ChevronLeft className="size-5" /></Button>
           <p className="font-bold">{mayus(nombreMes(mes))} 2027</p>
-          <Button isIconOnly size="sm" variant="ghost" aria-label="Mes siguiente" isDisabled={mes >= partes(d.hoy).m} onPress={() => setMes(mes + 1)}><ChevronRight className="size-5" /></Button>
+          <Button isIconOnly size="sm" variant="ghost" aria-label="Mes siguiente" isDisabled={mes >= mesEscolar(d.hoy)} onPress={() => setMes(mes + 1)}><ChevronRight className="size-5" /></Button>
         </div>
         <div className="grid grid-cols-7 gap-y-2 text-center">
           {DIAS.map((x) => <span key={x} className="text-xs font-semibold text-muted">{x}</span>)}
@@ -189,11 +197,11 @@ export function AsistenciaFamilia() {
 
 // ---------- Notas (familia y alumno) ----------
 export function NotasFamilia() {
-  const { d, alumno } = useApp()
+  const { d, alumno, rol, hacer } = useApp()
   const a = alumno!
   const ps = periodos(d)
-  const actual = periodoActual(d)
-  const [per, setPer] = useState(String(Math.max(0, actual - 1)))
+  const cerradoUlt = ultimoCerrado(d, a.seccion)
+  const [per, setPer] = useState(String(Math.max(0, cerradoUlt)))
   const [doc, setDoc] = useState<Doc | null>(null)
   const p = Math.min(Number(per), ps.length - 1)
   const lit = gradoDe(d, a).escala === 'literal'
@@ -201,11 +209,28 @@ export function NotasFamilia() {
   const notas = areas.map((x) => notaArea(d, a, p, x))
   const hay = notas.some((n) => n !== null)
   const pr = promedio(d, a, p)
-  const cerrado = d.hoy > ps[p].hasta
+  const cerrado = !!cierreDe(d, p, a.seccion)
+  const f = fechasCierre(d, p)
+  const version = versionLibreta(d, a, p)
+  const comentario = cerrado ? comentarioDe(d, a, p) : ''
+  const fin = situacionDe(d, a)
+  const visto = d.recibidas[`${p}|${a.id}`]
+  const sig = siguienteDe(d, a)
+  const cn = notaDe(d, a, p, CONDUCTA.nombre, 0)
+  const conducta = cn?.pub ? cn : null
   return (
     <Pantalla encabezado={<Encabezado titulo="Notas" />}>
       <SelectorHijo />
       <div className="mt-3"><Pastillas etiqueta="Periodo" valor={String(p)} onChange={setPer} opciones={ps.map((x, i) => ({ id: String(i), t: `${x.n} ${d.config.periodo}` }))} /></div>
+      {fin.estado !== 'pendiente' && p === ps.length - 1 && (
+        <div className={`mt-3 rounded-[28px] p-5 ${fin.estado === 'promovido' ? 'bg-mint-100' : 'bg-peach-100'}`}>
+          <p className={`text-sm font-semibold ${fin.estado === 'promovido' ? 'text-mint-700' : 'text-peach-700'}`}>Situación final 2027</p>
+          <p className="mt-1 text-[24px] font-extrabold leading-tight">{fin.estado === 'promovido' ? (sig ? `Pasa a ${sig.nombre}` : 'Concluyó la secundaria') : SITUACION[fin.estado].t}</p>
+          {fin.estado === 'recuperacion' && <p className="mt-1.5 text-sm">Del {fechaMedia(RECUPERACION.desde)} al {fechaMedia(RECUPERACION.hasta)} de 2028: {fin.areas.join(', ')}.</p>}
+          {fin.cargo && <p className="mt-1.5 text-sm">Debe subsanar {fin.cargo} hasta diciembre de 2028.</p>}
+          {fin.condicional && <p className="mt-1.5 text-sm">Matrícula 2028 condicional: la conducta anual es {conductaAnual(d, a)}. Tutoría coordinará un compromiso con la familia.</p>}
+        </div>
+      )}
       {!hay ? (
         <div className="mt-3"><Vacio dibujo>{d.hoy < ps[p].desde ? `Empieza el ${fechaMedia(ps[p].desde)}.` : a.ingreso > ps[p].hasta ? `${a.nombres} ingresó el ${fechaMedia(a.ingreso)}: no tiene notas de este periodo.` : 'Aún no hay notas publicadas.'}</Vacio></div>
       ) : (
@@ -214,10 +239,20 @@ export function NotasFamilia() {
             {lit ? (
               <div className="flex-1"><p className="text-sm font-semibold text-lav-600">Logros por competencia</p><div className="mt-3 grid grid-cols-4 gap-2">{['AD', 'A', 'B', 'C'].map((l) => { const n = areas.flatMap((x) => x.competencias.map((_, i) => notaDe(d, a, p, x.nombre, i))).filter((x) => x?.pub && x.v === l).length; return <div key={l} className="flex flex-col items-center rounded-2xl bg-white py-2"><Nota valor={l} /><span className="mt-1 text-sm font-bold tabular">{n}</span></div> })}</div></div>
             ) : (
-              <><div className="flex-1"><p className="text-sm font-semibold text-lav-600">{cerrado ? 'Promedio' : 'Promedio parcial'}</p><p className="mt-1 text-[38px] font-extrabold leading-none tracking-tight tabular">{pr?.toFixed(1) ?? '—'}</p><p className="mt-1.5 text-sm text-muted">{notas.filter((n) => n !== null).length} de {areas.length} áreas · de 0 a 20</p></div><Anillo valor={pr ?? 0} max={20} texto="/20" etiqueta="Promedio sobre 20" tam="5rem" /></>
+              <><div className="flex-1"><p className="text-sm font-semibold text-lav-600">{cerrado ? 'Promedio' : 'Promedio parcial'}</p><p className="mt-1 text-[38px] font-extrabold leading-none tracking-tight tabular">{pr?.toFixed(1) ?? '—'}</p><p className="mt-1.5 text-sm text-muted">{notas.filter((n) => typeof n === 'number').length} de {areas.length} áreas · de 0 a 20</p></div><Anillo valor={pr ?? 0} max={20} texto="/20" etiqueta="Promedio sobre 20" tam="5rem" /></>
             )}
           </div>
-          {!cerrado && <Alert status="accent" className="mt-3"><Alert.Indicator><Info className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>Notas parciales: el periodo cierra el {fechaMedia(ps[p].hasta)}.</Alert.Description></Alert.Content></Alert>}
+          {cerrado ? (
+            <div className="mt-3 rounded-[24px] bg-white p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-3"><p className="font-bold">Libreta del {nombrePeriodo(d, p)}</p>{version > 1 && <Chip size="sm" variant="soft" color="warning">Versión {version}</Chip>}</div>
+              {comentario && <p className="mt-1.5 text-sm"><span className="text-muted">Tutoría:</span> {comentario}</p>}
+              <div className="mt-3 flex gap-2">
+                <Button variant="secondary" className="flex-1" onPress={() => setDoc({ tipo: 'libreta', alumno: a.id, periodo: p })}><Download className="size-4" /> Ver libreta</Button>
+                {rol === 'apoderado' && !visto && <Button className="flex-1" onPress={() => hacer((x) => confirmarLibreta(x, a.id, p), 'Gracias por revisarla', 'El colegio ya lo sabe.')}><Check className="size-4" /> Ya la revisé</Button>}
+              </div>
+              {visto && <p className="mt-2 text-sm text-muted">La revisaste el {fechaMedia(visto)}.</p>}
+            </div>
+          ) : <Alert status="accent" className="mt-3"><Alert.Indicator><Info className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>{d.hoy > f.fin ? `El colegio está cerrando el periodo. La libreta se entrega el ${fechaMedia(f.libretas)}.` : `Notas parciales: el periodo termina el ${fechaMedia(f.fin)} y la libreta se entrega el ${fechaMedia(f.libretas)}.`}</Alert.Description></Alert.Content></Alert>}
           <Titulo>Áreas</Titulo>
           <Accordion className="flex flex-col gap-2" allowsMultipleExpanded hideSeparator>
             {areas.map((x, i) => {
@@ -234,7 +269,7 @@ export function NotasFamilia() {
                     <Accordion.Body className="flex flex-col gap-2 px-3.5 pb-3.5">
                       {x.competencias.map((c, k) => {
                         const n = notaDe(d, a, p, x.nombre, k)
-                        return <div key={c} className="rounded-2xl bg-lav-50 p-3"><div className="flex items-center gap-3"><p className="flex-1 text-sm leading-snug">{c}</p><Nota valor={n?.pub ? n.v : null} /></div>{n?.pub && n.rec && <p className="mt-2 rounded-xl bg-white p-2.5 text-sm"><b>Recomendación:</b> {n.rec}</p>}</div>
+                        return <div key={c} className="rounded-2xl bg-lav-50 p-3"><div className="flex items-center gap-3"><p className="flex-1 text-sm leading-snug">{c}</p><Nota valor={n?.pub ? n.v : null} /></div>{n?.pub && n.rec && <p className="mt-2 rounded-xl bg-white p-2.5 text-sm"><b>{n.v === NE ? 'No evaluado:' : 'Recomendación:'}</b> {n.rec}</p>}</div>
                       })}
                     </Accordion.Body>
                   </Accordion.Panel>
@@ -242,11 +277,10 @@ export function NotasFamilia() {
               )
             })}
           </Accordion>
-          <div className="mt-2"><Fila icono="Cn" color="bg-mint-100 text-mint-700" titulo="Conducta" detalle="De 0 a 20, aparte de las áreas" derecha={<Nota valor={notaConducta(d, a, p)} />} /></div>
-          <Button variant="secondary" fullWidth size="lg" className="mt-5 bg-white shadow-sm" isDisabled={!cerrado} onPress={() => setDoc({ tipo: 'libreta', alumno: a.id, periodo: p })}><Download className="size-5" /> {cerrado ? 'Ver libreta' : 'Libreta al cierre del periodo'}</Button>
+          <div className="mt-2"><Fila icono="Cn" color="bg-mint-100 text-mint-700" titulo="Conducta" detalle={conducta?.rec ?? 'De 0 a 20, aparte de las áreas'} derecha={<Nota valor={conducta?.v ?? null} />} /></div>
           <div className="mt-4 rounded-[24px] bg-white p-4 text-sm shadow-sm">
             <p className="mb-2 font-semibold">Cómo leer las notas</p>
-            {lit ? Object.entries(LETRA_TEXTO).map(([k, v]) => <p key={k} className="flex items-center gap-3 py-1"><Nota valor={k} /> <span className="text-muted">{LITERAL[k] && v}</span></p>) : <p className="text-muted">La nota del área es el promedio redondeado de sus competencias. El mínimo aprobatorio es 11. La norma 2027 aún no fija una equivalencia oficial con las letras.</p>}
+            {lit ? Object.entries(LETRA_TEXTO).map(([k, v]) => <p key={k} className="flex items-center gap-3 py-1"><Nota valor={k} /> <span className="text-muted">{LITERAL[k] && v}</span></p>) : <p className="text-muted">La nota del área es el promedio redondeado de sus competencias. El mínimo aprobatorio es 11. Al terminar el año, cada competencia queda con la nota del último periodo en que se evaluó.</p>}
           </div>
         </>
       )}

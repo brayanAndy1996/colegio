@@ -5,7 +5,7 @@ import { toast } from '@heroui/react'
 import { empleado } from './dominio/catalogo'
 import { VERSION, datosIniciales } from './dominio/inicio'
 import { MATEO } from './dominio/poblacion'
-import { alumnoPor, apoderadoPor, hijosDe, iniciales, todasSecciones } from './dominio/reglas'
+import { alumnoPor, apoderadoPor, avisosDe, hijosDe, iniciales, todasSecciones } from './dominio/reglas'
 import type { Alumno, Aviso, Config, Datos, Persona, Rol, Seccion } from './dominio/tipos'
 
 const PERMISOS = {
@@ -21,7 +21,7 @@ const PERMISOS = {
   tramites: ['apoderado', 'docente', 'secretaria', 'direccion'],
   biblioteca: ['apoderado', 'alumno', 'secretaria'], comedor: ['apoderado', 'alumno', 'secretaria'], movilidad: ['apoderado', 'alumno'],
   carne: ['alumno'],
-  registro: ['docente'],
+  registro: ['docente'], cierre: ['docente', 'secretaria', 'direccion'],
   alumnos: ['docente', 'secretaria', 'direccion'], convivencia: ['docente', 'direccion'],
   admision: ['secretaria', 'direccion'], cobranza: ['secretaria', 'direccion'],
   topico: ['secretaria', 'direccion'], personal: ['docente', 'direccion'], ambientes: ['docente', 'direccion'],
@@ -160,7 +160,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return {
       ...v, d, hacer, ir, entrar, salir, reiniciar, ver, configurar, rol, dni, hijos, alumno,
       yo: { ...p, cargo, iniciales: iniciales(p) },
-      avisos: d.avisos.filter((a) => a.para === dni && dni),
+      avisos: avisosDe(d, dni, rol === 'apoderado' ? hijos : rol === 'alumno' && alumno ? [alumno] : []),
       secciones: todasSecciones(d),
       multiSede: d.config.sedes.length > 1,
       esPrivada: privada,

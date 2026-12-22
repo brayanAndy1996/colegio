@@ -30,6 +30,7 @@ export const CONFIG_BASE: Config = {
   periodo: 'bimestre',
   pension: { inicial: 420, primaria: 480, secundaria: 520 },
   cuotaIngreso: 1500,
+  cierre: { entrega: 2, libretas: 3 },
 }
 
 // ---------- Personal (cuentas de prueba) ----------
