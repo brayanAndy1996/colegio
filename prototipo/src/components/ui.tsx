@@ -1,16 +1,15 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
-import { Avatar, Badge, Button, Chip, Drawer, Label, ListBox, ProgressCircle, Select, Separator, Switch, type SwitchProps } from '@heroui/react'
 import {
-  ArrowLeft, Bell, BookOpen, CalendarCheck, CalendarClock, ChevronRight, ClipboardCheck, GraduationCap, House,
-  ClipboardSignature, FileText, IdCard, LayoutDashboard, LogOut, Megaphone, Menu, PenLine, Repeat2, Settings, ShieldAlert, Sparkles,
-  UserPlus, Users, Wallet, Library, UtensilsCrossed, Bus, DoorOpen, Fingerprint, HeartPulse, ChartColumn, type LucideIcon,
-} from 'lucide-react'
+  Avatar, Badge, Button, Chip, Description, Drawer, FieldError, Input, Label, ListBox, Modal, ProgressCircle, SearchField, Select, Separator, Switch, TextArea, TextField, type SwitchProps,
+} from '@heroui/react'
+import { ArrowLeft, Bell, Check, ChevronRight, FileUp, LogOut, Menu, Repeat2, Sparkles, type LucideIcon } from 'lucide-react'
 import { useApp, type Ruta } from '../store'
-import { APODERADO, DIRECTORA, DOCENTE, type Rol } from '../data'
+import { buscarAlumnos, dondeEstudia, gradoDe, iniciales, nombreCorto, perfilesDe } from '../dominio/reglas'
+import { itemsDeRol } from './menus'
+import { IlusVacio } from './Ilustraciones'
+import type { Alumno, EstadoAsistencia, Tono } from '../dominio/tipos'
 
 // ---------- Colores de apoyo ----------
-export type Tono = 'lav' | 'peach' | 'mint' | 'sky' | 'rose' | 'coral' | 'gris'
-
 export const TONO: Record<Tono, { suave: string; texto: string; solido: string; borde: string }> = {
   lav: { suave: 'bg-lav-100', texto: 'text-lav-600', solido: 'bg-lav-500', borde: 'border-lav-200' },
   peach: { suave: 'bg-peach-100', texto: 'text-peach-700', solido: 'bg-peach-400', borde: 'border-peach-100' },
@@ -91,10 +90,174 @@ export function AccionTarjeta({ icono: Icono, texto, color, onPress }: { icono: 
   )
 }
 
-export const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+/** Campo con validación: el error aparece debajo y reemplaza a la ayuda. */
+export function Campo({ id, label, valor, onChange, error, ayuda, tipo, placeholder, modo, area, min, max, opcional }: {
+  id: string; label: string; valor: string; onChange: (v: string) => void; error?: string; ayuda?: string; tipo?: string; placeholder?: string
+  modo?: 'numeric' | 'tel' | 'email' | 'text' | 'decimal'; area?: boolean; min?: string; max?: string; opcional?: boolean
+}) {
+  return (
+    <TextField fullWidth id={id} name={id} value={valor} onChange={onChange} type={tipo} isInvalid={!!error} validationBehavior="aria" autoComplete="off">
+      <Label>{label}{opcional && <span className="font-normal text-muted"> (opcional)</span>}</Label>
+      {area ? <TextArea className="min-h-24 text-base" placeholder={placeholder} /> : <Input className="h-12 text-base" placeholder={placeholder} inputMode={modo} min={min} max={max} />}
+      {error ? <FieldError>{error}</FieldError> : ayuda ? <Description>{ayuda}</Description> : null}
+    </TextField>
+  )
+}
+
+export function Elegir({ label, valor, onChange, opciones, compacto, className }: {
+  label: string; valor: string; onChange: (v: string) => void; opciones: { id: string; t: string; d?: string }[]; compacto?: boolean; className?: string
+}) {
+  return (
+    <Select aria-label={label} fullWidth={!compacto} className={className} value={valor || null} placeholder="Elige una opción" onChange={(v) => v !== null && onChange(String(v))} variant={compacto ? 'secondary' : 'primary'}>
+      {!compacto && <Label>{label}</Label>}
+      <Select.Trigger className={compacto ? 'bg-white' : 'min-h-12 items-center'}>
+        <Select.Value className="whitespace-normal text-left" />
+        <Select.Indicator />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox>
+          {opciones.map((o) => (
+            <ListBox.Item key={o.id} id={o.id} textValue={o.t}>
+              <span>{o.t}{o.d && <span className="block text-xs text-muted">{o.d}</span>}</span>
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
+  )
+}
+
+/** Fila de opciones en pastillas. */
+export function Pastillas<T extends string>({ opciones, valor, onChange, etiqueta }: { opciones: { id: T; t: string }[]; valor: T; onChange: (v: T) => void; etiqueta: string }) {
+  return (
+    <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="radiogroup" aria-label={etiqueta}>
+      {opciones.map((o) => (
+        <button key={o.id} type="button" role="radio" aria-checked={valor === o.id} onClick={() => onChange(o.id)} className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold ${valor === o.id ? 'bg-ink text-white' : 'bg-white shadow-sm'}`}>
+          {o.t}
+        </button>
+      ))}
+    </div>
+  )
+}
+/** Botones de opción en cuadrícula (fechas, horas, montos). */
+export function Botonera<T extends string>({ opciones, valor, onChange, etiqueta, cols = 3 }: { opciones: { id: T; t: string; off?: boolean }[]; valor: T; onChange: (v: T) => void; etiqueta: string; cols?: number }) {
+  return (
+    <div>
+      <p className="mb-2 text-sm font-medium">{etiqueta}</p>
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} role="radiogroup" aria-label={etiqueta}>
+        {opciones.map((o) => (
+          <button key={o.id} type="button" role="radio" disabled={o.off} aria-checked={valor === o.id} onClick={() => onChange(o.id)} className={`min-h-11 rounded-2xl px-1 py-1.5 text-sm font-semibold leading-tight disabled:opacity-40 ${valor === o.id ? 'bg-accent text-white' : 'border border-lav-200 bg-white'}`}>
+            {o.t}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Adjuntar un archivo. En la prueba solo se guarda el nombre. */
+export function Archivo({ nombre, ayuda, valor, onChange }: { nombre: string; ayuda?: string; valor: string; onChange: (v: string) => void }) {
+  return (
+    <label className={`flex cursor-pointer items-center gap-3 rounded-[20px] p-3.5 ${valor ? 'bg-mint-100' : 'border-2 border-dashed border-lav-200 bg-white'}`}>
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${valor ? 'bg-mint-400 text-white' : 'bg-lav-100 text-lav-600'}`}>
+        {valor ? <Check className="size-5" aria-hidden="true" /> : <FileUp className="size-5" aria-hidden="true" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold leading-snug">{nombre}</span>
+        <span className="block truncate text-sm text-muted">{valor || ayuda || 'Foto o PDF'}</span>
+      </span>
+      <input type="file" accept="image/*,.pdf,audio/*" aria-label={nombre} className="sr-only" onChange={(e) => onChange(e.target.files?.[0]?.name ?? '')} />
+    </label>
+  )
+}
+
+/** Hoja inferior de HeroUI con cabecera, contenido y pie. */
+export function Hoja({ abierta, cerrar, titulo, detalle, pie, children }: { abierta: boolean; cerrar: () => void; titulo?: ReactNode; detalle?: ReactNode; pie?: ReactNode; children?: ReactNode }) {
+  return (
+    <Modal.Backdrop isOpen={abierta} onOpenChange={(v) => !v && cerrar()}>
+      <Modal.Container placement="bottom">
+        <Modal.Dialog className="rounded-t-[28px]" aria-label={typeof titulo === 'string' ? titulo : 'Detalle'}>
+          <Modal.CloseTrigger />
+          {titulo && (
+            <Modal.Header className="pr-10">
+              <Modal.Heading className="text-xl font-bold leading-snug">{titulo}</Modal.Heading>
+              {detalle && <div className="text-sm text-muted">{detalle}</div>}
+            </Modal.Header>
+          )}
+          <Modal.Body className="flex flex-col gap-4">{children}</Modal.Body>
+          {pie && <Modal.Footer className="flex gap-2">{pie}</Modal.Footer>}
+        </Modal.Dialog>
+      </Modal.Container>
+    </Modal.Backdrop>
+  )
+}
+
+export const Vacio = ({ children, dibujo }: { children: ReactNode; dibujo?: boolean }) =>
+  dibujo ? (
+    <div className="flex flex-col items-center rounded-[28px] bg-white px-6 py-8 text-center shadow-sm"><IlusVacio className="h-28" /><p className="mt-3 text-sm text-muted">{children}</p></div>
+  ) : <p className="rounded-[22px] bg-white p-4 text-sm text-muted shadow-sm">{children}</p>
+
+/** Fila de lista: ícono o iniciales, dos líneas y algo a la derecha. */
+export function Fila({ icono, color = 'bg-lav-100 text-lav-600', titulo, detalle, derecha, onPress, etiqueta }: { icono?: ReactNode; color?: string; titulo: ReactNode; detalle?: ReactNode; derecha?: ReactNode; onPress?: () => void; etiqueta?: string }) {
+  const c = (
+    <>
+      {icono && <span className={`flex size-10 shrink-0 items-center justify-center rounded-2xl text-sm font-extrabold ${color}`}>{icono}</span>}
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold leading-snug">{titulo}</span>
+        {detalle && <span className="block text-sm text-muted">{detalle}</span>}
+      </span>
+      {derecha}
+    </>
+  )
+  const clase = 'flex w-full items-center gap-3 rounded-[22px] bg-white p-3.5 text-left shadow-sm'
+  return onPress ? <button type="button" onClick={onPress} aria-label={etiqueta} className={clase}>{c}</button> : <div className={clase}>{c}</div>
+}
+export const Datos2 = ({ filas }: { filas: [string, ReactNode][] }) => (
+  <dl className="flex flex-col gap-1.5 rounded-2xl bg-lav-50 p-3.5 text-sm">
+    {filas.filter(([, v]) => v !== '' && v !== undefined && v !== null).map(([k, v]) => (
+      <div key={k} className="flex justify-between gap-4"><dt className="shrink-0 text-muted">{k}</dt><dd className="text-right font-semibold">{v}</dd></div>
+    ))}
+  </dl>
+)
+
+/** Busca entre los alumnos por nombre, apellido o DNI. */
+export function BuscarAlumno({ alumnos, valor, onChange, etiqueta = 'Alumno' }: { alumnos: Alumno[]; valor: string; onChange: (id: string) => void; etiqueta?: string }) {
+  const { d } = useApp()
+  const [q, setQ] = useState('')
+  const elegido = alumnos.find((a) => a.id === valor)
+  if (elegido) {
+    return (
+      <div>
+        <p className="mb-1.5 text-sm font-medium">{etiqueta}</p>
+        <div className="flex items-center gap-3 rounded-2xl bg-lav-100 p-3">
+          <span className="min-w-0 flex-1"><b className="block text-sm">{elegido.nombres} {elegido.apellidos}</b><span className="text-sm text-muted">{dondeEstudia(d, elegido)}</span></span>
+          <Button size="sm" variant="secondary" className="bg-white" onPress={() => { onChange(''); setQ('') }}>Cambiar</Button>
+        </div>
+      </div>
+    )
+  }
+  const r = q.trim().length > 1 ? buscarAlumnos(alumnos, q).slice(0, 5) : []
+  return (
+    <div>
+      <SearchField fullWidth value={q} onChange={setQ}>
+        <Label>{etiqueta}</Label>
+        <SearchField.Group className="h-12"><SearchField.SearchIcon /><SearchField.Input placeholder="Nombre, apellido o DNI" className="text-base" /><SearchField.ClearButton /></SearchField.Group>
+      </SearchField>
+      {q.trim().length > 1 && (
+        <div className="mt-1.5 overflow-hidden rounded-2xl bg-lav-50">
+          {r.map((a) => (
+            <button key={a.id} type="button" onClick={() => onChange(a.id)} className="block w-full px-3.5 py-2.5 text-left text-sm hover:bg-lav-100"><b>{a.nombres} {a.apellidos}</b> <span className="text-muted">· {dondeEstudia(d, a)}</span></button>
+          ))}
+          {!r.length && <p className="px-3.5 py-2.5 text-sm text-muted">Sin resultados</p>}
+        </div>
+      )}
+    </div>
+  )
+}
 
 // ---------- Menú lateral ----------
-/** Abre las opciones de la demo (solo se usa en el celular). */
+/** Abre las opciones de la prueba (solo se usa en el celular). */
 export const DemoCtx = createContext<() => void>(() => {})
 
 const MenuCtx = createContext<{ abierto: boolean; abrir: () => void; cerrar: () => void }>({ abierto: false, abrir: () => {}, cerrar: () => {} })
@@ -109,157 +272,18 @@ export function MenuProvider({ children }: { children: ReactNode }) {
   )
 }
 
-interface ItemNav { ruta: Ruta; texto: string; icono: LucideIcon; grupo?: string }
-
-const g = (grupo: string, items: ItemNav[]) => items.map((x) => ({ ...x, grupo }))
-
-export function itemsDeRol(rol: Rol, esPrivada: boolean): { nav: ItemNav[]; menu: ItemNav[] } {
-  if (rol === 'alumno') {
-    const nav: ItemNav[] = [
-      { ruta: 'inicio', texto: 'Inicio', icono: House },
-      { ruta: 'tareas', texto: 'Tareas', icono: BookOpen },
-      { ruta: 'notas', texto: 'Notas', icono: GraduationCap },
-      { ruta: 'horario', texto: 'Horario', icono: CalendarClock },
-    ]
-    return {
-      nav,
-      menu: [
-        ...g('Día a día', [...nav, { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone }]),
-        ...g('Servicios', [
-          { ruta: 'carne', texto: 'Carné digital', icono: IdCard },
-          { ruta: 'biblioteca', texto: 'Biblioteca', icono: Library },
-          { ruta: 'comedor', texto: esPrivada ? 'Comedor y kiosko' : 'Alimentación', icono: UtensilsCrossed },
-          { ruta: 'movilidad', texto: 'Movilidad', icono: Bus },
-        ]),
-      ],
-    }
-  }
-  if (rol === 'docente') {
-    const nav: ItemNav[] = [
-      { ruta: 'inicio', texto: 'Inicio', icono: House },
-      { ruta: 'asistencia', texto: 'Asistencia', icono: ClipboardCheck },
-      { ruta: 'registro', texto: 'Notas', icono: PenLine },
-      { ruta: 'tareas', texto: 'Tareas', icono: BookOpen },
-    ]
-    return {
-      nav,
-      menu: [
-        ...g('Mis clases', [
-          ...nav,
-          { ruta: 'alumnos', texto: 'Mis alumnos', icono: Users },
-          { ruta: 'horario', texto: 'Mi horario', icono: CalendarClock },
-        ]),
-        ...g('Colegio', [
-          { ruta: 'convivencia', texto: 'Convivencia', icono: ShieldAlert },
-          { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
-          { ruta: 'ambientes', texto: 'Reservar ambientes', icono: DoorOpen },
-          { ruta: 'personal', texto: 'Mi asistencia y permisos', icono: Fingerprint },
-        ]),
-      ],
-    }
-  }
-  if (rol === 'direccion') {
-    const nav: ItemNav[] = [
-      { ruta: 'inicio', texto: 'Panel', icono: LayoutDashboard },
-      { ruta: 'alumnos', texto: 'Alumnos', icono: Users },
-      esPrivada ? { ruta: 'cobranza', texto: 'Cobranza', icono: Wallet } : { ruta: 'convivencia', texto: 'Convivencia', icono: ShieldAlert },
-      { ruta: 'reportes', texto: 'Reportes', icono: ChartColumn },
-    ]
-    const menu: ItemNav[] = [
-      ...g('Alumnos y familias', [
-        { ruta: 'inicio', texto: 'Panel', icono: LayoutDashboard },
-        { ruta: 'alumnos', texto: 'Alumnos', icono: Users },
-        { ruta: 'admision', texto: 'Admisión 2028', icono: UserPlus },
-        ...(esPrivada ? [{ ruta: 'cobranza' as Ruta, texto: 'Cobranza y reclamos', icono: Wallet }] : []),
-        { ruta: 'convivencia', texto: 'Convivencia', icono: ShieldAlert },
-        { ruta: 'topico', texto: 'Tópico', icono: HeartPulse },
-        { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
-      ]),
-      ...g('Gestión', [
-        { ruta: 'personal', texto: 'Personal', icono: Fingerprint },
-        { ruta: 'horarios', texto: 'Horarios', icono: CalendarClock },
-        { ruta: 'ambientes', texto: 'Ambientes e inventario', icono: DoorOpen },
-        { ruta: 'reportes', texto: 'Reportes', icono: ChartColumn },
-        { ruta: 'configuracion', texto: 'Configuración', icono: Settings },
-      ]),
-    ]
-    return { nav, menu }
-  }
-  const nav: ItemNav[] = [
-    { ruta: 'inicio', texto: 'Inicio', icono: House },
-    { ruta: 'asistencia', texto: 'Asistencia', icono: CalendarCheck },
-    { ruta: 'notas', texto: 'Notas', icono: GraduationCap },
-    { ruta: 'tareas', texto: 'Tareas', icono: BookOpen },
-  ]
-  const menu: ItemNav[] = [
-    ...g('Día a día', [
-      ...nav,
-      { ruta: 'comunicados', texto: 'Comunicados', icono: Megaphone },
-      { ruta: 'horario', texto: 'Horario', icono: CalendarClock },
-    ]),
-    ...g('Servicios', [
-      ...(esPrivada ? [{ ruta: 'pagos' as Ruta, texto: 'Pagos', icono: Wallet }] : []),
-      { ruta: 'comedor', texto: esPrivada ? 'Comedor y kiosko' : 'Alimentación', icono: UtensilsCrossed },
-      { ruta: 'movilidad', texto: 'Movilidad', icono: Bus },
-      { ruta: 'ficha', texto: 'Ficha y recojo', icono: IdCard },
-    ]),
-    ...g('Gestiones', [
-      { ruta: 'tramites', texto: 'Trámites', icono: FileText },
-      { ruta: 'matricula', texto: 'Matrícula 2028', icono: ClipboardSignature },
-    ]),
-  ]
-  return { nav, menu }
-}
-
-export function persona(rol: Rol, hijo?: { nombre: string; apellidos: string; grado: string; seccion: string }) {
-  if (rol === 'alumno' && hijo) {
-    return { nombre: hijo.nombre, apellidos: hijo.apellidos, iniciales: `${hijo.nombre[0]}${hijo.apellidos[0]}`, cargo: `Estudiante de ${hijo.grado} ${hijo.seccion}` }
-  }
-  if (rol === 'docente') return { ...DOCENTE, cargo: `Docente de ${DOCENTE.area}` }
-  if (rol === 'direccion') return { ...DIRECTORA }
-  return { ...APODERADO, cargo: 'Apoderada' }
-}
-
 export function SelectorSede({ compacto }: { compacto?: boolean }) {
-  const { config, sedeActual, set, multiSede } = useApp()
+  const { d, sede, ver, multiSede } = useApp()
   if (!multiSede) return null
-  return (
-    <Select
-      aria-label="Sede"
-      className={compacto ? 'w-44' : 'w-full'}
-      value={sedeActual}
-      onChange={(v) => set({ sedeActual: String(v) })}
-      variant="secondary"
-    >
-      {!compacto && <Label>Sede</Label>}
-      <Select.Trigger>
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox>
-          <ListBox.Item id="todas" textValue="Todas las sedes">
-            Todas las sedes
-            <ListBox.ItemIndicator />
-          </ListBox.Item>
-          {config.sedes.map((s) => (
-            <ListBox.Item key={s.id} id={s.id} textValue={s.nombre}>
-              {s.nombre}
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
-  )
+  return <Elegir label="Sede" compacto={compacto} className={compacto ? 'w-44' : ''} valor={sede} onChange={(v) => ver({ sede: v })} opciones={[{ id: 'todas', t: 'Todas las sedes' }, ...d.config.sedes.map((s) => ({ id: s.id, t: s.nombre }))]} />
 }
 
 export function MenuLateral() {
   const { abierto, cerrar } = useMenu()
   const abrirDemo = useContext(DemoCtx)
-  const { rol, ruta, ir, esPrivada, nombreColegio, multiSede, hijo } = useApp()
-  const p = persona(rol, hijo)
-  const { menu } = itemsDeRol(rol, esPrivada)
+  const { d, rol, dni, ruta, ir, salir, esPrivada, nombreColegio, multiSede, yo: p, hijos, alumno } = useApp()
+  const { menu } = itemsDeRol(rol, esPrivada, hijos.length > 0)
+  const varios = perfilesDe(d, dni).length > 1
   const navegar = (r: Ruta) => {
     cerrar()
     ir(r)
@@ -274,11 +298,11 @@ export function MenuLateral() {
                 <Avatar.Fallback>{p.iniciales}</Avatar.Fallback>
               </Avatar>
               <div>
-                <Drawer.Heading className="text-lg font-bold">{p.nombre} {p.apellidos.split(' ')[0]}</Drawer.Heading>
-                <p className="text-sm text-muted">{p.cargo}</p>
+                <Drawer.Heading className="text-lg font-bold">{nombreCorto(p)}</Drawer.Heading>
+                <p className="text-sm text-muted">{rol === 'alumno' && alumno ? dondeEstudia(d, alumno) : p.cargo}</p>
               </div>
             </div>
-            {multiSede && (rol === 'docente' || rol === 'direccion') && (
+            {multiSede && (rol === 'secretaria' || rol === 'direccion') && (
               <div className="mt-4">
                 <SelectorSede />
               </div>
@@ -307,13 +331,13 @@ export function MenuLateral() {
             </nav>
             <Separator className="my-4" />
             <div className="flex flex-col gap-1">
-              <button type="button" onClick={() => navegar('perfil')} className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left text-[15px] font-semibold hover:bg-lav-50">
+              {varios && <button type="button" onClick={() => navegar('perfil')} className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left text-[15px] font-semibold hover:bg-lav-50">
                 <Repeat2 className="size-5" aria-hidden="true" /> Cambiar de perfil
-              </button>
+              </button>}
               <button type="button" onClick={() => { cerrar(); abrirDemo() }} className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left text-[15px] font-semibold text-lav-600 hover:bg-lav-50 lg:hidden">
-                <Sparkles className="size-5" aria-hidden="true" /> Opciones de la demo
+                <Sparkles className="size-5" aria-hidden="true" /> Opciones de la prueba
               </button>
-              <button type="button" onClick={() => navegar('bienvenida')} className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left text-[15px] font-semibold text-coral-700 hover:bg-coral-100">
+              <button type="button" onClick={() => { cerrar(); salir() }} className="flex h-12 items-center gap-3 rounded-2xl px-3 text-left text-[15px] font-semibold text-coral-700 hover:bg-coral-100">
                 <LogOut className="size-5" aria-hidden="true" /> Cerrar sesión
               </button>
             </div>
@@ -329,15 +353,14 @@ export function MenuLateral() {
 }
 
 // ---------- Estructura de pantalla ----------
-export function Encabezado({ titulo, atras, derecha }: { titulo?: ReactNode; atras?: Ruta; derecha?: ReactNode }) {
+export function Encabezado({ titulo, atras, derecha }: { titulo?: ReactNode; atras?: Ruta | (() => void); derecha?: ReactNode }) {
   const { abrir } = useMenu()
-  const { ir, comunicados, rol, hijo } = useApp()
-  const sinLeer = comunicados.filter((c) => !c.leido).length
-  const p = persona(rol, hijo)
+  const { ir, avisos, yo: p } = useApp()
+  const sinLeer = avisos.filter((a) => !a.leido).length
   return (
     <header className="flex items-center gap-3 px-5 pb-3 pt-5">
       {atras ? (
-        <Button isIconOnly variant="ghost" aria-label="Volver" onPress={() => ir(atras)} className="bg-white shadow-sm">
+        <Button isIconOnly variant="ghost" aria-label="Volver" onPress={() => (typeof atras === 'function' ? atras() : ir(atras))} className="bg-white shadow-sm">
           <ArrowLeft className="size-5" />
         </Button>
       ) : (
@@ -348,10 +371,10 @@ export function Encabezado({ titulo, atras, derecha }: { titulo?: ReactNode; atr
       <div className="min-w-0 flex-1 truncate text-lg font-bold">{titulo}</div>
       {derecha}
       <Badge.Anchor>
-        <Button isIconOnly variant="ghost" aria-label={`Comunicados, ${sinLeer} sin leer`} onPress={() => ir('comunicados')} className="bg-white shadow-sm">
+        <Button isIconOnly variant="ghost" aria-label={`Avisos, ${sinLeer} sin leer`} onPress={() => ir('avisos')} className="bg-white shadow-sm">
           <Bell className="size-5" />
         </Button>
-        {sinLeer > 0 && <Badge color="danger" size="sm">{sinLeer}</Badge>}
+        {sinLeer > 0 && <Badge color="danger" size="sm">{sinLeer > 9 ? '9+' : sinLeer}</Badge>}
       </Badge.Anchor>
       <button type="button" aria-label="Abrir menú y perfil" onClick={abrir} className="rounded-full">
         <Avatar size="sm" color="accent" variant="soft">
@@ -363,9 +386,9 @@ export function Encabezado({ titulo, atras, derecha }: { titulo?: ReactNode; atr
 }
 
 export function NavInferior() {
-  const { rol, ruta, ir, esPrivada } = useApp()
+  const { rol, ruta, ir, esPrivada, hijos } = useApp()
   const { abrir } = useMenu()
-  const { nav } = itemsDeRol(rol, esPrivada)
+  const { nav } = itemsDeRol(rol, esPrivada, hijos.length > 0)
   return (
     <nav aria-label="Navegación principal" className="absolute inset-x-0 bottom-0 z-10 rounded-t-[28px] bg-white px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_30px_rgba(30,27,57,0.07)]">
       <ul className="flex items-stretch justify-around">
@@ -431,33 +454,30 @@ export function Titulo({ children, accion }: { children: ReactNode; accion?: { t
 
 /** Selector de hijo (apoderado con varios hijos). */
 export function SelectorHijo() {
-  const { hijos, hijo, set, rol } = useApp()
+  const { d, hijos, alumno, ver, rol } = useApp()
   if (hijos.length < 2 || rol === 'alumno') return null
+  const tonos: Tono[] = ['lav', 'peach', 'mint', 'sky']
   return (
     <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="radiogroup" aria-label="Elegir hijo">
-      {hijos.map((h) => {
-        const activo = h.id === hijo.id
-        const t = TONO[h.color]
+      {hijos.map((h, i) => {
+        const activo = h.id === alumno?.id
+        const t = TONO[tonos[i % 4]]
         return (
-          <button
-            key={h.id}
-            type="button"
-            role="radio"
-            aria-checked={activo}
-            onClick={() => set({ hijoId: h.id })}
-            className={`flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-sm font-semibold transition-colors ${activo ? 'bg-ink text-white' : 'bg-white text-foreground shadow-sm'}`}
-          >
-            <span className={`flex size-8 items-center justify-center rounded-full ${t.suave} ${t.texto} text-xs font-bold`}>{h.nombre[0]}</span>
-            {h.nombre}
-            <span className={activo ? 'text-white/70' : 'text-muted'}>· {h.grado}</span>
+          <button key={h.id} type="button" role="radio" aria-checked={activo} onClick={() => ver({ hijo: h.id })} className={`flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 text-sm font-semibold transition-colors ${activo ? 'bg-ink text-white' : 'bg-white text-foreground shadow-sm'}`}>
+            <span className={`flex size-8 items-center justify-center rounded-full ${t.suave} ${t.texto} text-xs font-bold`}>{h.nombres[0]}</span>
+            {h.nombres.split(' ')[0]}
+            <span className={activo ? 'text-white/70' : 'text-muted'}>· {gradoDe(d, h).nivel === 'inicial' ? gradoDe(d, h).nombre : `${gradoDe(d, h).corto} ${gradoDe(d, h).nivel === 'primaria' ? 'prim.' : 'sec.'}`}</span>
           </button>
         )
       })}
     </div>
   )
 }
+export const Cara = ({ a, alerta, tam = 'sm' }: { a: { nombres: string; apellidos: string }; alerta?: boolean; tam?: 'sm' | 'lg' }) => (
+  <Avatar size={tam} variant="soft" color={alerta ? 'warning' : 'accent'}><Avatar.Fallback>{iniciales(a)}</Avatar.Fallback></Avatar>
+)
 
-export function EtiquetaEstado({ estado }: { estado: 'presente' | 'tardanza' | 'falta' | 'justificada' }) {
+export function EtiquetaEstado({ estado }: { estado: EstadoAsistencia }) {
   const m = {
     presente: { c: 'success' as const, t: 'Presente' },
     tardanza: { c: 'warning' as const, t: 'Tardanza' },

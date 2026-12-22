@@ -1,323 +1,213 @@
-import { useMemo, useState } from 'react'
-import { Avatar, Button, Chip, Input, Label, ListBox, Select, ToggleButton, ToggleButtonGroup, toast } from '@heroui/react'
-import { BookOpen, CheckCheck, ClipboardCheck, Megaphone, PenLine, ShieldAlert } from 'lucide-react'
+import { useState } from 'react'
+import { Button, Chip, Input, ToggleButton, ToggleButtonGroup } from '@heroui/react'
+import { BookOpen, CheckCheck, ClipboardCheck, Megaphone, MessageSquareText, PenLine, ShieldAlert } from 'lucide-react'
 import { useApp } from '../store'
-import { ALUMNOS_SECCION, CLASES_DOCENTE, HOY, NIVEL_NOMBRE, type ClaseHoy } from '../data'
+import * as A from '../dominio/acciones'
+import { diaSemana, esLectivo, fechaLarga, fechaMedia, mayus } from '../dominio/base'
+import { AREAS, CONDUCTA, GRADO, NIVEL_NOMBRE, SECCIONES_DOCENTE, empleado, horarioDe } from '../dominio/catalogo'
+import { NOTA_MINIMA, asistenciaPendiente, entregaDe, lista, marcaDe, nombreCorto, notaDe, periodoActual, periodos, alumnoPor, seccionPor } from '../dominio/reglas'
+import type { EstadoAsistencia, Marca, NotaReg, Seccion } from '../dominio/tipos'
 import { IlusDocente } from '../components/Ilustraciones'
-import { Encabezado, Pantalla, SelectorSede, Titulo, tonoNota, TONO } from '../components/ui'
+import { Campo, Cara, Elegir, Encabezado, Fila, Hoja, Pantalla, Titulo, TONO, Vacio, tonoNota } from '../components/ui'
 
-type Marca = 'P' | 'T' | 'F'
-
-function useSecciones() {
-  const { config } = useApp()
-  return CLASES_DOCENTE.filter((c) => config.niveles[c.nivel])
+function useMisSecciones(): Seccion[] {
+  const { d, dni } = useApp()
+  return (SECCIONES_DOCENTE[dni] ?? []).map((x) => seccionPor(d, x.seccion)).filter((x): x is Seccion => !!x)
 }
-
-function alumnosDe(c: ClaseHoy) {
-  return ALUMNOS_SECCION.slice(0, Math.min(ALUMNOS_SECCION.length, c.nivel === 'inicial' ? 12 : 16))
-}
-
-function SelectorSeccion({ valor, onChange }: { valor: string; onChange: (v: string) => void }) {
-  const secciones = useSecciones()
-  return (
-    <Select fullWidth value={valor} onChange={(v) => onChange(String(v))} variant="secondary">
-      <Label>Sección</Label>
-      <Select.Trigger className="h-12 bg-white">
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox>
-          {secciones.map((s) => (
-            <ListBox.Item key={s.id} id={s.id} textValue={`${s.seccion} ${NIVEL_NOMBRE[s.nivel]}`}>
-              {s.seccion} · {NIVEL_NOMBRE[s.nivel]} · {s.inicio}
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
-  )
-}
+const SinSecciones = ({ titulo }: { titulo: string }) => <Pantalla encabezado={<Encabezado titulo={titulo} />}><Vacio dibujo>Tus secciones no están activas con la configuración actual del colegio.</Vacio></Pantalla>
 
 // ---------- Inicio docente ----------
 export function InicioDocente() {
-  const { ir, multiSede } = useApp()
-  const clases = useSecciones()
-  const ahora = clases.find((c) => c.estado === 'ahora') ?? clases[0]
-  const acciones = [
-    { t: 'Tomar asistencia', I: ClipboardCheck, r: 'asistencia' as const, c: TONO.lav },
-    { t: 'Registrar notas', I: PenLine, r: 'registro' as const, c: TONO.mint },
-    { t: 'Nueva tarea', I: BookOpen, r: 'tareas' as const, c: TONO.peach },
-    { t: 'Comunicado', I: Megaphone, r: 'comunicados' as const, c: TONO.sky },
-  ]
+  const { d, dni, yo, ir } = useApp()
+  const secs = useMisSecciones()
+  const nombre = nombreCorto(empleado(dni)!)
+  const dia = diaSemana(d.hoy)
+  const clases = esLectivo(d.hoy) ? secs.flatMap((s) => horarioDe(s, dia).filter((b) => b.docente === nombre).map((b) => ({ s, b }))).sort((x, y) => Number(x.b.inicio.replace(':', '')) - Number(y.b.inicio.replace(':', ''))) : []
+  const falta = secs.find((s) => asistenciaPendiente(d, s.id))
+  const just = d.justificaciones.filter((j) => j.estado === 'enviada' && secs.some((s) => s.tutor === dni && s.id === alumnoPor(d, j.alumno)?.seccion)).length
+  const revisar = d.tareas.filter((t) => t.docente === dni).reduce((n, t) => n + lista(d, t.seccion).filter((a) => { const e = entregaDe(d, t, a); return e && e.nota === undefined }).length, 0)
+  const citas = d.tramites.filter((t) => t.tipo === 'cita' && t.estado === 'recibido' && secs.some((s) => s.tutor === dni && s.id === alumnoPor(d, t.alumno)?.seccion)).length
   return (
     <Pantalla encabezado={<Encabezado />}>
-      <p className="text-sm font-medium text-muted">{HOY.texto}</p>
-      <h1 className="mb-1 mt-0.5 text-[30px] font-extrabold leading-tight tracking-tight">Hola, Carlos</h1>
-      <p className="text-[15px] text-muted">Hoy tienes {clases.length} clases.</p>
-      {multiSede && (
-        <div className="mt-3">
-          <SelectorSede compacto />
+      <p className="text-sm font-medium text-muted">{mayus(fechaLarga(d.hoy))}</p>
+      <h1 className="mb-1 mt-0.5 text-[30px] font-extrabold leading-tight tracking-tight">Hola, {yo.nombres}</h1>
+      <p className="text-[15px] text-muted">{clases.length ? `Hoy tienes ${clases.length} ${clases.length === 1 ? 'clase' : 'clases'}.` : falta ? `Hoy solo tienes tutoría de ${falta.nombre}.` : 'Hoy no tienes clases.'}</p>
+      <div className="mt-4 rounded-[28px] bg-lav-100 p-5">
+        <div className="flex items-center gap-2">
+          <div className="flex-1"><p className="text-sm font-semibold text-lav-600">{falta ? 'Falta tomar asistencia' : 'Asistencia al día'}</p><p className="mt-1 text-[30px] font-extrabold leading-none tracking-tight">{(falta ?? secs[0])?.nombre ?? '—'}</p>{(falta ?? secs[0]) && <p className="mt-1.5 text-sm text-muted">{NIVEL_NOMBRE[GRADO[(falta ?? secs[0]).grado].nivel]} · {lista(d, (falta ?? secs[0]).id).length} alumnos</p>}</div>
+          <IlusDocente className="h-24 w-28 shrink-0" />
+        </div>
+        <Button fullWidth size="lg" className="mt-4" variant={falta ? 'primary' : 'secondary'} onPress={() => ir('asistencia')}><ClipboardCheck className="size-5" /> {falta ? 'Tomar asistencia' : 'Ver asistencia'}</Button>
+      </div>
+      {(revisar > 0 || just > 0 || citas > 0) && (
+        <div className="mt-3 flex flex-col gap-2">
+          {just > 0 && <Fila icono={just} color="bg-peach-100 text-peach-700" titulo="Justificaciones por revisar" onPress={() => ir('asistencia')} />}
+          {citas > 0 && <Fila icono={citas} color="bg-sky-100 text-sky-700" titulo="Citas pedidas por familias" onPress={() => ir('tramites')} />}
+          {revisar > 0 && <Fila icono={revisar} titulo="Entregas por revisar" onPress={() => ir('tareas')} />}
         </div>
       )}
-
-      {ahora && (
-        <div className="mt-4 rounded-[28px] bg-lav-100 p-5">
-          <div className="flex items-center gap-2">
-            <div className="flex-1">
-              <Chip size="sm" color="accent" variant="primary">{ahora.estado === 'ahora' ? 'En clase ahora' : 'Siguiente'}</Chip>
-              <p className="mt-2 text-[30px] font-extrabold leading-none tracking-tight">{ahora.seccion}</p>
-              <p className="mt-1.5 font-semibold">Matemática · {NIVEL_NOMBRE[ahora.nivel]}</p>
-              <p className="mt-0.5 text-sm text-muted">{ahora.inicio} – {ahora.fin} · {ahora.aula}</p>
-            </div>
-            <IlusDocente className="h-24 w-28 shrink-0" />
-          </div>
-          <Button fullWidth size="lg" className="mt-4" onPress={() => ir('asistencia')}>
-            <ClipboardCheck className="size-5" /> Tomar asistencia
-          </Button>
-        </div>
-      )}
-
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        {acciones.map(({ t, I, r, c }) => (
-          <button key={t} type="button" onClick={() => ir(r)} className="flex items-center gap-2.5 rounded-[22px] bg-white p-3 text-left shadow-sm">
-            <span className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${c.suave} ${c.texto}`}>
-              <I className="size-5" aria-hidden="true" />
-            </span>
-            <span className="text-sm font-semibold leading-tight">{t}</span>
-          </button>
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        {([{ t: 'Registrar notas', I: PenLine, r: 'registro', c: TONO.mint }, { t: 'Nueva tarea', I: BookOpen, r: 'tareas', c: TONO.peach }, { t: 'Comunicado', I: Megaphone, r: 'comunicados', c: TONO.sky }, { t: 'Incidencia', I: ShieldAlert, r: 'convivencia', c: TONO.coral }] as const).map(({ t, I, r, c }) => (
+          <button key={t} type="button" onClick={() => ir(r)} className="flex items-center gap-2.5 rounded-[22px] bg-white p-3 text-left shadow-sm"><span className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${c.suave} ${c.texto}`}><I className="size-5" aria-hidden="true" /></span><span className="text-sm font-semibold leading-tight">{t}</span></button>
         ))}
       </div>
-
-      <Titulo accion={{ texto: 'Horario', ruta: 'horario' }}>Tus clases de hoy</Titulo>
-      <ol className="flex flex-col gap-2.5">
-        {clases.map((c) => (
-          <li key={c.id} className="flex items-center gap-3 rounded-[22px] bg-white p-3.5 shadow-sm">
-            <span className="w-12 text-center text-sm font-bold tabular">{c.inicio}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">{c.seccion} · {NIVEL_NOMBRE[c.nivel]}</span>
-              <span className="block text-sm text-muted">{c.aula} · {c.alumnos} alumnos</span>
-            </span>
-            {c.estado === 'hecha' && <Chip size="sm" variant="soft" color="success">Lista</Chip>}
-            {c.estado === 'ahora' && <Chip size="sm" variant="soft" color="accent">Ahora</Chip>}
-            {c.estado === 'proxima' && <Chip size="sm" variant="soft">Más tarde</Chip>}
-          </li>
-        ))}
-      </ol>
-
-      <button
-        type="button"
-        onClick={() => ir('convivencia')}
-        className="mt-3 flex w-full items-center gap-3 rounded-[22px] bg-white p-3.5 text-left shadow-sm"
-      >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-coral-100 text-coral-700">
-          <ShieldAlert className="size-5" aria-hidden="true" />
-        </span>
-        <span className="flex-1">
-          <span className="block font-semibold">Registrar una incidencia</span>
-          <span className="block text-sm text-muted">Convivencia escolar · confidencial</span>
-        </span>
-      </button>
+      {clases.length > 0 && <Titulo accion={{ texto: 'Horario', ruta: 'horario' }}>Tus clases de hoy</Titulo>}
+      <ol className="flex flex-col gap-2">{clases.map(({ s, b }) => <li key={s.id + b.inicio}><Fila icono={<span className="tabular text-xs">{b.inicio}</span>} titulo={s.nombre} detalle={`${b.area} · ${b.aula} · ${lista(d, s.id).length} alumnos`} /></li>)}</ol>
     </Pantalla>
   )
 }
 
 // ---------- Tomar asistencia ----------
 export function TomarAsistencia() {
-  const secciones = useSecciones()
-  const [sid, setSid] = useState(secciones.find((s) => s.estado === 'ahora')?.id ?? secciones[0]?.id ?? '')
-  const seccion = secciones.find((s) => s.id === sid) ?? secciones[0]
-  const alumnos = seccion ? alumnosDe(seccion) : []
-  const [marcas, setMarcas] = useState<Record<string, Record<string, Marca>>>({})
-  const actual = marcas[sid] ?? {}
-  const marcar = (a: string, m: Marca) => setMarcas({ ...marcas, [sid]: { ...actual, [a]: m } })
-  const todos = () => setMarcas({ ...marcas, [sid]: Object.fromEntries(alumnos.map((a) => [a, actual[a] ?? 'P'])) })
-  const cuenta = (m: Marca) => alumnos.filter((a) => actual[a] === m).length
-  const sinMarcar = alumnos.length - cuenta('P') - cuenta('T') - cuenta('F')
-
+  const { d, dni, hacer } = useApp()
+  const secs = useMisSecciones()
+  const [sid, setSid] = useState(secs.find((s) => asistenciaPendiente(d, s.id))?.id ?? secs[0]?.id ?? '')
+  const s = secs.find((x) => x.id === sid) ?? secs[0]
+  const [marcas, setMarcas] = useState<Record<string, Marca>>({})
+  const [tarde, setTarde] = useState<string | null>(null)
+  const [hora, setHora] = useState('08:10')
+  if (!s) return <SinSecciones titulo="Asistencia" />
+  const todos = lista(d, s.id)
+  const alumnos = todos.filter((a) => a.ingreso <= d.hoy)
+  const nuevos = todos.filter((a) => a.ingreso > d.hoy)
+  const pendiente = asistenciaPendiente(d, s.id)
+  const toma = d.tomas[`${d.hoy}|${s.id}`]
+  const val = (id: string): Marca | undefined => marcas[id] ?? marcaDe(d, alumnos.find((a) => a.id === id)!, d.hoy) ?? undefined
+  const n = (e: EstadoAsistencia) => alumnos.filter((a) => val(a.id)?.e === e).length
+  const sin = alumnos.filter((a) => !val(a.id)).length
+  const cambios = Object.keys(marcas).length > 0
+  const just = d.justificaciones.filter((j) => j.estado === 'enviada' && todos.some((a) => a.id === j.alumno))
   const guardar = () => {
-    const avisos = cuenta('T') + cuenta('F')
-    toast.success(`Asistencia de ${seccion?.seccion} guardada`, {
-      description: avisos ? `Se avisó al instante a ${avisos} familia${avisos > 1 ? 's' : ''} por faltas o tardanzas.` : 'Todos presentes.',
-    })
+    const r = hacer((x) => A.tomarAsistencia(x, s.id, Object.fromEntries(alumnos.map((a) => [a.id, val(a.id)!])), dni), `Asistencia de ${s.nombre} guardada`, (k) => (k ? `Se avisó a ${k} ${k === 1 ? 'familia' : 'familias'}.` : 'Sin faltas ni tardanzas nuevas.'))
+    if (r !== null) setMarcas({})
   }
-
+  const elegir = (id: string, k: string) => {
+    if (k === 'T') { setTarde(id); return }
+    setMarcas({ ...marcas, [id]: { e: k === 'P' ? 'presente' : 'falta' } })
+  }
+  const hh = (v: string) => `${Number(v.slice(0, 2)) % 12 || 12}:${v.slice(3)}`
+  if (!esLectivo(d.hoy)) return <Pantalla encabezado={<Encabezado titulo="Asistencia" />}><Vacio dibujo>Hoy no hay clases.</Vacio></Pantalla>
   return (
-    <Pantalla encabezado={<Encabezado titulo="Tomar asistencia" />}>
-      <SelectorSeccion valor={sid} onChange={setSid} />
-      <p className="mt-2 text-sm text-muted">Hoy, {HOY.texto.toLowerCase()} · {seccion?.inicio} – {seccion?.fin}</p>
-
+    <Pantalla encabezado={<Encabezado titulo="Asistencia" />}>
+      <Elegir label="Sección" valor={s.id} onChange={(v) => { setSid(v); setMarcas({}) }} opciones={secs.map((x) => ({ id: x.id, t: `${x.nombre} · ${NIVEL_NOMBRE[GRADO[x.grado].nivel]}`, d: asistenciaPendiente(d, x.id) ? 'Por tomar' : 'Registrada' }))} />
+      <p className="mt-2 text-sm text-muted">{mayus(fechaLarga(d.hoy))} · {pendiente ? 'por tomar' : toma ? `registrada a las ${toma.hora}` : 'registrada en la primera hora; puedes corregirla'}</p>
+      {just.length > 0 && (
+        <>
+          <Titulo>Justificaciones por revisar</Titulo>
+          {just.map((j) => {
+            const a = alumnoPor(d, j.alumno)!
+            return (
+              <div key={j.id} className="mb-2 rounded-[22px] bg-white p-4 shadow-sm"><p className="font-semibold">{nombreCorto(a)} · {fechaMedia(j.fecha)}</p><p className="text-sm text-muted">{j.motivo}{j.archivo ? ` · ${j.archivo}` : ' · sin documento'}</p>
+                <div className="mt-3 flex gap-2"><Button size="sm" variant="secondary" className="flex-1" onPress={() => hacer((x) => A.resolverJustificacion(x, j.id, false), 'Justificación no aceptada')}>No aceptar</Button><Button size="sm" className="flex-1" onPress={() => hacer((x) => A.resolverJustificacion(x, j.id, true), 'Falta justificada', 'La familia recibió el aviso.')}>Aceptar</Button></div></div>
+            )
+          })}
+        </>
+      )}
       <div className="mt-4 grid grid-cols-4 gap-2 text-center">
-        {[
-          { t: 'Presentes', v: cuenta('P'), c: 'bg-mint-100 text-mint-700' },
-          { t: 'Tardanzas', v: cuenta('T'), c: 'bg-peach-100 text-peach-700' },
-          { t: 'Faltas', v: cuenta('F'), c: 'bg-coral-100 text-coral-700' },
-          { t: 'Sin marcar', v: sinMarcar, c: 'bg-white text-muted shadow-sm' },
-        ].map((x) => (
-          <div key={x.t} className={`rounded-[18px] px-1 py-2.5 ${x.c}`}>
-            <p className="text-xl font-extrabold tabular">{x.v}</p>
-            <p className="text-[11px] font-semibold">{x.t}</p>
-          </div>
-        ))}
+        {[['Presentes', n('presente'), 'bg-mint-100 text-mint-700'], ['Tardanzas', n('tardanza'), 'bg-peach-100 text-peach-700'], ['Faltas', n('falta') + n('justificada'), 'bg-coral-100 text-coral-700'], ['Sin marcar', sin, 'bg-white text-muted shadow-sm']].map(([t, v, c]) => <div key={t} className={`rounded-[18px] px-1 py-2.5 ${c}`}><p className="text-xl font-extrabold tabular">{v}</p><p className="text-[11px] font-semibold">{t}</p></div>)}
       </div>
-
-      <div className="mb-3 mt-5 flex items-center justify-between">
-        <h2 className="text-[17px] font-bold">{alumnos.length} alumnos</h2>
-        <Button size="sm" variant="secondary" onPress={todos}>
-          <CheckCheck className="size-4" /> Todos presentes
-        </Button>
-      </div>
+      <div className="mb-3 mt-5 flex items-center justify-between"><h2 className="text-[17px] font-bold">{alumnos.length} alumnos</h2>{sin > 0 && <Button size="sm" variant="secondary" onPress={() => setMarcas({ ...marcas, ...Object.fromEntries(alumnos.filter((a) => !val(a.id)).map((a) => [a.id, { e: 'presente' as const }])) })}><CheckCheck className="size-4" /> El resto, presente</Button>}</div>
       <ul className="flex flex-col gap-2">
         {alumnos.map((a) => {
-          const [ap, nom] = a.split(', ')
+          const v = val(a.id)
           return (
-            <li key={a} className="flex items-center gap-3 rounded-[20px] bg-white p-2.5 pl-3 shadow-sm">
-              <Avatar size="sm" variant="soft" color="accent">
-                <Avatar.Fallback>{nom[0]}{ap[0]}</Avatar.Fallback>
-              </Avatar>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{nom}</span>
-                <span className="block truncate text-xs text-muted">{ap}</span>
-              </span>
-              <ToggleButtonGroup
-                size="sm"
-                isDetached
-                aria-label={`Asistencia de ${nom}`}
-                selectedKeys={actual[a] ? [actual[a]] : []}
-                onSelectionChange={(k) => {
-                  const v = [...k][0] as Marca | undefined
-                  if (v) marcar(a, v)
-                }}
-              >
-                <ToggleButton id="P" aria-label="Presente" className="data-[selected=true]:bg-mint-400 data-[selected=true]:text-white">P</ToggleButton>
-                <ToggleButton id="T" aria-label="Tardanza" className="data-[selected=true]:bg-peach-400 data-[selected=true]:text-ink">T</ToggleButton>
-                <ToggleButton id="F" aria-label="Falta" className="data-[selected=true]:bg-coral-400 data-[selected=true]:text-white">F</ToggleButton>
-              </ToggleButtonGroup>
+            <li key={a.id} className="flex items-center gap-3 rounded-[20px] bg-white p-2.5 pl-3 shadow-sm">
+              <Cara a={a} />
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{a.nombres}</span><span className="block truncate text-xs text-muted">{a.apellidos}{v?.e === 'tardanza' ? ` · ${v.h}` : ''}</span></span>
+              {v?.e === 'justificada' ? <Chip size="sm" variant="soft" color="accent">Justificada</Chip> : (
+                <ToggleButtonGroup size="sm" isDetached aria-label={`Asistencia de ${nombreCorto(a)}`} selectedKeys={v ? [v.e === 'presente' ? 'P' : v.e === 'tardanza' ? 'T' : 'F'] : []} onSelectionChange={(k) => { const x = [...k][0]; if (x) elegir(a.id, String(x)); else if (v?.e === 'tardanza') setTarde(a.id) }}>
+                  <ToggleButton id="P" aria-label="Presente" className="data-[selected=true]:bg-mint-400 data-[selected=true]:text-ink">P</ToggleButton>
+                  <ToggleButton id="T" aria-label="Tardanza" className="data-[selected=true]:bg-peach-400 data-[selected=true]:text-ink">T</ToggleButton>
+                  <ToggleButton id="F" aria-label="Falta" className="data-[selected=true]:bg-coral-400 data-[selected=true]:text-ink">F</ToggleButton>
+                </ToggleButtonGroup>
+              )}
             </li>
           )
         })}
+        {nuevos.map((a) => <li key={a.id} className="flex items-center gap-3 rounded-[20px] bg-lav-100 p-3"><Cara a={a} /><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{nombreCorto(a)}</span><span className="block text-xs text-muted">Empieza el {fechaMedia(a.ingreso)}</span></span><Chip size="sm" color="accent">Nuevo</Chip></li>)}
       </ul>
-      <Button fullWidth size="lg" className="mt-5" isDisabled={sinMarcar > 0} onPress={guardar}>
-        {sinMarcar > 0 ? `Faltan ${sinMarcar} por marcar` : 'Guardar asistencia'}
-      </Button>
+      <Button fullWidth size="lg" className="mt-5" isDisabled={sin > 0 || (!pendiente && !cambios)} onPress={guardar}>{sin > 0 ? `Faltan ${sin} por marcar` : pendiente ? 'Guardar asistencia' : cambios ? 'Guardar corrección' : 'Asistencia guardada'}</Button>
+      <Hoja abierta={!!tarde} cerrar={() => setTarde(null)} titulo="Hora de ingreso" detalle={tarde ? nombreCorto(alumnoPor(d, tarde)!) : ''} pie={<Button fullWidth size="lg" isDisabled={!hora} onPress={() => { setMarcas({ ...marcas, [tarde!]: { e: 'tardanza', h: hh(hora) } }); setTarde(null) }}>Marcar tardanza</Button>}>
+        <Campo id="hora-ing" label="Hora" tipo="time" valor={hora} onChange={setHora} min="08:01" max="13:30" />
+      </Hoja>
     </Pantalla>
   )
 }
 
 // ---------- Registro de notas ----------
-const COMPETENCIAS = [
-  'Resuelve problemas de cantidad',
-  'Resuelve problemas de regularidad, equivalencia y cambio',
-  'Resuelve problemas de forma, movimiento y localización',
-  'Resuelve problemas de gestión de datos e incertidumbre',
-]
-
 export function RegistroNotas() {
-  const secciones = useSecciones()
-  const [sid, setSid] = useState(secciones[0]?.id ?? '')
-  const [comp, setComp] = useState('0')
-  const seccion = secciones.find((s) => s.id === sid) ?? secciones[0]
-  const literal = seccion?.nivel === 'inicial'
-  const alumnos = seccion ? alumnosDe(seccion) : []
-  const [notas, setNotas] = useState<Record<string, string>>({})
-  const k = (a: string) => `${sid}|${comp}|${a}`
-  const validas = alumnos.map((a) => notas[k(a)]).filter((v) => v !== undefined && v !== '')
-  const promedio = useMemo(() => {
-    const ns = validas.map(Number).filter((n) => !Number.isNaN(n) && n >= 0 && n <= 20)
-    return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null
-  }, [validas])
-
+  const { d, dni, hacer } = useApp()
+  const secs = useMisSecciones()
+  const [sid, setSid] = useState(secs[0]?.id ?? '')
+  const s = secs.find((x) => x.id === sid) ?? secs[0]
+  const [comp, setComp] = useState('')
+  const [borr, setBorr] = useState<Record<string, { v?: string; rec?: string }>>({})
+  const [rec, setRec] = useState<string | null>(null)
+  if (!s) return <SinSecciones titulo="Notas" />
+  const mia = empleado(dni)?.area
+  const areas = [...AREAS[GRADO[s.grado].nivel].filter((a) => !mia || a.nombre === mia), ...(s.tutor === dni ? [CONDUCTA] : [])]
+  const opciones = areas.flatMap((a) => a.competencias.map((c, i) => ({ id: `${a.nombre}|${i}`, t: a === CONDUCTA ? 'Conducta (tutoría)' : c, d: a === CONDUCTA ? 'De 0 a 20' : a.nombre })))
+  const actual = opciones.some((o) => o.id === comp) ? comp : opciones[0].id
+  const [area, idx] = [actual.split('|')[0], Number(actual.split('|')[1])]
+  const lit = GRADO[s.grado].escala === 'literal' && area !== CONDUCTA.nombre
+  const per = periodoActual(d)
+  const p = periodos(d)[per]
+  const alumnos = lista(d, s.id)
+  const k = (id: string) => `${s.id}|${actual}|${id}`
+  const guardada = (id: string) => notaDe(d, alumnos.find((a) => a.id === id)!, per, area, idx)
+  const v = (id: string) => borr[k(id)]?.v ?? (guardada(id) ? String(guardada(id)!.v) : '')
+  const r = (id: string) => borr[k(id)]?.rec ?? guardada(id)?.rec ?? ''
+  const poner = (id: string, x: { v?: string; rec?: string }) => setBorr({ ...borr, [k(id)]: { v: v(id), rec: r(id), ...x } })
+  const mala = (x: string) => !lit && x !== '' && Number(x) > 20
+  const baja = (x: string) => (lit ? x === 'C' : x !== '' && Number(x) < NOTA_MINIMA)
+  const con = alumnos.filter((a) => v(a.id) !== '')
+  const nums = lit ? [] : con.map((a) => Number(v(a.id))).filter((x) => x <= 20)
+  const publicadas = alumnos.filter((a) => guardada(a.id)?.pub).length
+  const guardar = (pub: boolean) => {
+    const notas: Record<string, NotaReg> = {}
+    for (const a of con) {
+      const g = guardada(a.id)
+      const nv = lit ? v(a.id) : Number(v(a.id))
+      if (g && g.v === nv && (g.rec ?? '') === r(a.id) && g.pub >= pub) continue
+      notas[a.id] = { v: nv, rec: r(a.id), pub }
+    }
+    if (hacer((x) => A.guardarNotas(x, s.id, per, area, idx, notas, pub), pub ? 'Notas publicadas' : 'Borrador guardado', pub ? 'Las familias ya las pueden ver.' : 'Las familias aún no las ven.')) setBorr({})
+  }
+  const sel = rec ? alumnos.find((a) => a.id === rec) : undefined
   return (
     <Pantalla encabezado={<Encabezado titulo="Registro de notas" />}>
       <div className="flex flex-col gap-3">
-        <SelectorSeccion valor={sid} onChange={setSid} />
-        <Select fullWidth value={comp} onChange={(v) => setComp(String(v))} variant="secondary">
-          <Label>Competencia</Label>
-          <Select.Trigger className="min-h-12 bg-white">
-            <Select.Value className="whitespace-normal text-left" />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {COMPETENCIAS.map((c, i) => (
-                <ListBox.Item key={c} id={String(i)} textValue={c}>
-                  {c}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+        <Elegir label="Sección" valor={s.id} onChange={setSid} opciones={secs.map((x) => ({ id: x.id, t: `${x.nombre} · ${NIVEL_NOMBRE[GRADO[x.grado].nivel]}` }))} />
+        <Elegir label="Competencia" valor={actual} onChange={setComp} opciones={opciones} />
       </div>
-
       <div className="mt-4 flex items-center gap-3 rounded-[24px] bg-lav-100 p-4">
-        <div className="flex-1">
-          <p className="text-sm font-semibold text-lav-600">II bimestre · Práctica calificada 2</p>
-          <p className="mt-1 text-sm text-muted">
-            {literal ? 'Escala literal: AD, A, B, C (inicial)' : 'Escala vigesimal: 0 a 20'}
-          </p>
-        </div>
-        {!literal && (
-          <div className="text-right">
-            <p className="text-2xl font-extrabold tabular">{promedio !== null ? promedio.toFixed(1) : '–'}</p>
-            <p className="text-xs text-muted">promedio</p>
-          </div>
-        )}
+        <div className="flex-1"><p className="text-sm font-semibold text-lav-600">{p.n} {d.config.periodo} · cierra el {fechaMedia(p.hasta)}</p><p className="mt-1 text-sm text-muted">{lit ? 'Letras: AD, A, B, C' : 'De 0 a 20, mínimo 11'} · {con.length} de {alumnos.length} con nota{publicadas ? `, ${publicadas} publicadas` : ''}</p></div>
+        {!lit && <div className="text-right"><p className="text-2xl font-extrabold tabular">{nums.length ? (nums.reduce((x, y) => x + y, 0) / nums.length).toFixed(1) : '–'}</p><p className="text-xs text-muted">promedio</p></div>}
       </div>
-
       <ul className="mt-4 flex flex-col gap-2">
         {alumnos.map((a) => {
-          const [ap, nom] = a.split(', ')
-          const v = notas[k(a)] ?? ''
-          const n = Number(v)
-          const invalida = v !== '' && (Number.isNaN(n) || n < 0 || n > 20)
+          const x = v(a.id)
           return (
-            <li key={a} className="flex items-center gap-3 rounded-[20px] bg-white p-2.5 pl-3.5 shadow-sm">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{nom} {ap.split(' ')[0]}</span>
-                {invalida && <span className="block text-xs font-semibold text-coral-700">Debe estar entre 0 y 20</span>}
-              </span>
-              {literal ? (
-                <ToggleButtonGroup
-                  size="sm"
-                  isDetached
-                  aria-label={`Calificación de ${nom}`}
-                  selectedKeys={v ? [v] : []}
-                  onSelectionChange={(s) => {
-                    const x = [...s][0]
-                    if (x) setNotas({ ...notas, [k(a)]: String(x) })
-                  }}
-                >
-                  {['AD', 'A', 'B', 'C'].map((l) => (
-                    <ToggleButton key={l} id={l} className="min-w-9 px-2 data-[selected=true]:bg-accent data-[selected=true]:text-white">{l}</ToggleButton>
-                  ))}
+            <li key={a.id} className="flex items-center gap-2 rounded-[20px] bg-white p-2.5 pl-3.5 shadow-sm">
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{a.apellidos.split(' ')[0]}, {a.nombres}</span>
+                {mala(x) ? <span className="block text-xs font-semibold text-coral-700">Debe estar entre 0 y 20</span> : baja(x) && r(a.id).trim().length < 10 ? <span className="block text-xs font-semibold text-coral-700">Falta la recomendación</span> : guardada(a.id) && !borr[k(a.id)] ? <span className="block text-xs text-muted">{guardada(a.id)!.pub ? 'Publicada' : 'Borrador'}</span> : null}</span>
+              {x !== '' && <button type="button" onClick={() => setRec(a.id)} aria-label={`Recomendación para ${nombreCorto(a)}`} className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${r(a.id) ? 'bg-lav-100 text-lav-600' : 'text-muted'}`}><MessageSquareText className="size-5" /></button>}
+              {lit ? (
+                <ToggleButtonGroup size="sm" isDetached aria-label={`Nivel de ${nombreCorto(a)}`} selectedKeys={x ? [x] : []} onSelectionChange={(q) => { const y = [...q][0]; if (y) poner(a.id, { v: String(y) }) }}>
+                  {['AD', 'A', 'B', 'C'].map((l) => <ToggleButton key={l} id={l} className="min-w-8 px-1.5">{l}</ToggleButton>)}
                 </ToggleButtonGroup>
-              ) : (
-                <>
-                  <Input
-                    aria-label={`Nota de ${nom}`}
-                    inputMode="numeric"
-                    placeholder="–"
-                    value={v}
-                    onChange={(e) => setNotas({ ...notas, [k(a)]: e.target.value.replace(/[^0-9]/g, '').slice(0, 2) })}
-                    className={`h-11 w-16 text-center text-base font-bold tabular ${invalida ? 'ring-2 ring-coral-400' : ''} ${v !== '' && !invalida ? TONO[tonoNota(n)].texto : ''}`}
-                  />
-                </>
-              )}
+              ) : <Input aria-label={`Nota de ${nombreCorto(a)}`} inputMode="numeric" placeholder="–" value={x} onChange={(e) => poner(a.id, { v: e.target.value.replace(/\D/g, '').slice(0, 2) })} className={`h-11 w-14 shrink-0 text-center text-base font-bold tabular ${mala(x) ? 'ring-2 ring-coral-400' : x !== '' ? TONO[tonoNota(Number(x))].texto : ''}`} />}
             </li>
           )
         })}
       </ul>
-      <Button
-        fullWidth
-        size="lg"
-        className="mt-5"
-        isDisabled={validas.length === 0}
-        onPress={() => toast.success('Notas guardadas', { description: `${validas.length} de ${alumnos.length} alumnos. Las familias las verán al publicar el bimestre.` })}
-      >
-        Guardar notas
-      </Button>
+      <div className="mt-5 flex gap-2">
+        <Button size="lg" variant="secondary" className="flex-1 bg-white shadow-sm" isDisabled={!Object.keys(borr).length} onPress={() => guardar(false)}>Guardar borrador</Button>
+        <Button size="lg" className="flex-1" isDisabled={!con.length || (publicadas === con.length && !Object.keys(borr).length)} onPress={() => guardar(true)}>Publicar</Button>
+      </div>
+      <Hoja abierta={!!sel} cerrar={() => setRec(null)} titulo="Recomendación para la familia" detalle={sel && `${nombreCorto(sel)} · nota ${v(sel.id)}`} pie={<Button fullWidth size="lg" onPress={() => setRec(null)}>Listo</Button>}>
+        {sel && <Campo id="rec" label="Qué puede hacer para mejorar" area valor={r(sel.id)} onChange={(x) => poner(sel.id, { rec: x })} ayuda={baja(v(sel.id)) ? 'Obligatoria para publicar una nota por debajo del mínimo.' : 'Se muestra junto a la nota.'} />}
+      </Hoja>
     </Pantalla>
   )
 }

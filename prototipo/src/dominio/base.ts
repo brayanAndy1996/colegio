@@ -1,0 +1,129 @@
+// Utilidades del dominio: azar repetible, fechas del calendario 2027 y validaciones.
+
+/** Número repetible a partir de un texto (los datos de ejemplo salen siempre iguales). */
+export function semilla(s: string): number {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
+  h ^= h >>> 15
+  h = Math.imul(h, 2246822507)
+  h ^= h >>> 13
+  h = Math.imul(h, 3266489909)
+  return (h ^ (h >>> 16)) >>> 0
+}
+export const azar = (s: string) => semilla(s) / 4294967296
+export const elegir = <T,>(lista: T[], s: string): T => lista[semilla(s) % lista.length]
+
+// ---------- Fechas (siempre en texto AAAA-MM-DD, sin zona horaria) ----------
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre']
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+
+const aFecha = (iso: string) => new Date(`${iso}T12:00:00Z`)
+export const iso = (a: number, m: number, d: number) => `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+export function sumarDias(f: string, n: number) {
+  const d = aFecha(f)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+/** 0 = domingo … 6 = sábado */
+export const diaSemana = (f: string) => aFecha(f).getUTCDay()
+export const diasEntre = (a: string, b: string) => Math.round((aFecha(b).getTime() - aFecha(a).getTime()) / 86400000)
+export const partes = (f: string) => ({ a: +f.slice(0, 4), m: +f.slice(5, 7), d: +f.slice(8, 10) })
+export const nombreMes = (m: number) => MESES[m - 1]
+export const ultimoDia = (a: number, m: number) => new Date(Date.UTC(a, m, 0)).getUTCDate()
+
+export const fechaCorta = (f: string) => `${partes(f).d} ${MESES[partes(f).m - 1].slice(0, 3)}`
+export const fechaMedia = (f: string) => `${DIAS[diaSemana(f)].slice(0, 3)} ${fechaCorta(f)}`
+export const fechaLarga = (f: string) => `${DIAS[diaSemana(f)]} ${partes(f).d} de ${MESES[partes(f).m - 1]}`
+export const fechaDoc = (f: string) => `${partes(f).d} de ${MESES[partes(f).m - 1]} de ${partes(f).a}`
+export const mayus = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+/** "hoy", "ayer", "mañana" o la fecha corta. */
+export function relativa(f: string, hoy: string) {
+  const n = diasEntre(hoy, f)
+  return n === 0 ? 'hoy' : n === -1 ? 'ayer' : n === 1 ? 'mañana' : fechaMedia(f)
+}
+
+// ---------- Calendario escolar 2027 ----------
+/** Bloques lectivos de la norma del año escolar 2027. */
+export const BLOQUES_LECTIVOS = [
+  { desde: '2027-03-08', hasta: '2027-07-23' },
+  { desde: '2027-08-09', hasta: '2027-12-17' },
+]
+/** Feriados nacionales de 2027 que caen entre lunes y viernes. */
+export const FERIADOS: Record<string, string> = {
+  '2027-01-01': 'Año Nuevo',
+  '2027-03-25': 'Jueves Santo',
+  '2027-03-26': 'Viernes Santo',
+  '2027-06-07': 'Batalla de Arica',
+  '2027-06-29': 'San Pedro y San Pablo',
+  '2027-07-23': 'Día de la Fuerza Aérea',
+  '2027-07-28': 'Fiestas Patrias',
+  '2027-07-29': 'Fiestas Patrias',
+  '2027-08-06': 'Batalla de Junín',
+  '2027-08-30': 'Santa Rosa de Lima',
+  '2027-10-08': 'Combate de Angamos',
+  '2027-11-01': 'Todos los Santos',
+  '2027-12-08': 'Inmaculada Concepción',
+  '2027-12-09': 'Batalla de Ayacucho',
+}
+export const esHabil = (f: string) => ![0, 6].includes(diaSemana(f)) && !FERIADOS[f]
+export const esLectivo = (f: string) => esHabil(f) && BLOQUES_LECTIVOS.some((b) => f >= b.desde && f <= b.hasta)
+
+export function siguienteLectivo(f: string) {
+  let x = sumarDias(f, 1)
+  while (!esLectivo(x) && x < '2027-12-17') x = sumarDias(x, 1)
+  return x
+}
+export function sumarHabiles(f: string, n: number) {
+  let x = f
+  while (n > 0) {
+    x = sumarDias(x, 1)
+    if (esHabil(x)) n--
+  }
+  return x
+}
+/** Días hábiles que quedan hasta la fecha (negativo si ya pasó). */
+export function habilesHasta(hoy: string, limite: string) {
+  const adelante = limite >= hoy
+  let [x, n] = [adelante ? hoy : limite, 0]
+  const fin = adelante ? limite : hoy
+  while (x < fin) {
+    x = sumarDias(x, 1)
+    if (esHabil(x)) n++
+  }
+  return adelante ? n : -n
+}
+export function lectivosEntre(desde: string, hasta: string) {
+  const r: string[] = []
+  for (let x = desde; x <= hasta; x = sumarDias(x, 1)) if (esLectivo(x)) r.push(x)
+  return r
+}
+
+/** Periodos definidos por el colegio dentro de los bloques lectivos. */
+export const PERIODOS = {
+  bimestre: [
+    { n: 'I', desde: '2027-03-08', hasta: '2027-05-07' },
+    { n: 'II', desde: '2027-05-10', hasta: '2027-07-23' },
+    { n: 'III', desde: '2027-08-09', hasta: '2027-10-07' },
+    { n: 'IV', desde: '2027-10-11', hasta: '2027-12-17' },
+  ],
+  trimestre: [
+    { n: 'I', desde: '2027-03-08', hasta: '2027-06-04' },
+    { n: 'II', desde: '2027-06-08', hasta: '2027-09-10' },
+    { n: 'III', desde: '2027-09-13', hasta: '2027-12-17' },
+  ],
+}
+
+// ---------- Validaciones de formularios ----------
+export const soloDigitos = (s: string, n: number) => s.replace(/\D/g, '').slice(0, n)
+export const sinTildes = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export const titulo = (s: string) => s.trim().replace(/\s+/g, ' ').replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())
+
+export const validar = {
+  texto: (s: string, que: string) => (s.trim().length < 2 ? `Escribe ${que}` : /\d/.test(s) ? 'No debe llevar números' : ''),
+  dni: (s: string) => (/^\d{8}$/.test(s) ? '' : 'El DNI tiene 8 dígitos'),
+  celular: (s: string) => (/^9\d{8}$/.test(s) ? '' : 'El celular tiene 9 dígitos y empieza con 9'),
+  correo: (s: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) ? '' : 'Revisa el correo, por ejemplo nombre@correo.com'),
+}
+
+export const soles = (n: number) => `S/ ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+export const miles = (n: number) => n.toLocaleString('en-US')

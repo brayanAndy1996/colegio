@@ -1,491 +1,256 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { Accordion, Alert, Button, Chip } from '@heroui/react'
 import {
-  Accordion, Alert, Button, Chip, Description, Label, Modal, Tabs, TextArea, TextField, toast,
-} from '@heroui/react'
-import {
-  BookOpen, CalendarClock, ChevronLeft, ChevronRight, ClipboardSignature, Clock3, Download, FileText, GraduationCap, IdCard, Info, Megaphone, Paperclip, Wallet,
+  BookOpen, CalendarClock, ChevronLeft, ChevronRight, ClipboardSignature, Clock3, Download, FileText, GraduationCap, IdCard, Info, Megaphone, UserPlus, Wallet,
 } from 'lucide-react'
 import { useApp } from '../store'
-import { ASISTENCIA_MAYO, CONDUCTA, HOY, NOTAS, type EstadoAsistencia } from '../data'
-import { IlusDiana } from '../components/Ilustraciones'
-import { Anillo, Encabezado, EtiquetaEstado, LITERAL, Nota, Pantalla, SelectorHijo, TONO, Titulo, soles } from '../components/ui'
+import * as A from '../dominio/acciones'
+import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, iso, mayus, nombreMes, partes, relativa, soles, sumarDias, ultimoDia } from '../dominio/base'
+import { GRADO } from '../dominio/catalogo'
+import {
+  LETRA_TEXTO, areasDe, cuotas, dondeEstudia, estadoTarea, gradoDe, leyo, marcaDe, meLlega, nombreCorto, notaArea, notaConducta, notaDe, periodoActual, periodos, promedio, racha,
+  resumenAsistencia, tareasDe,
+} from '../dominio/reglas'
+import type { EstadoAsistencia } from '../dominio/tipos'
+import { Documento, type Doc } from '../components/Documentos'
+import { IlusDiana, IlusFamilia } from '../components/Ilustraciones'
+import { Anillo, Archivo, Campo, Encabezado, EtiquetaEstado, Fila, Hoja, LITERAL, Nota, Pantalla, Pastillas, SelectorHijo, TONO, Titulo, Vacio } from '../components/ui'
 
-const DIAS_SEMANA = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
-
-// ---------- Inicio (familia) ----------
-export function InicioFamilia() {
-  const { hijo, tareas, comunicados, pagos, esPrivada, ir } = useApp()
-  const pendientes = tareas.filter((t) => t.hijo === hijo.id && t.estado === 'pendiente')
-  const sinLeer = comunicados.filter((c) => !c.leido)
-  const proximo = (pagos[hijo.id] ?? []).find((p) => p.estado === 'pendiente' || p.estado === 'vencido')
-  const asis = ASISTENCIA_MAYO[hijo.id]
-  const semana = [17, 18, 19, 20, 21]
-  const notasHijo = NOTAS[hijo.id] ?? []
-  const promedio = useMemo(() => {
-    if (hijo.escala === 'literal') return null
-    const ns = notasHijo.flatMap((a) => a.competencias.map((c) => c.notas[0])).filter((n): n is number => n !== null)
-    return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null
-  }, [hijo, notasHijo])
-
-  return (
-    <Pantalla encabezado={<Encabezado />}>
-      <p className="text-sm font-medium text-muted">{HOY.texto}</p>
-      <h1 className="mb-4 mt-0.5 text-[30px] font-extrabold leading-tight tracking-tight">Hola, Rosa</h1>
-      <SelectorHijo />
-
-      {/* Racha de asistencia, como la tarjeta de racha de la referencia */}
-      <button type="button" onClick={() => ir('asistencia')} className="mt-4 flex w-full items-center gap-2 rounded-[28px] bg-lav-100 p-5 text-left">
-        <div className="flex-1">
-          <p className="text-sm font-semibold text-lav-600">Racha de asistencia</p>
-          <p className="mt-1 text-[34px] font-extrabold leading-none tracking-tight">{hijo.racha} días</p>
-          <p className="mt-1.5 text-sm text-muted">seguidos sin faltar</p>
-        </div>
-        <IlusDiana className="h-24 w-28 shrink-0" />
-      </button>
-
-      {/* Semana actual */}
-      <div className="mt-3 rounded-[28px] bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="font-bold">Esta semana</p>
-          <p className="text-sm text-muted">17 – 21 may</p>
-        </div>
-        <div className="grid grid-cols-5 gap-2">
-          {semana.map((d, i) => {
-            const e = asis?.[d]
-            const hoy = d === HOY.dia
-            return (
-              <div key={d} className="flex flex-col items-center gap-1.5">
-                <span className="text-xs font-semibold text-muted">{DIAS_SEMANA[i]}</span>
-                <span
-                  className={`flex size-10 items-center justify-center rounded-full text-sm font-bold ${
-                    e === 'presente' ? 'bg-accent text-white' : hoy ? 'ring-2 ring-accent' : 'bg-lav-50 text-muted'
-                  }`}
-                >
-                  {d}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-        <p className="mt-3 flex items-center gap-1.5 text-sm text-muted">
-          <Clock3 className="size-4 text-mint-700" aria-hidden="true" /> Hoy ingresó a las 7:38 a. m. con su carné
-        </p>
-      </div>
-
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => ir('tareas')} className="rounded-[24px] bg-white p-4 text-left shadow-sm">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-peach-100 text-peach-700">
-            <BookOpen className="size-5" aria-hidden="true" />
-          </span>
-          <p className="mt-3 text-2xl font-extrabold">{pendientes.length}</p>
-          <p className="text-sm text-muted">tareas pendientes</p>
-        </button>
-        <button type="button" onClick={() => ir('notas')} className="rounded-[24px] bg-white p-4 text-left shadow-sm">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-mint-100 text-mint-700">
-            <GraduationCap className="size-5" aria-hidden="true" />
-          </span>
-          <p className="mt-3 text-2xl font-extrabold tabular">{promedio !== null ? promedio.toFixed(1) : 'A'}</p>
-          <p className="text-sm text-muted">{hijo.escala === 'literal' ? 'logro más frecuente' : 'promedio I bimestre'}</p>
-        </button>
-      </div>
-
-      <div className="mt-3 grid grid-cols-3 gap-2.5">
-        {[
-          { t: 'Ficha y recojo', I: IdCard, r: 'ficha' as const, c: 'bg-sky-100 text-sky-700' },
-          { t: 'Trámites', I: FileText, r: 'tramites' as const, c: 'bg-lav-100 text-lav-600' },
-          { t: 'Horario', I: CalendarClock, r: 'horario' as const, c: 'bg-mint-100 text-mint-700' },
-        ].map(({ t, I, r, c }) => (
-          <button key={t} type="button" onClick={() => ir(r)} className="flex flex-col items-center gap-2 rounded-[22px] bg-white px-2 py-3.5 text-center shadow-sm">
-            <span className={`flex size-10 items-center justify-center rounded-2xl ${c}`}>
-              <I className="size-5" aria-hidden="true" />
-            </span>
-            <span className="text-xs font-semibold leading-tight">{t}</span>
-          </button>
-        ))}
-      </div>
-
-      <button type="button" onClick={() => ir('matricula')} className="mt-3 flex w-full items-center gap-3 rounded-[24px] bg-peach-100 p-4 text-left">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-peach-700">
-          <ClipboardSignature className="size-5" aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold">Matrícula 2028</span>
-          <span className="block text-sm text-peach-700">Reserva la vacante de tus hijos</span>
-        </span>
-        <ChevronRight className="size-5 text-peach-700" aria-hidden="true" />
-      </button>
-
-      {esPrivada && proximo && (
-        <div className="mt-3 flex items-center gap-3 rounded-[24px] bg-white p-4 shadow-sm">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-lav-100 text-lav-600">
-            <Wallet className="size-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-bold">{proximo.concepto}</p>
-            <p className="text-sm text-muted">{soles(proximo.monto)} · vence {proximo.vence}</p>
-          </div>
-          <Button size="sm" onPress={() => ir('pagos')}>Pagar</Button>
-        </div>
-      )}
-
-      <Titulo accion={{ texto: 'Ver todos', ruta: 'comunicados' }}>Comunicados</Titulo>
-      <div className="flex flex-col gap-2">
-        {(sinLeer.length ? sinLeer : comunicados).slice(0, 2).map((c) => (
-          <button key={c.id} type="button" onClick={() => ir('comunicados')} className="flex items-center gap-3 rounded-[22px] bg-white p-3.5 text-left shadow-sm">
-            <span className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${c.tipo === 'urgente' ? 'bg-coral-100 text-coral-700' : 'bg-sky-100 text-sky-700'}`}>
-              <Megaphone className="size-5" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{c.titulo}</span>
-              <span className="block truncate text-sm text-muted">{c.resumen}</span>
-            </span>
-            {!c.leido && <span className="size-2.5 shrink-0 rounded-full bg-accent" aria-label="Sin leer" />}
-          </button>
-        ))}
-      </div>
-    </Pantalla>
-  )
-}
-
-// ---------- Asistencia (familia) ----------
-type Mes = 'abril' | 'mayo'
-
-function asistenciaAbril(hijoId: string): Record<number, EstadoAsistencia> {
-  // abril 2027 empieza en jueves
-  const r: Record<number, EstadoAsistencia> = {}
-  for (let d = 1; d <= 30; d++) {
-    const dow = (d + 2) % 7 // 0 = lunes
-    if (dow >= 5) continue
-    r[d] = 'presente'
-  }
-  if (hijoId === 'mateo') r[13] = 'tardanza'
-  if (hijoId === 'valentina') { r[20] = 'falta'; r[21] = 'justificada'; r[8] = 'tardanza' }
-  if (hijoId === 'sofia') r[27] = 'tardanza'
-  return r
-}
-
-const ESTILO_DIA: Record<EstadoAsistencia, string> = {
+const DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+export const ESTILO_DIA: Record<EstadoAsistencia, string> = {
   presente: 'bg-accent text-white',
   tardanza: 'bg-peach-400 text-ink',
   falta: 'bg-coral-400 text-white',
   justificada: 'bg-lav-100 text-lav-600 ring-2 ring-inset ring-lav-300',
 }
 
+// ---------- Inicio (familia) ----------
+export function InicioFamilia() {
+  const { d, alumno: a, yo, dni, rol, ir, esPrivada, hijos } = useApp()
+  const post = d.postulaciones.filter((p) => p.apoderado.dni === dni && p.etapa !== 'matriculada')
+  const saludo = (
+    <>
+      <p className="text-sm font-medium text-muted">{mayus(fechaLarga(d.hoy))}</p>
+      <h1 className="mb-4 mt-0.5 text-[30px] font-extrabold leading-tight tracking-tight">Hola, {yo.nombres.split(' ')[0]}</h1>
+    </>
+  )
+  const postulaciones = post.map((p) => (
+    <Fila key={p.codigo} icono={<UserPlus className="size-5" />} color="bg-peach-100 text-peach-700" titulo={`Postulación de ${p.alumno.nombres}`} detalle={`${GRADO[p.grado].nombre} · ${p.etapa === 'admitida' ? 'falta el pago' : 'en proceso'}`} derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('seguimiento', p.codigo)} />
+  ))
+  if (!a) {
+    return (
+      <Pantalla encabezado={<Encabezado />}>
+        {saludo}
+        <div className="mb-3 flex items-center gap-3 rounded-[28px] bg-lav-100 p-5"><div className="flex-1"><p className="text-xl font-extrabold leading-tight">Te damos la bienvenida</p><p className="mt-1 text-sm text-muted">Cuando se complete la matrícula verás aquí la asistencia, las notas y los pagos.</p></div><IlusFamilia className="h-24 w-24 shrink-0" /></div>
+        <div className="flex flex-col gap-2">{postulaciones}</div>
+      </Pantalla>
+    )
+  }
+  const pend = tareasDe(d, a).filter((t) => ['pendiente', 'vencida'].includes(estadoTarea(d, t, a)))
+  const coms = d.comunicados.filter((c) => meLlega(d, c, dni, rol))
+  const sinLeer = coms.filter((c) => !leyo(d, c, dni))
+  const debe = cuotas(d, a).find((c) => c.estado === 'vencido' || c.estado === 'pendiente')
+  const lunes = sumarDias(d.hoy, 1 - (diaSemana(d.hoy) || 7))
+  const semana = [0, 1, 2, 3, 4].map((n) => sumarDias(lunes, n))
+  const hoy = marcaDe(d, a, d.hoy)
+  const per = periodoActual(d)
+  const cerrado = per > 0 ? per - 1 : 0
+  const lit = gradoDe(d, a).escala === 'literal'
+  const pr = promedio(d, a, cerrado)
+  const empieza = a.ingreso > d.hoy
+  const textoHoy = !esLectivo(d.hoy) ? 'Hoy no hay clases' : !hoy ? 'La asistencia de hoy aún no se registra' : hoy.e === 'presente' ? 'Hoy asistió' : hoy.e === 'tardanza' ? `Hoy llegó tarde, a las ${hoy.h}` : hoy.e === 'falta' ? 'Hoy no asistió' : 'Falta de hoy justificada'
+
+  return (
+    <Pantalla encabezado={<Encabezado />}>
+      {saludo}
+      <SelectorHijo />
+      {postulaciones.length > 0 && <div className="mt-3 flex flex-col gap-2">{postulaciones}</div>}
+      {empieza ? (
+        <div className="mt-4 flex items-center gap-3 rounded-[28px] bg-lav-100 p-5">
+          <div className="flex-1"><p className="text-sm font-semibold text-lav-600">Matrícula completa</p><p className="mt-1 text-[24px] font-extrabold leading-tight">{a.nombres} empieza {relativa(a.ingreso, d.hoy) === 'mañana' ? 'mañana' : `el ${fechaMedia(a.ingreso)}`}</p><p className="mt-1.5 text-sm text-muted">{dondeEstudia(d, a)} · {a.matricula.codigo}</p></div>
+          <IlusFamilia className="h-24 w-24 shrink-0" />
+        </div>
+      ) : (
+        <button type="button" onClick={() => ir('asistencia')} className="mt-4 flex w-full items-center gap-2 rounded-[28px] bg-lav-100 p-5 text-left">
+          <div className="flex-1"><p className="text-sm font-semibold text-lav-600">Racha de asistencia</p><p className="mt-1 text-[34px] font-extrabold leading-none tracking-tight tabular">{racha(d, a)} {racha(d, a) === 1 ? 'día' : 'días'}</p><p className="mt-1.5 text-sm text-muted">de clases sin faltar</p></div>
+          <IlusDiana className="h-24 w-28 shrink-0" />
+        </button>
+      )}
+      <div className="mt-3 rounded-[28px] bg-white p-4 shadow-sm">
+        <div className="mb-3 flex items-center justify-between"><p className="font-bold">Esta semana</p><p className="text-sm text-muted">{fechaCorta(semana[0])} – {fechaCorta(semana[4])}</p></div>
+        <div className="grid grid-cols-5 gap-2">
+          {semana.map((f, i) => {
+            const m = marcaDe(d, a, f)
+            return (
+              <div key={f} className="flex flex-col items-center gap-1.5"><span className="text-xs font-semibold text-muted">{DIAS[i]}</span>
+                <span className={`flex size-10 items-center justify-center rounded-full text-sm font-bold ${m ? ESTILO_DIA[m.e] : f === d.hoy ? 'ring-2 ring-accent' : 'bg-lav-50 text-muted'}`} aria-label={`${fechaLarga(f)}${m ? `: ${m.e}` : ''}`}>{partes(f).d}</span>
+              </div>
+            )
+          })}
+        </div>
+        <p className="mt-3 flex items-center gap-1.5 text-sm text-muted"><Clock3 className="size-4 text-lav-600" aria-hidden="true" /> {empieza ? `Primer día: ${fechaMedia(a.ingreso)}` : textoHoy}</p>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => ir('tareas')} className="rounded-[24px] bg-white p-4 text-left shadow-sm"><span className="flex size-10 items-center justify-center rounded-2xl bg-peach-100 text-peach-700"><BookOpen className="size-5" aria-hidden="true" /></span><p className="mt-3 text-2xl font-extrabold tabular">{pend.length}</p><p className="text-sm text-muted">{pend.length === 1 ? 'tarea pendiente' : 'tareas pendientes'}</p></button>
+        <button type="button" onClick={() => ir('notas')} className="rounded-[24px] bg-white p-4 text-left shadow-sm"><span className="flex size-10 items-center justify-center rounded-2xl bg-mint-100 text-mint-700"><GraduationCap className="size-5" aria-hidden="true" /></span><p className="mt-3 text-2xl font-extrabold tabular">{lit ? 'Ver' : (pr?.toFixed(1) ?? '—')}</p><p className="text-sm text-muted">{lit ? 'logros por área' : `promedio ${periodos(d)[cerrado].n} ${d.config.periodo}`}</p></button>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2.5">
+        {([{ t: 'Ficha y recojo', I: IdCard, r: 'ficha', c: 'bg-sky-100 text-sky-700' }, { t: 'Trámites', I: FileText, r: 'tramites', c: 'bg-lav-100 text-lav-600' }, { t: 'Horario', I: CalendarClock, r: 'horario', c: 'bg-mint-100 text-mint-700' }] as const).map(({ t, I, r, c }) => (
+          <button key={t} type="button" onClick={() => ir(r)} className="flex flex-col items-center gap-2 rounded-[22px] bg-white px-2 py-3.5 text-center shadow-sm"><span className={`flex size-10 items-center justify-center rounded-2xl ${c}`}><I className="size-5" aria-hidden="true" /></span><span className="text-xs font-semibold leading-tight">{t}</span></button>
+        ))}
+      </div>
+      {esPrivada && debe && (
+        <div className="mt-3 flex items-center gap-3 rounded-[24px] bg-white p-4 shadow-sm">
+          <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${debe.estado === 'vencido' ? 'bg-coral-100 text-coral-700' : 'bg-lav-100 text-lav-600'}`}><Wallet className="size-5" aria-hidden="true" /></span>
+          <div className="min-w-0 flex-1"><p className="truncate font-bold">{debe.concepto}</p><p className="text-sm text-muted">{soles(debe.monto)} · {debe.estado === 'vencido' ? `venció el ${fechaCorta(debe.vence)}` : `vence el ${fechaCorta(debe.vence)}`}</p></div>
+          <Button size="sm" onPress={() => ir('pagos')}>Pagar</Button>
+        </div>
+      )}
+      {hijos.some((h) => !d.ratificaciones[h.id] && h.ingreso < '2028') && (
+        <button type="button" onClick={() => ir('matricula')} className="mt-3 flex w-full items-center gap-3 rounded-[24px] bg-peach-100 p-4 text-left">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-peach-700"><ClipboardSignature className="size-5" aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1"><span className="block font-bold">Matrícula 2028</span><span className="block text-sm text-peach-700">Confirma quiénes continúan</span></span><ChevronRight className="size-5 text-peach-700" aria-hidden="true" />
+        </button>
+      )}
+      <Titulo accion={{ texto: 'Ver todos', ruta: 'comunicados' }}>Comunicados</Titulo>
+      <div className="flex flex-col gap-2">
+        {(sinLeer.length ? sinLeer : coms).slice(0, 2).map((c) => (
+          <Fila key={c.id} icono={<Megaphone className="size-5" />} color={c.tipo === 'importante' ? 'bg-coral-100 text-coral-700' : 'bg-sky-100 text-sky-700'} titulo={c.titulo} detalle={`${c.cargo.split(',')[0]} · ${relativa(c.fecha, d.hoy)}`} onPress={() => ir('comunicados', c.id)} derecha={!leyo(d, c, dni) && <span className="size-2.5 shrink-0 rounded-full bg-accent" role="img" aria-label="Sin leer" />} />
+        ))}
+        {!coms.length && <Vacio>Aún no hay comunicados.</Vacio>}
+      </div>
+      <button type="button" onClick={() => ir('postular')} className="mt-4 h-11 w-full text-sm font-semibold text-lav-600">Matricular a otro hijo</button>
+    </Pantalla>
+  )
+}
+
+// ---------- Asistencia (familia y alumno) ----------
 export function AsistenciaFamilia() {
-  const { hijo } = useApp()
-  const [mes, setMes] = useState<Mes>('mayo')
-  const [justificando, setJustificando] = useState<number | null>(null)
-  const [enviadas, setEnviadas] = useState<Record<string, true>>({})
+  const { d, alumno, hacer, rol } = useApp()
+  const [mes, setMes] = useState(partes(d.hoy).m)
+  const [falta, setFalta] = useState<string | null>(null)
   const [motivo, setMotivo] = useState('')
-  const datos = mes === 'mayo' ? ASISTENCIA_MAYO[hijo.id] ?? {} : asistenciaAbril(hijo.id)
-  const offset = mes === 'mayo' ? 5 : 3 // mayo 2027 empieza sábado, abril jueves
-  const dias = mes === 'mayo' ? 31 : 30
-  const celdas = [...Array(offset).fill(null), ...Array.from({ length: dias }, (_, i) => i + 1)]
-  const cuenta = (e: EstadoAsistencia) => Object.values(datos).filter((v) => v === e).length
-  const total = Object.keys(datos).length
-  const asistidos = cuenta('presente') + cuenta('tardanza')
-  const pct = total ? Math.round((asistidos / total) * 100) : 0
-  const incidencias = Object.entries(datos)
-    .filter(([, e]) => e !== 'presente')
-    .map(([d, e]) => ({ dia: Number(d), estado: e }))
-    .sort((a, b) => b.dia - a.dia)
-  const clave = (d: number) => `${hijo.id}-${mes}-${d}`
+  const [archivo, setArchivo] = useState('')
+  const a = alumno!
+  const primero = iso(2027, mes, 1)
+  const fin = iso(2027, mes, ultimoDia(2027, mes))
+  const r = resumenAsistencia(d, a, primero, fin)
+  const dias = Array.from({ length: partes(fin).d }, (_, i) => iso(2027, mes, i + 1))
+  const casos = dias.map((f) => ({ f, m: marcaDe(d, a, f) })).filter((x) => x.m && x.m.e !== 'presente').reverse()
+  const desde = Math.max(3, a.ingreso < '2028' ? partes(a.ingreso).m : 3)
 
   return (
     <Pantalla encabezado={<Encabezado titulo="Asistencia" />}>
       <SelectorHijo />
       <div className="mt-4 rounded-[28px] bg-white p-4 shadow-sm">
         <div className="mb-3 flex items-center justify-between">
-          <Button isIconOnly size="sm" variant="ghost" aria-label="Mes anterior" isDisabled={mes === 'abril'} onPress={() => setMes('abril')}>
-            <ChevronLeft className="size-5" />
-          </Button>
-          <p className="font-bold capitalize">{mes} 2027</p>
-          <Button isIconOnly size="sm" variant="ghost" aria-label="Mes siguiente" isDisabled={mes === 'mayo'} onPress={() => setMes('mayo')}>
-            <ChevronRight className="size-5" />
-          </Button>
+          <Button isIconOnly size="sm" variant="ghost" aria-label="Mes anterior" isDisabled={mes <= desde} onPress={() => setMes(mes - 1)}><ChevronLeft className="size-5" /></Button>
+          <p className="font-bold">{mayus(nombreMes(mes))} 2027</p>
+          <Button isIconOnly size="sm" variant="ghost" aria-label="Mes siguiente" isDisabled={mes >= partes(d.hoy).m} onPress={() => setMes(mes + 1)}><ChevronRight className="size-5" /></Button>
         </div>
         <div className="grid grid-cols-7 gap-y-2 text-center">
-          {DIAS_SEMANA.map((d) => (
-            <span key={d} className="text-xs font-semibold text-muted">{d}</span>
-          ))}
-          {celdas.map((d, i) => {
-            if (d === null) return <span key={`v${i}`} />
-            const e = datos[d]
-            const hoy = mes === 'mayo' && d === HOY.dia
-            const futuro = mes === 'mayo' && d > HOY.dia
-            return (
-              <span key={d} className="flex justify-center">
-                <span
-                  className={`flex size-9 items-center justify-center rounded-full text-sm font-semibold tabular ${
-                    e ? ESTILO_DIA[e] : futuro ? 'text-foreground' : 'text-muted/60'
-                  } ${hoy ? 'outline-2 outline-offset-2 outline-accent' : ''}`}
-                  aria-label={`${d} de ${mes}${e ? `: ${e}` : ''}`}
-                >
-                  {d}
-                </span>
-              </span>
-            )
+          {DIAS.map((x) => <span key={x} className="text-xs font-semibold text-muted">{x}</span>)}
+          {Array.from({ length: (diaSemana(primero) || 7) - 1 }, (_, i) => <span key={`v${i}`} />)}
+          {dias.map((f) => {
+            const m = marcaDe(d, a, f)
+            return <span key={f} className="flex justify-center"><span aria-label={`${fechaLarga(f)}${m ? `: ${m.e}` : ''}`} className={`flex size-9 items-center justify-center rounded-full text-sm font-semibold tabular ${m ? ESTILO_DIA[m.e] : esLectivo(f) ? '' : 'text-muted/60'} ${f === d.hoy ? 'outline-2 outline-offset-2 outline-accent' : ''}`}>{partes(f).d}</span></span>
           })}
         </div>
         <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-muted">
-          {(['presente', 'tardanza', 'falta', 'justificada'] as EstadoAsistencia[]).map((e) => (
-            <span key={e} className="flex items-center gap-1.5 capitalize">
-              <span className={`size-3 rounded-full ${ESTILO_DIA[e]}`} /> {e} ({cuenta(e)})
-            </span>
-          ))}
+          {([['presente', 'Presente'], ['tardanza', 'Tardanza'], ['falta', 'Falta'], ['justificada', 'Justificada']] as const).map(([e, t]) => <span key={e} className="flex items-center gap-1.5"><span className={`size-3 rounded-full ${ESTILO_DIA[e]}`} /> {t} ({r[e]})</span>)}
         </div>
       </div>
-
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <div className="rounded-[24px] bg-white p-4 shadow-sm">
-          <Anillo valor={pct} texto={`${pct}%`} etiqueta={`Asistencia en ${mes}`} color="success" tam="3.75rem" />
-          <p className="mt-2 text-sm font-semibold">Asistencia</p>
-          <p className="text-sm text-muted">{asistidos} de {total} días en {mes}</p>
-        </div>
-        <div className="rounded-[24px] bg-white p-4 shadow-sm">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-mint-100 text-mint-700">
-            <Clock3 className="size-5" aria-hidden="true" />
-          </span>
-          <p className="mt-2 text-2xl font-extrabold tabular">7:41</p>
-          <p className="text-sm text-muted">hora promedio de ingreso</p>
-        </div>
+      <div className="mt-3 flex items-center gap-4 rounded-[24px] bg-white p-4 shadow-sm">
+        <Anillo valor={r.pct} texto={`${r.pct}%`} etiqueta="Asistencia del mes" color="success" tam="4.25rem" />
+        <div><p className="font-bold">{r.presente + r.tardanza} de {r.total} días</p><p className="text-sm text-muted">{r.total ? `asistió en ${nombreMes(mes)}` : 'Aún no hay días registrados'}</p></div>
       </div>
-
       <Titulo>Faltas y tardanzas</Titulo>
-      {incidencias.length === 0 ? (
-        <p className="rounded-[22px] bg-white p-4 text-sm text-muted shadow-sm">Sin faltas ni tardanzas este mes.</p>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {incidencias.map(({ dia, estado }) => (
-            <div key={dia} className="flex items-center gap-3 rounded-[22px] bg-white p-3.5 shadow-sm">
-              <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-2xl bg-lav-50 leading-none">
-                <span className="text-base font-extrabold tabular">{dia}</span>
-                <span className="text-[10px] font-semibold uppercase text-muted">{mes.slice(0, 3)}</span>
-              </span>
-              <div className="min-w-0 flex-1">
-                <EtiquetaEstado estado={estado} />
-                <p className="mt-1 text-sm text-muted">{estado === 'tardanza' ? 'Ingresó 8:07 a. m.' : estado === 'justificada' ? 'Certificado médico aceptado' : 'Sin registro de ingreso'}</p>
-              </div>
-              {estado === 'falta' && (enviadas[clave(dia)] ? (
-                <Chip size="sm" color="accent" variant="soft">En revisión</Chip>
-              ) : (
-                <Button size="sm" variant="secondary" onPress={() => setJustificando(dia)}>Justificar</Button>
-              ))}
+      <div className="flex flex-col gap-2">
+        {!casos.length && <Vacio>Sin faltas ni tardanzas este mes.</Vacio>}
+        {casos.map(({ f, m }) => {
+          const j = d.justificaciones.find((x) => x.alumno === a.id && x.fecha === f)
+          return (
+            <div key={f} className="flex items-center gap-3 rounded-[22px] bg-white p-3.5 shadow-sm">
+              <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-2xl bg-lav-50 leading-none"><span className="text-base font-extrabold tabular">{partes(f).d}</span><span className="text-[10px] font-semibold text-muted">{nombreMes(mes).slice(0, 3)}</span></span>
+              <div className="min-w-0 flex-1"><EtiquetaEstado estado={m!.e} /><p className="mt-1 text-sm text-muted">{m!.e === 'tardanza' ? `Ingresó a las ${m!.h}` : m!.e === 'justificada' ? 'Aceptada por tutoría' : j?.estado === 'rechazada' ? 'Justificación no aceptada' : 'Sin justificar'}</p></div>
+              {m!.e === 'falta' && (j?.estado === 'enviada' ? <Chip size="sm" color="accent" variant="soft">En revisión</Chip> : rol === 'apoderado' && <Button size="sm" variant="secondary" onPress={() => { setFalta(f); setMotivo(''); setArchivo('') }}>Justificar</Button>)}
             </div>
-          ))}
-        </div>
-      )}
-
-      <Modal.Backdrop isOpen={justificando !== null} onOpenChange={(v) => !v && setJustificando(null)}>
-        <Modal.Container placement="bottom">
-          <Modal.Dialog className="rounded-t-[28px]">
-            <Modal.CloseTrigger />
-            <Modal.Header>
-              <Modal.Heading>Justificar falta del {justificando} de {mes}</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body className="flex flex-col gap-4">
-              <TextField fullWidth value={motivo} onChange={setMotivo} id="motivo">
-                <Label>Motivo</Label>
-                <TextArea placeholder="Ej.: cita médica en la posta" className="min-h-24 text-base" />
-                <Description>Lo revisa la tutora del aula.</Description>
-              </TextField>
-              <label className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-lav-200 p-4 text-sm font-semibold text-lav-600">
-                <Paperclip className="size-5" aria-hidden="true" /> Adjuntar certificado (opcional)
-                <input type="file" className="sr-only" accept="image/*,.pdf" />
-              </label>
-            </Modal.Body>
-            <Modal.Footer>
-              <Button
-                fullWidth
-                size="lg"
-                onPress={() => {
-                  if (justificando !== null) setEnviadas({ ...enviadas, [clave(justificando)]: true })
-                  setJustificando(null)
-                  setMotivo('')
-                  toast.success('Justificación enviada', { description: 'Te avisaremos cuando la tutora la revise.' })
-                }}
-              >
-                Enviar justificación
-              </Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
+          )
+        })}
+      </div>
+      <Hoja abierta={!!falta} cerrar={() => setFalta(null)} titulo="Justificar falta" detalle={falta ? `${nombreCorto(a)} · ${fechaLarga(falta)}` : ''} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => A.justificar(x, a.id, falta!, motivo, archivo), 'Justificación enviada', 'La revisa el tutor o la tutora.')) setFalta(null) }}>Enviar justificación</Button>}>
+        <Campo id="motivo" label="Motivo" area valor={motivo} onChange={setMotivo} placeholder="Ej.: cita médica en la posta" />
+        <Archivo nombre="Certificado o constancia" ayuda="Opcional" valor={archivo} onChange={setArchivo} />
+      </Hoja>
     </Pantalla>
   )
 }
 
-// ---------- Notas (familia) ----------
+// ---------- Notas (familia y alumno) ----------
 export function NotasFamilia() {
-  const { hijo, config } = useApp()
-  const periodos = config.periodo === 'bimestre' ? ['I', 'II', 'III', 'IV'] : ['I', 'II', 'III']
-  const nombrePeriodo = config.periodo === 'bimestre' ? 'bimestre' : 'trimestre'
-  const [periodo, setPeriodo] = useState('0')
-  const p = Number(periodo) < periodos.length ? Number(periodo) : 0
-  const areas = NOTAS[hijo.id] ?? []
-  const literal = hijo.escala === 'literal'
-
-  const notaArea = (a: (typeof areas)[number]): number | string | null => {
-    if (literal) {
-      const ls = a.competencias.map((c) => c.literal?.[p]).filter(Boolean) as string[]
-      if (!ls.length) return null
-      const orden = ['AD', 'A', 'B', 'C']
-      return ls.sort((x, y) => orden.indexOf(x) - orden.indexOf(y))[Math.floor(ls.length / 2)]
-    }
-    const ns = a.competencias.map((c) => c.notas[p]).filter((n): n is number => n !== null && n !== undefined)
-    return ns.length ? Math.round(ns.reduce((x, y) => x + y, 0) / ns.length) : null
-  }
-  const notasArea = areas.map(notaArea)
-  const numericas = notasArea.filter((n): n is number => typeof n === 'number')
-  const promedio = numericas.length ? numericas.reduce((a, b) => a + b, 0) / numericas.length : null
-  const enCurso = p === 1
-  const conducta = CONDUCTA[hijo.id]?.[p] ?? null
-  const conteo = literal ? ['AD', 'A', 'B', 'C'].map((l) => ({ l, n: notasArea.filter((x) => x === l).length })) : []
-
+  const { d, alumno } = useApp()
+  const a = alumno!
+  const ps = periodos(d)
+  const actual = periodoActual(d)
+  const [per, setPer] = useState(String(Math.max(0, actual - 1)))
+  const [doc, setDoc] = useState<Doc | null>(null)
+  const p = Math.min(Number(per), ps.length - 1)
+  const lit = gradoDe(d, a).escala === 'literal'
+  const areas = areasDe(d, a)
+  const notas = areas.map((x) => notaArea(d, a, p, x))
+  const hay = notas.some((n) => n !== null)
+  const pr = promedio(d, a, p)
+  const cerrado = d.hoy > ps[p].hasta
   return (
     <Pantalla encabezado={<Encabezado titulo="Notas" />}>
       <SelectorHijo />
-      <Tabs className="mt-4" selectedKey={String(p)} onSelectionChange={(k) => setPeriodo(String(k))}>
-        <Tabs.ListContainer>
-          <Tabs.List aria-label={`Elegir ${nombrePeriodo}`} className="w-full">
-            {periodos.map((r, i) => (
-              <Tabs.Tab key={r} id={String(i)} className="flex-1">
-                {r} {config.periodo === 'bimestre' ? 'Bim.' : 'Trim.'}
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-        </Tabs.ListContainer>
-      </Tabs>
-
-      <div className="mt-4 rounded-[28px] bg-lav-100 p-5">
-        <div className="flex items-center gap-4">
-          {literal ? (
-            <div className="flex-1">
-              <p className="text-sm font-semibold text-lav-600">{periodos[p]} {nombrePeriodo}{enCurso ? ' · en curso' : ''}</p>
-              <p className="mt-1 text-[22px] font-extrabold leading-tight">Escala literal</p>
-              <div className="mt-3 grid grid-cols-4 gap-2">
-                {conteo.map(({ l, n }) => (
-                  <div key={l} className="flex flex-col items-center rounded-2xl bg-white py-2">
-                    <Nota valor={l} />
-                    <span className="mt-1 text-xs font-semibold text-muted">{n} {n === 1 ? 'área' : 'áreas'}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-lav-600">{periodos[p]} {nombrePeriodo}{enCurso ? ' · en curso' : ''}</p>
-                <p className="mt-1 text-[38px] font-extrabold leading-none tracking-tight tabular">{promedio !== null ? promedio.toFixed(1) : '–'}</p>
-                <p className="mt-1.5 text-sm text-muted">promedio de {numericas.length} áreas · escala 0 a 20</p>
-              </div>
-              <Anillo valor={promedio ?? 0} max={20} texto="/20" etiqueta="Promedio sobre 20" tam="5rem" />
-            </>
-          )}
-        </div>
-      </div>
-
-      {enCurso && (
-        <Alert status="accent" className="mt-3">
-          <Alert.Indicator><Info className="size-5" /></Alert.Indicator>
-          <Alert.Content>
-            <Alert.Title>Notas parciales</Alert.Title>
-            <Alert.Description>Las notas del II bimestre se completan hasta el cierre del periodo.</Alert.Description>
-          </Alert.Content>
-        </Alert>
-      )}
-
-      <Titulo>Áreas</Titulo>
-      {p > 1 ? (
-        <p className="rounded-[22px] bg-white p-4 text-sm text-muted shadow-sm">Este periodo aún no empieza.</p>
+      <div className="mt-3"><Pastillas etiqueta="Periodo" valor={String(p)} onChange={setPer} opciones={ps.map((x, i) => ({ id: String(i), t: `${x.n} ${d.config.periodo}` }))} /></div>
+      {!hay ? (
+        <div className="mt-3"><Vacio dibujo>{d.hoy < ps[p].desde ? `Empieza el ${fechaMedia(ps[p].desde)}.` : a.ingreso > ps[p].hasta ? `${a.nombres} ingresó el ${fechaMedia(a.ingreso)}: no tiene notas de este periodo.` : 'Aún no hay notas publicadas.'}</Vacio></div>
       ) : (
-        <Accordion className="flex flex-col gap-2" allowsMultipleExpanded hideSeparator>
-          {areas.map((a, i) => {
-            const t = TONO[a.color]
-            return (
-              <Accordion.Item key={a.area} id={a.area} className="rounded-[22px] bg-white shadow-sm">
-                <Accordion.Heading>
-                  <Accordion.Trigger className="flex w-full items-center gap-3 p-3.5 text-left">
-                    <span className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${t.suave} ${t.texto} text-sm font-extrabold`}>
-                      {a.area.slice(0, 2)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{a.area}</span>
-                      <span className="block truncate text-sm font-normal text-muted">{a.docente}</span>
-                    </span>
-                    <Nota valor={notasArea[i]} />
-                    <Accordion.Indicator />
-                  </Accordion.Trigger>
-                </Accordion.Heading>
-                <Accordion.Panel>
-                  <Accordion.Body className="flex flex-col gap-2 px-3.5 pb-3.5">
-                    {a.competencias.map((c) => {
-                      const v = literal ? c.literal?.[p] ?? null : c.notas[p] ?? null
-                      return (
-                        <div key={c.nombre} className="flex items-center gap-3 rounded-2xl bg-lav-50 p-3">
-                          <p className="flex-1 text-sm leading-snug">{c.nombre}</p>
-                          <Nota valor={v} />
-                        </div>
-                      )
-                    })}
-                    {literal && (
-                      <p className="text-xs text-muted">AD: logro destacado · A: logro esperado · B: en proceso · C: en inicio</p>
-                    )}
-                  </Accordion.Body>
-                </Accordion.Panel>
-              </Accordion.Item>
-            )
-          })}
-        </Accordion>
+        <>
+          <div className="mt-3 flex items-center gap-4 rounded-[28px] bg-lav-100 p-5">
+            {lit ? (
+              <div className="flex-1"><p className="text-sm font-semibold text-lav-600">Logros por competencia</p><div className="mt-3 grid grid-cols-4 gap-2">{['AD', 'A', 'B', 'C'].map((l) => { const n = areas.flatMap((x) => x.competencias.map((_, i) => notaDe(d, a, p, x.nombre, i))).filter((x) => x?.pub && x.v === l).length; return <div key={l} className="flex flex-col items-center rounded-2xl bg-white py-2"><Nota valor={l} /><span className="mt-1 text-sm font-bold tabular">{n}</span></div> })}</div></div>
+            ) : (
+              <><div className="flex-1"><p className="text-sm font-semibold text-lav-600">{cerrado ? 'Promedio' : 'Promedio parcial'}</p><p className="mt-1 text-[38px] font-extrabold leading-none tracking-tight tabular">{pr?.toFixed(1) ?? '—'}</p><p className="mt-1.5 text-sm text-muted">{notas.filter((n) => n !== null).length} de {areas.length} áreas · de 0 a 20</p></div><Anillo valor={pr ?? 0} max={20} texto="/20" etiqueta="Promedio sobre 20" tam="5rem" /></>
+            )}
+          </div>
+          {!cerrado && <Alert status="accent" className="mt-3"><Alert.Indicator><Info className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>Notas parciales: el periodo cierra el {fechaMedia(ps[p].hasta)}.</Alert.Description></Alert.Content></Alert>}
+          <Titulo>Áreas</Titulo>
+          <Accordion className="flex flex-col gap-2" allowsMultipleExpanded hideSeparator>
+            {areas.map((x, i) => {
+              const t = TONO[x.color]
+              return (
+                <Accordion.Item key={x.nombre} id={x.nombre} className="rounded-[22px] bg-white shadow-sm">
+                  <Accordion.Heading>
+                    <Accordion.Trigger className="flex w-full items-center gap-3 p-3.5 text-left">
+                      <span className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${t.suave} ${t.texto} text-sm font-extrabold`}>{x.corto}</span>
+                      <span className="min-w-0 flex-1 font-semibold leading-snug">{x.nombre}</span><Nota valor={notas[i]} /><Accordion.Indicator />
+                    </Accordion.Trigger>
+                  </Accordion.Heading>
+                  <Accordion.Panel>
+                    <Accordion.Body className="flex flex-col gap-2 px-3.5 pb-3.5">
+                      {x.competencias.map((c, k) => {
+                        const n = notaDe(d, a, p, x.nombre, k)
+                        return <div key={c} className="rounded-2xl bg-lav-50 p-3"><div className="flex items-center gap-3"><p className="flex-1 text-sm leading-snug">{c}</p><Nota valor={n?.pub ? n.v : null} /></div>{n?.pub && n.rec && <p className="mt-2 rounded-xl bg-white p-2.5 text-sm"><b>Recomendación:</b> {n.rec}</p>}</div>
+                      })}
+                    </Accordion.Body>
+                  </Accordion.Panel>
+                </Accordion.Item>
+              )
+            })}
+          </Accordion>
+          <div className="mt-2"><Fila icono="Cn" color="bg-mint-100 text-mint-700" titulo="Conducta" detalle="De 0 a 20, aparte de las áreas" derecha={<Nota valor={notaConducta(d, a, p)} />} /></div>
+          <Button variant="secondary" fullWidth size="lg" className="mt-5 bg-white shadow-sm" isDisabled={!cerrado} onPress={() => setDoc({ tipo: 'libreta', alumno: a.id, periodo: p })}><Download className="size-5" /> {cerrado ? 'Ver libreta' : 'Libreta al cierre del periodo'}</Button>
+          <div className="mt-4 rounded-[24px] bg-white p-4 text-sm shadow-sm">
+            <p className="mb-2 font-semibold">Cómo leer las notas</p>
+            {lit ? Object.entries(LETRA_TEXTO).map(([k, v]) => <p key={k} className="flex items-center gap-3 py-1"><Nota valor={k} /> <span className="text-muted">{LITERAL[k] && v}</span></p>) : <p className="text-muted">La nota del área es el promedio redondeado de sus competencias. El mínimo aprobatorio es 11. La norma 2027 aún no fija una equivalencia oficial con las letras.</p>}
+          </div>
+        </>
       )}
-
-      {p <= 1 && (
-        <div className="mt-2 flex items-center gap-3 rounded-[22px] bg-white p-3.5 shadow-sm">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-mint-100 text-sm font-extrabold text-mint-700">Co</span>
-          <span className="flex-1 font-semibold">Conducta</span>
-          <Nota valor={conducta} />
-        </div>
-      )}
-
-      <Button
-        variant="secondary"
-        fullWidth
-        size="lg"
-        className="mt-5"
-        isDisabled={p !== 0}
-        onPress={() => toast('Libreta del I bimestre', { description: 'En la versión final aquí se descarga el PDF oficial.' })}
-      >
-        <Download className="size-5" /> Descargar libreta
-      </Button>
-      {!literal && (
-        <div className="mt-5 rounded-[24px] bg-white p-4 shadow-sm">
-          <p className="mb-3 text-sm font-semibold">Cómo leer las notas</p>
-          {[
-            { r: '18 – 20', t: 'Logro destacado', v: 19 },
-            { r: '14 – 17', t: 'Logro esperado', v: 15 },
-            { r: '11 – 13', t: 'En proceso', v: 12 },
-            { r: '0 – 10', t: 'En inicio', v: 8 },
-          ].map((f) => (
-            <div key={f.r} className="flex items-center gap-3 py-1">
-              <Nota valor={f.v} />
-              <span className="w-16 text-sm font-semibold tabular">{f.r}</span>
-              <span className="text-sm text-muted">{f.t}</span>
-            </div>
-          ))}
-          <p className="mt-2 text-xs text-muted">Rangos de ejemplo: el colegio los define en Configuración.</p>
-        </div>
-      )}
-      {literal && (
-        <div className="mt-5 grid grid-cols-2 gap-2">
-          {Object.entries(LITERAL).map(([k, v]) => (
-            <div key={k} className="flex items-center gap-2 rounded-2xl bg-white p-3 shadow-sm">
-              <Nota valor={k} />
-              <span className="text-sm text-muted">{v.texto}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <Documento doc={doc} cerrar={() => setDoc(null)} />
     </Pantalla>
   )
 }

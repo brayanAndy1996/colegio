@@ -176,6 +176,12 @@
   height: 100%;
 }
 
+/* Los avisos breves no bloquean los botones que quedan debajo */
+.marco :is(.toast, .toast-region, [data-slot='toast'], [data-slot='toast-region']),
+.marco :is(.toast, [data-slot='toast']) * {
+  pointer-events: none !important;
+}
+
 /* Utilidades propias */
 @layer utilities {
   .no-scrollbar {
@@ -195,5 +201,26 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Al imprimir un documento sale solo la hoja */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .papel,
+  .papel * {
+    visibility: visible;
+  }
+  .papel {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    box-shadow: none !important;
+  }
+  .marco {
+    transform: none;
+    overflow: visible !important;
   }
 }

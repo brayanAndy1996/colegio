@@ -1,348 +1,162 @@
-import { useState } from 'react'
-import { Avatar, Button, Chip, Input, Label, ListBox, Modal, SearchField, Select, Tabs, TextField, toast } from '@heroui/react'
-import { HeartPulse, Phone, Plus, QrCode, ShieldCheck, Trash2, UserRound } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Button, Chip, SearchField, Tabs } from '@heroui/react'
+import { FileText, HeartPulse, Pencil, Plus, QrCode, ShieldCheck, Trash2 } from 'lucide-react'
 import { useApp } from '../store'
-import { ESTUDIANTES, NIVEL_NOMBRE, SALUD, type Estudiante, type Nivel } from '../data'
+import * as A from '../dominio/acciones'
+import { fechaCorta, fechaDoc, fechaMedia, iso, miles, partes, soles, soloDigitos, titulo, validar } from '../dominio/base'
+import { GRADO, NIVELES, NIVEL_NOMBRE, SECCIONES_DOCENTE } from '../dominio/catalogo'
+import {
+  alertas, alumnosDe2027, apoderadoPor, areasEnRiesgo, buscarAlumnos, cuotas, deuda, dondeEstudia, gradoDe, nombreCorto, nombreLista, periodoActual, periodos, promedio, resumenAsistencia, saludDe, seccionPor,
+} from '../dominio/reglas'
+import type { Alumno, Nivel, Salud } from '../dominio/tipos'
+import { Documento, type Doc } from '../components/Documentos'
 import { QrEjemplo } from '../components/QrEjemplo'
-import { Encabezado, Nota, Pantalla, SelectorHijo, SelectorSede, Titulo, soles } from '../components/ui'
+import { Campo, Cara, Datos2, Elegir, Encabezado, Fila, Hoja, Nota, Pantalla, Pastillas, SelectorHijo, SelectorSede, Titulo, Vacio } from '../components/ui'
 
-const ATENCIONES: Record<string, { fecha: string; motivo: string; accion: string }[]> = {
-  mateo: [{ fecha: '7 may', motivo: 'Golpe leve en la rodilla', accion: 'Se aplicó hielo. Volvió a clase.' }],
-  valentina: [{ fecha: '11 may', motivo: 'Dificultad para respirar', accion: 'Usó su inhalador. Se llamó a la mamá.' }],
-  sofia: [],
-}
+const PARENTESCO = ['Abuelo o abuela', 'Tío o tía', 'Hermano mayor de edad', 'Movilidad escolar', 'Otro']
 
 // ---------- Ficha del alumno (familia) ----------
 export function FichaFamilia() {
-  const { hijo, autorizados, set } = useApp()
-  const [recoge, setRecoge] = useState(autorizados[0]?.id ?? '')
+  const { d, alumno, dni, hacer } = useApp()
+  const a = alumno!
+  const apo = apoderadoPor(d, dni)!
+  const autor = [{ id: 'yo', nombre: `${apo.nombres} ${apo.apellidos}`, parentesco: apo.parentesco, dni: apo.dni, celular: apo.celular, estado: 'validado' as const }, ...(d.autorizados[dni] ?? [])]
+  const [recoge, setRecoge] = useState('yo')
   const [qr, setQr] = useState(false)
   const [nuevo, setNuevo] = useState(false)
-  const [form, setForm] = useState({ nombre: '', dni: '', parentesco: 'Tío o tía', celular: '' })
-  const salud = SALUD[hijo.id]
-  const quien = autorizados.find((a) => a.id === recoge)
-
+  const [f, setF] = useState({ nombre: '', dni: '', parentesco: PARENTESCO[0], celular: '' })
+  const [visto, setVisto] = useState(false)
+  const salud = saludDe(d, a)
+  const [edita, setEdita] = useState<Salud | null>(null)
+  const quien = autor.find((x) => x.id === recoge) ?? autor[0]
+  const e = { nombre: validar.texto(f.nombre, 'el nombre completo'), dni: validar.dni(f.dni) || (autor.some((x) => x.dni === f.dni) ? 'Esa persona ya está autorizada' : ''), celular: validar.celular(f.celular) }
   const agregar = () => {
-    if (!form.nombre.trim() || form.dni.length !== 8) {
-      toast.warning('Completa el nombre y un DNI de 8 dígitos')
-      return
-    }
-    set({ autorizados: [...autorizados, { id: `a${Date.now()}`, nombre: form.nombre.trim(), dni: form.dni, parentesco: `${form.parentesco} · por validar`, celular: form.celular }] })
-    toast.success('Persona agregada', { description: 'Secretaría validará su DNI antes del primer recojo.' })
-    setNuevo(false)
-    setForm({ nombre: '', dni: '', parentesco: 'Tío o tía', celular: '' })
+    setVisto(true)
+    if (Object.values(e).some(Boolean)) return
+    hacer((x) => ({ ...x, autorizados: { ...x.autorizados, [dni]: [...(x.autorizados[dni] ?? []), { id: A.nuevoId('a'), nombre: titulo(f.nombre), dni: f.dni, parentesco: f.parentesco, celular: f.celular, estado: 'por validar' }] } }), 'Persona agregada', 'Secretaría valida su DNI antes del primer recojo.')
+    setNuevo(false); setVisto(false); setF({ nombre: '', dni: '', parentesco: PARENTESCO[0], celular: '' })
   }
-
+  const atenciones = d.atenciones.filter((x) => x.alumno === a.id)
   return (
     <Pantalla encabezado={<Encabezado titulo="Ficha del alumno" />}>
       <SelectorHijo />
-
       <div className="mt-4 rounded-[28px] bg-lav-100 p-5">
-        <div className="flex items-center gap-2">
-          <div className="flex-1">
-            <p className="text-sm font-semibold text-lav-600">Recojo seguro</p>
-            <p className="mt-1 text-[22px] font-extrabold leading-tight">¿Quién recoge hoy a {hijo.nombre}?</p>
-          </div>
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-lav-600">
-            <ShieldCheck className="size-7" aria-hidden="true" />
-          </span>
-        </div>
-        <Select fullWidth value={recoge} onChange={(v) => setRecoge(String(v))} aria-label="Persona que recoge" className="mt-4">
-          <Select.Trigger className="h-12 bg-white">
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {autorizados.map((a) => (
-                <ListBox.Item key={a.id} id={a.id} textValue={a.nombre}>
-                  {a.nombre} · {a.parentesco.split(' · ')[0]}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
-        <Button fullWidth size="lg" className="mt-3" onPress={() => setQr(true)}>
-          <QrCode className="size-5" /> Generar QR de recojo
-        </Button>
+        <div className="flex items-center gap-2"><div className="flex-1"><p className="text-sm font-semibold text-lav-600">Recojo seguro</p><p className="mt-1 text-[22px] font-extrabold leading-tight">¿Quién recoge hoy a {a.nombres.split(' ')[0]}?</p></div><span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-lav-600"><ShieldCheck className="size-7" aria-hidden="true" /></span></div>
+        <div className="mt-3"><Elegir label="Persona" valor={quien.id} onChange={setRecoge} opciones={autor.filter((x) => x.estado === 'validado').map((x) => ({ id: x.id, t: x.nombre, d: x.parentesco }))} /></div>
+        <Button fullWidth size="lg" className="mt-3" onPress={() => setQr(true)}><QrCode className="size-5" /> Generar QR de recojo</Button>
       </div>
-
       <Titulo>Personas autorizadas</Titulo>
       <div className="flex flex-col gap-2">
-        {autorizados.map((a) => (
-          <div key={a.id} className="flex items-center gap-3 rounded-[22px] bg-white p-3.5 shadow-sm">
-            <Avatar size="sm" variant="soft" color={a.parentesco.includes('validar') ? 'warning' : 'accent'}>
-              <Avatar.Fallback>{a.nombre.split(' ').slice(0, 2).map((p) => p[0]).join('')}</Avatar.Fallback>
-            </Avatar>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{a.nombre}</span>
-              <span className="block text-sm text-muted">{a.parentesco} · DNI ••••{a.dni.slice(-4)}</span>
-            </span>
-            {autorizados.length > 1 && a.id !== 'a1' && (
-              <Button isIconOnly size="sm" variant="ghost" aria-label={`Quitar a ${a.nombre}`} onPress={() => set({ autorizados: autorizados.filter((x) => x.id !== a.id) })}>
-                <Trash2 className="size-4" />
-              </Button>
-            )}
-          </div>
-        ))}
-        <Button variant="secondary" fullWidth onPress={() => setNuevo(true)} className="bg-white shadow-sm">
-          <Plus className="size-4" /> Agregar persona
-        </Button>
+        {autor.map((x) => <Fila key={x.id} icono={x.nombre.split(' ').slice(0, 2).map((y) => y[0]).join('')} color={x.estado === 'validado' ? undefined : 'bg-peach-100 text-peach-700'} titulo={x.nombre} detalle={`${x.parentesco} · DNI ••••${x.dni.slice(-4)}${x.estado === 'validado' ? '' : ' · por validar'}`} derecha={x.id !== 'yo' && <Button isIconOnly size="sm" variant="ghost" aria-label={`Quitar a ${x.nombre}`} onPress={() => { if (recoge === x.id) setRecoge('yo'); hacer((y) => ({ ...y, autorizados: { ...y.autorizados, [dni]: y.autorizados[dni].filter((z) => z.id !== x.id) } }), `${x.nombre} ya no está autorizado`) }}><Trash2 className="size-4" /></Button>} />)}
+        <Button variant="secondary" fullWidth onPress={() => setNuevo(true)} className="bg-white shadow-sm"><Plus className="size-4" /> Agregar persona</Button>
       </div>
-
-      <Titulo>Salud</Titulo>
-      <div className="rounded-[24px] bg-white p-4 shadow-sm">
-        <div className="grid grid-cols-3 gap-2 text-center">
-          {[
-            { t: 'Sangre', v: salud.sangre },
-            { t: 'Peso', v: salud.peso },
-            { t: 'Talla', v: salud.talla },
-          ].map((x) => (
-            <div key={x.t} className="rounded-2xl bg-lav-50 py-2.5">
-              <p className="text-lg font-extrabold tabular">{x.v}</p>
-              <p className="text-xs font-semibold text-muted">{x.t}</p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-4 flex flex-col gap-3 text-sm">
-          <div>
-            <p className="font-semibold">Alergias</p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {salud.alergias.length ? salud.alergias.map((a) => <Chip key={a} size="sm" variant="soft" color="danger">{a}</Chip>) : <span className="text-muted">Ninguna registrada</span>}
-            </div>
-          </div>
-          <div className="flex justify-between gap-3"><span className="text-muted">Seguro</span><span className="font-semibold">{salud.seguro}</span></div>
-          <div className="flex justify-between gap-3"><span className="text-muted">Condiciones</span><span className="text-right font-semibold">{salud.condiciones}</span></div>
-        </div>
-        <Button variant="secondary" size="sm" className="mt-4" onPress={() => toast('Ficha médica', { description: 'Aquí la familia actualiza la ficha y adjunta certificados.' })}>
-          Actualizar ficha médica
-        </Button>
-      </div>
-
+      <div className="mb-3 mt-6 flex items-center justify-between"><h2 className="text-[17px] font-bold">Salud</h2><Button size="sm" variant="secondary" onPress={() => setEdita({ ...salud, emergencia: salud.emergencia || apo.celular })}><Pencil className="size-4" /> Editar</Button></div>
+      <Datos2 filas={[['Grupo sanguíneo', salud.sangre || 'Por completar'], ['Alergias', salud.alergias || 'Ninguna registrada'], ['Condiciones', salud.condiciones || 'Ninguna registrada'], ['Seguro', salud.seguro || 'Por completar'], ['Emergencia', salud.emergencia || apo.celular]]} />
       <Titulo>Atenciones en tópico</Titulo>
-      {(ATENCIONES[hijo.id] ?? []).length === 0 ? (
-        <p className="rounded-[22px] bg-white p-4 text-sm text-muted shadow-sm">Sin atenciones este año.</p>
-      ) : (
-        (ATENCIONES[hijo.id] ?? []).map((a) => (
-          <div key={a.fecha} className="flex gap-3 rounded-[22px] bg-white p-3.5 shadow-sm">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-coral-100 text-coral-700">
-              <HeartPulse className="size-5" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">{a.motivo}</span>
-              <span className="block text-sm text-muted">{a.fecha} · {a.accion}</span>
-            </span>
-          </div>
-        ))
-      )}
+      <div className="flex flex-col gap-2">{!atenciones.length && <Vacio>Sin atenciones este año.</Vacio>}{atenciones.map((x) => <Fila key={x.id} icono={<HeartPulse className="size-5" />} color="bg-coral-100 text-coral-700" titulo={x.motivo} detalle={`${fechaCorta(x.fecha)}, ${x.hora} · ${x.accion}`} />)}</div>
+      <Titulo>Matrícula</Titulo>
+      <Datos2 filas={[['Código', a.matricula.codigo], ['Sección', dondeEstudia(d, a)], ['Nacimiento', fechaDoc(a.nacimiento)], ['DNI', a.id], ['Por regularizar', a.docsPendientes?.join(', ')]]} />
 
-      {/* QR de recojo */}
-      <Modal.Backdrop isOpen={qr} onOpenChange={setQr}>
-        <Modal.Container placement="center" size="sm">
-          <Modal.Dialog>
-            <Modal.CloseTrigger />
-            <Modal.Header className="items-center text-center">
-              <Modal.Heading>QR de recojo</Modal.Heading>
-              <p className="text-sm text-muted">{hijo.nombre} · {hijo.grado} {hijo.seccion}</p>
-            </Modal.Header>
-            <Modal.Body className="flex flex-col items-center">
-              <div className="rounded-[24px] bg-lav-100 p-4">
-                <QrEjemplo semilla={`${hijo.id}-${recoge}`} className="size-48" />
-              </div>
-              <p className="mt-3 font-bold">{quien?.nombre}</p>
-              <p className="text-sm text-muted">Válido solo hoy, hasta las 2:30 p. m.</p>
-              <p className="mt-3 rounded-2xl bg-lav-50 px-4 py-2 text-center text-sm">Muéstralo en portería junto con tu DNI. QR de ejemplo.</p>
-            </Modal.Body>
-            <Modal.Footer>
-              <Button fullWidth slot="close" variant="secondary">Listo</Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-
-      {/* Nueva persona autorizada */}
-      <Modal.Backdrop isOpen={nuevo} onOpenChange={setNuevo}>
-        <Modal.Container placement="bottom">
-          <Modal.Dialog className="rounded-t-[28px]">
-            <Modal.CloseTrigger />
-            <Modal.Header>
-              <Modal.Heading>Agregar persona autorizada</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body className="flex flex-col gap-4">
-              <TextField fullWidth id="aut-nombre" value={form.nombre} onChange={(v) => setForm({ ...form, nombre: v })}>
-                <Label>Nombres y apellidos</Label>
-                <Input className="h-12 text-base" placeholder="Como figura en su DNI" />
-              </TextField>
-              <div className="grid grid-cols-2 gap-3">
-                <TextField fullWidth id="aut-dni" value={form.dni} onChange={(v) => setForm({ ...form, dni: v.replace(/\D/g, '').slice(0, 8) })}>
-                  <Label>DNI</Label>
-                  <Input className="h-12 text-base" inputMode="numeric" placeholder="8 dígitos" />
-                </TextField>
-                <TextField fullWidth id="aut-cel" value={form.celular} onChange={(v) => setForm({ ...form, celular: v })}>
-                  <Label>Celular</Label>
-                  <Input className="h-12 text-base" inputMode="tel" placeholder="9 dígitos" />
-                </TextField>
-              </div>
-              <Select fullWidth value={form.parentesco} onChange={(v) => setForm({ ...form, parentesco: String(v) })}>
-                <Label>Parentesco</Label>
-                <Select.Trigger className="h-12">
-                  <Select.Value />
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover>
-                  <ListBox>
-                    {['Abuelo o abuela', 'Tío o tía', 'Hermano mayor de edad', 'Movilidad escolar', 'Otro'].map((p) => (
-                      <ListBox.Item key={p} id={p} textValue={p}>{p}<ListBox.ItemIndicator /></ListBox.Item>
-                    ))}
-                  </ListBox>
-                </Select.Popover>
-              </Select>
-            </Modal.Body>
-            <Modal.Footer>
-              <Button fullWidth size="lg" onPress={agregar}>Agregar</Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
+      <Hoja abierta={qr} cerrar={() => setQr(false)} titulo="QR de recojo" detalle={`${nombreCorto(a)} · ${dondeEstudia(d, a)}`}>
+        <div className="flex flex-col items-center text-center"><div className="rounded-[24px] bg-lav-100 p-4"><QrEjemplo semilla={`${a.id}${quien.dni}${d.hoy}`} className="size-48" /></div><p className="mt-3 font-bold">{quien.nombre}</p><p className="text-sm text-muted">Válido solo el {fechaMedia(d.hoy)}, con su DNI en portería.</p></div>
+      </Hoja>
+      <Hoja abierta={nuevo} cerrar={() => setNuevo(false)} titulo="Agregar persona autorizada" pie={<Button fullWidth size="lg" onPress={agregar}>Agregar</Button>}>
+        <Campo id="aut-n" label="Nombres y apellidos" valor={f.nombre} onChange={(v) => setF({ ...f, nombre: v })} error={visto ? e.nombre : ''} />
+        <Campo id="aut-d" label="DNI" modo="numeric" valor={f.dni} onChange={(v) => setF({ ...f, dni: soloDigitos(v, 8) })} error={visto ? e.dni : ''} />
+        <Campo id="aut-c" label="Celular" modo="tel" valor={f.celular} onChange={(v) => setF({ ...f, celular: soloDigitos(v, 9) })} error={visto ? e.celular : ''} />
+        <Elegir label="Parentesco" valor={f.parentesco} onChange={(v) => setF({ ...f, parentesco: v })} opciones={PARENTESCO.map((x) => ({ id: x, t: x }))} />
+      </Hoja>
+      <Hoja abierta={!!edita} cerrar={() => setEdita(null)} titulo="Ficha médica" detalle={nombreCorto(a)} pie={<Button fullWidth size="lg" isDisabled={!!edita && !!validar.celular(edita.emergencia)} onPress={() => { hacer((x) => ({ ...x, salud: { ...x.salud, [a.id]: edita! } }), 'Ficha actualizada', 'Tópico y tutoría ya la ven.'); setEdita(null) }}>Guardar</Button>}>
+        {edita && (
+          <>
+            <Elegir label="Grupo sanguíneo" valor={edita.sangre || 'O+'} onChange={(v) => setEdita({ ...edita, sangre: v })} opciones={['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((x) => ({ id: x, t: x }))} />
+            <Campo id="s-al" label="Alergias" opcional valor={edita.alergias} onChange={(v) => setEdita({ ...edita, alergias: v })} placeholder="Medicinas o alimentos" />
+            <Campo id="s-co" label="Condiciones" opcional valor={edita.condiciones} onChange={(v) => setEdita({ ...edita, condiciones: v })} placeholder="Ej.: asma, usa lentes" />
+            <Elegir label="Seguro" valor={edita.seguro || 'EsSalud'} onChange={(v) => setEdita({ ...edita, seguro: v })} opciones={['EsSalud', 'SIS', 'Seguro privado', 'Ninguno'].map((x) => ({ id: x, t: x }))} />
+            <Campo id="s-em" label="Celular de emergencia" modo="tel" valor={edita.emergencia} onChange={(v) => setEdita({ ...edita, emergencia: soloDigitos(v, 9) })} error={edita.emergencia.length === 9 ? validar.celular(edita.emergencia) : ''} />
+          </>
+        )}
+      </Hoja>
     </Pantalla>
   )
 }
 
-// ---------- Directorio de alumnos (dirección y docentes) ----------
+// ---------- Directorio (docente, secretaría y dirección) ----------
 export function Directorio() {
-  const { config, sedeActual, multiSede, rol, esPrivada } = useApp()
+  const { d, sede, multiSede, rol, dni, param, secciones, ver } = useApp()
   const [q, setQ] = useState('')
-  const [nivel, setNivel] = useState<'todos' | Nivel>('todos')
-  const [abierto, setAbierto] = useState<Estudiante | null>(null)
-  const niveles = (Object.keys(config.niveles) as Nivel[]).filter((n) => config.niveles[n])
-  const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  const lista = ESTUDIANTES.filter(
-    (e) =>
-      config.niveles[e.nivel] &&
-      (nivel === 'todos' || e.nivel === nivel) &&
-      (!multiSede || sedeActual === 'todas' || e.sede === sedeActual) &&
-      (!q || norm(`${e.nombre} ${e.apellidos} ${e.grado}`).includes(norm(q))),
-  )
-  const verDeuda = rol === 'direccion' && esPrivada
-
+  const [nivel, setNivel] = useState<'todos' | 'alerta' | Nivel>('todos')
+  const [sec, setSec] = useState('todas')
+  const [tope, setTope] = useState(30)
+  const [id, setId] = useState(param)
+  const docente = rol === 'docente'
+  const mias = (SECCIONES_DOCENTE[dni] ?? []).map((x) => x.seccion)
+  const base = useMemo(() => alumnosDe2027(d).filter((a) => { const s = seccionPor(d, a.seccion)!; return docente ? mias.includes(s.id) : sede === 'todas' || s.sede === sede }), [d, sede, docente, mias.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const enAlerta = useMemo(() => new Map(alertas(d, base).map((x) => [x.a.id, x.motivo])), [d, base])
+  const lista = useMemo(() => buscarAlumnos(base, q).filter((a) => (nivel === 'todos' ? true : nivel === 'alerta' ? enAlerta.has(a.id) : gradoDe(d, a).nivel === nivel) && (sec === 'todas' || a.seccion === sec)).sort((x, y) => nombreLista(x).localeCompare(nombreLista(y), 'es')), [d, base, q, nivel, sec, enAlerta])
+  useEffect(() => setTope(30), [q, nivel, sec, sede])
+  const secs = secciones.filter((s) => (docente ? mias.includes(s.id) : (sede === 'todas' || s.sede === sede) && (nivel === 'todos' || nivel === 'alerta' || GRADO[s.grado].nivel === nivel)))
   return (
-    <Pantalla encabezado={<Encabezado titulo="Alumnos" />}>
-      <SearchField fullWidth value={q} onChange={setQ} aria-label="Buscar alumno">
-        <SearchField.Group className="h-12 bg-white">
-          <SearchField.SearchIcon />
-          <SearchField.Input placeholder="Buscar por nombre o grado" className="text-base" />
-          <SearchField.ClearButton />
-        </SearchField.Group>
-      </SearchField>
-      <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5" role="radiogroup" aria-label="Filtrar por nivel">
-        {(['todos', ...niveles] as const).map((n) => (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={nivel === n}
-            onClick={() => setNivel(n)}
-            className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold ${nivel === n ? 'bg-ink text-white' : 'bg-white shadow-sm'}`}
-          >
-            {n === 'todos' ? 'Todos' : NIVEL_NOMBRE[n]}
-          </button>
-        ))}
-      </div>
-      {multiSede && rol === 'direccion' && (
-        <div className="mt-3">
-          <SelectorSede compacto />
-        </div>
-      )}
-      <p className="mb-2 mt-4 text-sm text-muted">{lista.length} alumnos de ejemplo</p>
+    <Pantalla encabezado={<Encabezado titulo={docente ? 'Mis alumnos' : 'Alumnos'} />}>
+      <SearchField fullWidth value={q} onChange={setQ} aria-label="Buscar alumno"><SearchField.Group className="h-12 bg-white"><SearchField.SearchIcon /><SearchField.Input placeholder="Nombre, apellido o DNI" className="text-base" /><SearchField.ClearButton /></SearchField.Group></SearchField>
+      <div className="mt-3"><Pastillas etiqueta="Filtrar" valor={nivel} onChange={(v) => { setNivel(v); setSec('todas') }} opciones={[{ id: 'todos', t: 'Todos' }, { id: 'alerta', t: `Con alerta (${enAlerta.size})` }, ...(docente ? [] : NIVELES.filter((n) => d.config.niveles[n]).map((n) => ({ id: n, t: NIVEL_NOMBRE[n] })))]} /></div>
+      <div className="mt-2 flex gap-2">{multiSede && !docente && <SelectorSede compacto />}<Elegir label="Sección" compacto className="min-w-0 flex-1" valor={secs.some((s) => s.id === sec) ? sec : 'todas'} onChange={setSec} opciones={[{ id: 'todas', t: 'Todas las secciones' }, ...secs.map((s) => ({ id: s.id, t: `${s.nombre} · ${GRADO[s.grado].nivel}`, d: docente ? undefined : d.config.sedes.find((x) => x.id === s.sede)?.nombre }))]} /></div>
+      <p className="mb-2 mt-3 text-sm text-muted">{miles(lista.length)} {lista.length === 1 ? 'alumno' : 'alumnos'}</p>
       <div className="flex flex-col gap-2">
-        {lista.map((e) => (
-          <button key={e.id} type="button" onClick={() => setAbierto(e)} className="flex items-center gap-3 rounded-[22px] bg-white p-3.5 text-left shadow-sm">
-            <Avatar size="sm" variant="soft" color={e.alerta ? 'warning' : 'accent'}>
-              <Avatar.Fallback>{e.nombre[0]}{e.apellidos[0]}</Avatar.Fallback>
-            </Avatar>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{e.nombre} {e.apellidos}</span>
-              <span className="block truncate text-sm text-muted">
-                {e.grado} · {NIVEL_NOMBRE[e.nivel]}{multiSede ? ` · ${config.sedes.find((s) => s.id === e.sede)?.nombre.replace('Sede ', '') ?? ''}` : ''}
-              </span>
-            </span>
-            {e.alerta ? <Chip size="sm" variant="soft" color="warning">Alerta</Chip> : <span className="text-sm font-bold tabular text-muted">{e.asistencia}%</span>}
+        {lista.slice(0, tope).map((a) => (
+          <button key={a.id} type="button" onClick={() => setId(a.id)} className="flex items-center gap-3 rounded-[22px] bg-white p-3.5 text-left shadow-sm">
+            <Cara a={a} alerta={enAlerta.has(a.id)} />
+            <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{nombreLista(a)}</span><span className="block truncate text-sm text-muted">{dondeEstudia(d, a)}{multiSede && !docente ? ` · ${d.config.sedes.find((s) => s.id === seccionPor(d, a.seccion)!.sede)?.nombre.replace('Sede ', '')}` : ''}</span></span>
+            {!a.ejemplo ? <Chip size="sm" color="accent">Nuevo</Chip> : enAlerta.has(a.id) && <Chip size="sm" variant="soft" color="warning">Alerta</Chip>}
           </button>
         ))}
-        {lista.length === 0 && <p className="rounded-[22px] bg-white p-4 text-sm text-muted shadow-sm">No hay alumnos con ese filtro.</p>}
+        {!lista.length && <Vacio>No hay alumnos con ese filtro.</Vacio>}
+        {lista.length > tope && <Button variant="secondary" className="bg-white shadow-sm" onPress={() => setTope(tope + 50)}>Ver más ({miles(lista.length - tope)})</Button>}
       </div>
-
-      <Modal.Backdrop isOpen={!!abierto} onOpenChange={(v) => !v && setAbierto(null)}>
-        <Modal.Container placement="bottom">
-          <Modal.Dialog className="rounded-t-[28px]">
-            <Modal.CloseTrigger />
-            {abierto && (
-              <>
-                <Modal.Header className="pr-12">
-                  <div className="flex items-center gap-3">
-                    <Avatar size="lg" variant="soft" color="accent">
-                      <Avatar.Fallback>{abierto.nombre[0]}{abierto.apellidos[0]}</Avatar.Fallback>
-                    </Avatar>
-                    <div>
-                      <Modal.Heading className="text-xl">{abierto.nombre} {abierto.apellidos}</Modal.Heading>
-                      <p className="text-sm text-muted">{abierto.grado} · {NIVEL_NOMBRE[abierto.nivel]}</p>
-                    </div>
-                  </div>
-                </Modal.Header>
-                <Modal.Body>
-                  <Tabs>
-                    <Tabs.ListContainer>
-                      <Tabs.List aria-label="Ficha" className="w-full">
-                        <Tabs.Tab id="resumen" className="flex-1">Resumen<Tabs.Indicator /></Tabs.Tab>
-                        <Tabs.Tab id="familia" className="flex-1">Familia<Tabs.Indicator /></Tabs.Tab>
-                        <Tabs.Tab id="salud" className="flex-1">Salud<Tabs.Indicator /></Tabs.Tab>
-                      </Tabs.List>
-                    </Tabs.ListContainer>
-                    <Tabs.Panel id="resumen" className="pt-4">
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="rounded-2xl bg-lav-50 p-3">
-                          <p className="text-xl font-extrabold tabular">{abierto.asistencia}%</p>
-                          <p className="text-xs font-semibold text-muted">Asistencia</p>
-                        </div>
-                        <div className="rounded-2xl bg-lav-50 p-3">
-                          <Nota valor={abierto.promedio} />
-                          <p className="mt-1 text-xs font-semibold text-muted">Promedio</p>
-                        </div>
-                        {verDeuda && (
-                          <div className={`col-span-2 flex items-center justify-between gap-3 rounded-2xl p-3 ${abierto.deuda ? 'bg-peach-100' : 'bg-mint-100'}`}>
-                            <p className="text-sm font-semibold">{abierto.deuda ? 'Pensiones vencidas' : 'Pensiones'}</p>
-                            <p className="whitespace-nowrap font-extrabold tabular">{abierto.deuda ? soles(abierto.deuda) : 'Al día'}</p>
-                          </div>
-                        )}
-                      </div>
-                      {abierto.alerta && <p className="mt-3 rounded-2xl bg-peach-100 p-3 text-sm text-peach-700"><b>Alerta:</b> {abierto.alerta}</p>}
-                    </Tabs.Panel>
-                    <Tabs.Panel id="familia" className="pt-4">
-                      <div className="flex items-center gap-3 rounded-2xl bg-lav-50 p-3">
-                        <UserRound className="size-5 text-lav-600" aria-hidden="true" />
-                        <span className="flex-1 text-sm">
-                          <b className="block">Apoderado principal</b>
-                          <span className="text-muted">Celular 987 654 321</span>
-                        </span>
-                        <Button size="sm" variant="secondary" onPress={() => toast('Llamar', { description: 'En el celular se abre la llamada al 987 654 321.' })}>
-                          <Phone className="size-4" /> Llamar
-                        </Button>
-                      </div>
-                      <p className="mt-2 text-xs text-muted">Datos de contacto de ejemplo.</p>
-                    </Tabs.Panel>
-                    <Tabs.Panel id="salud" className="pt-4 text-sm">
-                      <p><b>Alergias:</b> {abierto.id in SALUD ? SALUD[abierto.id].alergias.join(', ') || 'ninguna' : 'ninguna registrada'}</p>
-                      <p className="mt-1"><b>Seguro:</b> {abierto.id in SALUD ? SALUD[abierto.id].seguro : 'SIS'}</p>
-                      <p className="mt-2 text-xs text-muted">Solo lo ven dirección, tutoría y tópico.</p>
-                    </Tabs.Panel>
-                  </Tabs>
-                </Modal.Body>
-              </>
-            )}
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
+      <FichaAlumno id={id} cerrar={() => { setId(''); ver({ param: '' }) }} alerta={enAlerta.get(id)} />
     </Pantalla>
+  )
+}
+
+function FichaAlumno({ id, cerrar, alerta }: { id: string; cerrar: () => void; alerta?: string }) {
+  const { d, rol, esPrivada, hacer } = useApp()
+  const [doc, setDoc] = useState<Doc | null>(null)
+  const a: Alumno | undefined = alumnosDe2027(d).find((x) => x.id === id)
+  if (!a) return null
+  const per = Math.max(0, periodoActual(d) - 1)
+  const mes = resumenAsistencia(d, a, iso(2027, partes(d.hoy).m, 1), d.hoy)
+  const anio = resumenAsistencia(d, a, '2027-03-08', d.hoy)
+  const apo = apoderadoPor(d, a.apoderado)!
+  const s = saludDe(d, a)
+  const pr = promedio(d, a, per)
+  const riesgo = areasEnRiesgo(d, a, per)
+  const debe = deuda(d, a)
+  const oficina = rol === 'secretaria' || rol === 'direccion'
+  return (
+    <>
+      <Hoja abierta={!!id && !doc} cerrar={cerrar} titulo={`${a.nombres} ${a.apellidos}`} detalle={`${dondeEstudia(d, a)} · DNI ${a.id}`}>
+        {alerta && <p className="rounded-2xl bg-peach-100 p-3 text-sm text-peach-700"><b>Alerta:</b> {alerta}</p>}
+        <Tabs>
+          <Tabs.ListContainer><Tabs.List aria-label="Ficha" className="w-full">{['Resumen', 'Familia', 'Salud', ...(oficina ? ['Matrícula'] : [])].map((t) => <Tabs.Tab key={t} id={t} className="flex-1 px-2">{t}<Tabs.Indicator /></Tabs.Tab>)}</Tabs.List></Tabs.ListContainer>
+          <Tabs.Panel id="Resumen" className="pt-3">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-2xl bg-lav-50 p-3"><p className="text-xl font-extrabold tabular">{anio.total ? `${anio.pct}%` : '—'}</p><p className="text-xs font-semibold text-muted">Asistencia del año</p></div>
+              <div className="rounded-2xl bg-lav-50 p-3">{pr !== null ? <p className="text-xl font-extrabold tabular">{pr.toFixed(1)}</p> : <Nota valor={null} />}<p className="text-xs font-semibold text-muted">Promedio {periodos(d)[per].n} {d.config.periodo}</p></div>
+            </div>
+            <div className="mt-2"><Datos2 filas={[['Este mes', `${mes.falta} faltas · ${mes.tardanza} tardanzas`], ['Por debajo de 11', riesgo.length ? riesgo.map((x) => x.nombre).join(', ') : 'Ninguna área'], ['Inclusión', a.nee ? 'Requiere apoyos' : ''], ...(oficina && esPrivada ? [['Pensiones', debe ? `${soles(debe)} vencidos` : 'Al día'] as [string, string]] : [])]} /></div>
+          </Tabs.Panel>
+          <Tabs.Panel id="Familia" className="pt-3"><Datos2 filas={[['Apoderado', `${apo.nombres} ${apo.apellidos}`], ['Parentesco', apo.parentesco], ['Celular', <a key="t" className="text-lav-600" href={`tel:+51${apo.celular}`}>{apo.celular}</a>], ['Correo', apo.correo], ...(oficina ? [['Dirección', apo.direccion] as [string, string]] : [])]} /></Tabs.Panel>
+          <Tabs.Panel id="Salud" className="pt-3"><Datos2 filas={[['Alergias', s.alergias || 'Ninguna registrada'], ['Condiciones', s.condiciones || 'Ninguna registrada'], ['Sangre', s.sangre || 'Por completar'], ['Seguro', s.seguro || 'Por completar'], ['Emergencia', s.emergencia || apo.celular]]} /><p className="mt-2 text-xs text-muted">Información reservada: la ven dirección, tutoría, secretaría y tópico.</p></Tabs.Panel>
+          {oficina && (
+            <Tabs.Panel id="Matrícula" className="flex flex-col gap-2 pt-3">
+              <Datos2 filas={[['Código', a.matricula.codigo], ['Fecha', fechaMedia(a.matricula.fecha)], ['Tipo', a.matricula.tipo], ['Primer día', fechaMedia(a.ingreso)], ['SIAGIE', a.siagie.estado], ...(esPrivada ? [['Cuotas pagadas', `${cuotas(d, a).filter((x) => x.pago).length} de ${cuotas(d, a).length}`] as [string, string]] : [])]} />
+              {a.docsPendientes?.map((x) => <Fila key={x} titulo={<span className="text-sm">{x}</span>} detalle="Por regularizar" derecha={<Button size="sm" onPress={() => hacer((y) => A.regularizarDoc(y, a.id, x), 'Documento regularizado')}>Entregó</Button>} />)}
+              <div className="grid grid-cols-2 gap-2">{([['constancia-matricula', 'Constancia'], ['ficha-matricula', 'Ficha única'], ['constancia-estudios', 'Estudios'], ['certificado', 'Certificado']] as const).map(([t, n]) => <Button key={t} size="sm" variant="secondary" onPress={() => setDoc({ tipo: t, alumno: a.id })}><FileText className="size-4" /> {n}</Button>)}</div>
+            </Tabs.Panel>
+          )}
+        </Tabs>
+      </Hoja>
+      <Documento doc={doc} cerrar={() => setDoc(null)} />
+    </>
   )
 }

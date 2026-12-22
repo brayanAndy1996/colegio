@@ -1,0 +1,143 @@
+export type Nivel = 'inicial' | 'primaria' | 'secundaria'
+export type Rol = 'apoderado' | 'alumno' | 'docente' | 'secretaria' | 'direccion'
+export type Gestion = 'privada' | 'publica'
+export type Periodo = 'bimestre' | 'trimestre'
+export type Tono = 'lav' | 'peach' | 'mint' | 'sky' | 'rose' | 'coral' | 'gris'
+export type Escala = 'vigesimal' | 'literal'
+export type Anio = 2027 | 2028
+
+export type GradoId = 'I3' | 'I4' | 'I5' | 'P1' | 'P2' | 'P3' | 'P4' | 'P5' | 'P6' | 'S1' | 'S2' | 'S3' | 'S4' | 'S5'
+export interface Grado { id: GradoId; nivel: Nivel; nombre: string; corto: string; edad: number; escala: Escala }
+
+export interface Sede { id: string; nombre: string; distrito: string; color: 'lav' | 'peach' | 'mint' | 'sky' }
+
+export interface Seccion { id: string; sede: string; grado: GradoId; letra: string; nombre: string; aforo: number; tutor: string; aula: string }
+
+export interface Persona { dni: string; nombres: string; apellidos: string; celular: string; correo: string }
+export interface Apoderado extends Persona { parentesco: string; direccion: string }
+
+export type TipoMatricula = 'continuador' | 'ingresante' | 'traslado'
+export interface Alumno {
+  id: string // su DNI
+  nombres: string
+  apellidos: string
+  sexo: 'F' | 'M'
+  nacimiento: string
+  apoderado: string // DNI
+  seccion: string
+  ingreso: string // primer día de clases
+  matricula: { codigo: string; fecha: string; tipo: TipoMatricula; procedencia?: string }
+  siagie: { estado: 'registrado' | 'pendiente'; limite?: string }
+  docsPendientes?: string[]
+  nee?: boolean
+  estado: 'matriculado' | 'trasladado'
+  /** Solo los alumnos de ejemplo tienen historia generada (asistencia, notas y pagos). */
+  ejemplo?: boolean
+}
+
+// ---------- Admisión y matrícula ----------
+export type EtapaPost = 'recibida' | 'citada' | 'espera' | 'admitida' | 'pagada' | 'matriculada' | 'no-admitida' | 'desistida'
+export type EstadoDoc = 'falta' | 'entregado' | 'validado' | 'observado'
+export interface DocPost { id: string; nombre: string; estado: EstadoDoc; archivo?: string; obs?: string }
+export interface Postulacion {
+  codigo: string
+  anio: Anio
+  creada: string
+  canal: 'web' | 'secretaría'
+  alumno: { dni: string; nombres: string; apellidos: string; sexo: 'F' | 'M'; nacimiento: string }
+  apoderado: Apoderado
+  grado: GradoId
+  sede: string
+  procedencia?: string
+  nee: boolean
+  hermano?: string
+  docs: DocPost[]
+  etapa: EtapaPost
+  cita?: { tipo: 'reunion' | 'ubicacion'; fecha: string; hora: string }
+  motivo?: string
+  pago?: { medio: string; fecha: string; boletas: string[]; total: number }
+  seccion?: string
+  historial: { fecha: string; quien: string; texto: string }[]
+}
+
+// ---------- Vida escolar ----------
+export type EstadoAsistencia = 'presente' | 'tardanza' | 'falta' | 'justificada'
+export interface Marca { e: EstadoAsistencia; h?: string }
+export interface Justificacion { id: string; alumno: string; fecha: string; motivo: string; archivo?: string; estado: 'enviada' | 'aceptada' | 'rechazada' }
+
+export interface NotaReg { v: number | string; pub: boolean; rec?: string }
+
+export interface Tarea { id: string; seccion: string; area: string; docente: string; titulo: string; detalle: string; creada: string; vence: string; archivo?: string }
+export interface Entrega { fecha: string; archivo?: string; comentario?: string; tarde?: boolean; nota?: number | string; retro?: string }
+
+export interface PagoHecho { fecha: string; medio: string; boleta: string; monto: number }
+export type EstadoCuota = 'pagado' | 'vencido' | 'pendiente' | 'programado'
+export interface Cuota { id: string; concepto: string; monto: number; vence: string; estado: EstadoCuota; pago?: PagoHecho }
+
+export type Audiencia = { tipo: 'colegio' } | { tipo: 'nivel'; id: Nivel } | { tipo: 'seccion'; id: string } | { tipo: 'docentes' }
+export interface Comunicado { id: string; de: string; cargo: string; para: Audiencia; tipo: 'general' | 'importante' | 'autorizacion'; titulo: string; cuerpo: string; fecha: string; hora: string; limite?: string }
+
+export interface Aviso { id: string; para: string; titulo: string; detalle: string; fecha: string; hora: string; ruta?: string; alumno?: string; leido: boolean; canal: 'app' | 'correo' }
+
+export type EstadoTramite = 'recibido' | 'en proceso' | 'listo' | 'entregado' | 'rechazado'
+export interface Tramite { codigo: string; tipo: string; alumno: string; solicita: string; motivo: string; fecha: string; limite: string; estado: EstadoTramite; cita?: { fecha: string; hora: string; con: string }; respuesta?: string }
+
+export interface Reclamo { codigo: string; tipo: 'reclamo' | 'queja'; dni: string; nombre: string; alumno?: string; detalle: string; pedido: string; monto?: string; fecha: string; limite: string; estado: 'pendiente' | 'respondido'; respuesta?: string; respondido?: string }
+
+export interface Incidencia { id: string; fecha: string; tipo: 'conducta' | 'violencia' | 'accidente' | 'otro'; alumnos: string[]; seccion: string; descripcion: string; medidas: string; registra: string; familia: boolean; estado: 'abierta' | 'en seguimiento' | 'cerrada'; siseve?: string; seguimiento: { fecha: string; quien: string; texto: string }[] }
+export interface Atencion { id: string; fecha: string; hora: string; alumno: string; motivo: string; accion: string; familia: boolean }
+export interface Autorizado { id: string; nombre: string; parentesco: string; dni: string; celular: string; estado: 'validado' | 'por validar' }
+export interface Permiso { id: string; dni: string; persona: string; cargo: string; tipo: string; fecha: string; horario: string; detalle: string; estado: 'pendiente' | 'aprobado' | 'rechazado' }
+export interface Reserva { id: string; ambiente: string; fecha: string; bloque: string; dni: string; quien: string }
+export interface Prestamo { id: string; libro: string; alumno: string; vence: string; renovado?: boolean; estado: 'reservado' | 'prestado' }
+export interface Movimiento { id: string; alumno: string; detalle: string; fecha: string; hora: string; monto: number }
+
+export interface Config {
+  colegio: string
+  gestion: Gestion
+  niveles: Record<Nivel, boolean>
+  sedes: Sede[]
+  periodo: Periodo
+  pension: Record<Nivel, number>
+  cuotaIngreso: number
+}
+
+/** Todo lo que se guarda. Lo que no está aquí se calcula. */
+export interface Datos {
+  version: number
+  hoy: string
+  config: Config
+  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat', number>
+  alumnos: Alumno[] // matriculados durante la prueba
+  cambios: Record<string, Partial<Alumno>>
+  apoderados: Record<string, Apoderado>
+  claves: Record<string, string>
+  postulaciones: Postulacion[]
+  ratificaciones: Record<string, { continua: boolean; fecha: string; codigo: string }>
+  asistencia: Record<string, Marca> // fecha|alumno
+  tomas: Record<string, { por: string; hora: string }> // fecha|seccion
+  justificaciones: Justificacion[]
+  notas: Record<string, NotaReg> // alumno|periodo|area|competencia
+  tareas: Tarea[]
+  entregas: Record<string, Entrega> // tarea|alumno
+  pagos: Record<string, PagoHecho> // alumno|cuota
+  recordatorios: Record<string, string>
+  comunicados: Comunicado[]
+  lecturas: Record<string, string> // comunicado|dni
+  respuestas: Record<string, 'si' | 'no'> // comunicado|alumno
+  avisos: Aviso[]
+  tramites: Tramite[]
+  reclamos: Reclamo[]
+  incidencias: Incidencia[]
+  atenciones: Atencion[]
+  autorizados: Record<string, Autorizado[]>
+  salud: Record<string, Salud>
+  permisos: Permiso[]
+  marcaciones: Record<string, { entrada?: string; salida?: string }> // dni|fecha
+  reservas: Reserva[]
+  prestamos: Prestamo[]
+  saldos: Record<string, number>
+  limites: Record<string, boolean>
+  movimientos: Movimiento[]
+}
+export interface Salud { sangre: string; alergias: string; condiciones: string; seguro: string; emergencia: string }

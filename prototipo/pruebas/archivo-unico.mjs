@@ -1,0 +1,15 @@
+// Junta el build en un solo archivo HTML (HTML, CSS, JS y tipografía) que se abre con doble clic y sin internet.
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+const dir = new URL('../dist/', import.meta.url)
+const leer = (f, enc = 'utf8') => readFileSync(new URL(f, dir), enc)
+const activos = readdirSync(new URL('assets/', dir))
+const js = leer(`assets/${activos.find((f) => f.endsWith('.js'))}`)
+let css = leer(`assets/${activos.find((f) => f.endsWith('.css'))}`)
+for (const f of activos.filter((x) => x.endsWith('.woff2'))) css = css.replaceAll(new RegExp(`url\\([^)]*${f.replaceAll('.', '\\.')}[^)]*\\)`, 'g'), `url(data:font/woff2;base64,${leer(`assets/${f}`, 'base64')})`)
+const html = leer('index.html')
+  .replace(/<link rel="icon"[^>]*>/, () => `<link rel="icon" href="data:image/svg+xml;base64,${leer('favicon.svg', 'base64')}" />`)
+  .replace(/<script type="module"[^>]*><\/script>\s*/, '')
+  .replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${css}</style>`)
+  .replace('</body>', () => `<script type="module">${js.replaceAll('</script', '<\\/script')}</script>\n  </body>`)
+writeFileSync(new URL('colegio-prueba.html', dir), html)
+console.log(`dist/colegio-prueba.html · ${(html.length / 1e6).toFixed(1)} MB`)

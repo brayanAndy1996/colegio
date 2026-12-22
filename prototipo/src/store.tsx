@@ -1,155 +1,176 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import {
-  ATENCIONES_HOY, AUTORIZADOS, COMUNICADOS, CONSUMOS, HIJOS, INCIDENCIAS, PAGOS_BASE, PERMISOS, POSTULANTES, PRESTAMOS, RECLAMOS,
-  RESERVAS, SEDES_BASE, TAREAS, TRAMITES,
-  type Atencion, type Autorizado, type Comunicado, type Consumo, type Permiso, type Prestamo, type Reserva, type Gestion, type Incidencia, type Nivel, type Pago, type Periodo, type Postulante,
-  type Reclamo, type Rol, type Sede, type Tarea, type Tramite,
-} from './data'
+// Estado de la prueba. Los datos viven en el navegador (localStorage) y se comparten entre pestañas;
+// la sesión y la pantalla abierta son de cada pestaña (sessionStorage), así se puede ser docente en una y familia en otra.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { toast } from '@heroui/react'
+import { empleado } from './dominio/catalogo'
+import { VERSION, datosIniciales } from './dominio/inicio'
+import { MATEO } from './dominio/poblacion'
+import { alumnoPor, apoderadoPor, hijosDe, iniciales, todasSecciones } from './dominio/reglas'
+import type { Alumno, Aviso, Config, Datos, Persona, Rol, Seccion } from './dominio/tipos'
 
-export type Ruta =
-  | 'bienvenida' | 'ingreso' | 'perfil'
-  | 'inicio' | 'asistencia' | 'notas' | 'tareas' | 'pagos' | 'comunicados' | 'horario'
-  | 'registro' | 'configuracion'
-  | 'postular' | 'matricula' | 'ficha' | 'tramites' | 'convivencia' | 'alumnos' | 'admision' | 'cobranza'
-  | 'carne' | 'biblioteca' | 'comedor' | 'movilidad' | 'topico' | 'personal' | 'ambientes' | 'horarios' | 'reportes'
+const PERMISOS = {
+  bienvenida: null, ingreso: null, perfil: null, postular: null, seguimiento: null,
+  inicio: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
+  avisos: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
+  comunicados: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
+  asistencia: ['apoderado', 'alumno', 'docente'],
+  notas: ['apoderado', 'alumno'],
+  tareas: ['apoderado', 'alumno', 'docente'],
+  horario: ['apoderado', 'alumno', 'docente'],
+  pagos: ['apoderado'], ficha: ['apoderado'], matricula: ['apoderado'],
+  tramites: ['apoderado', 'docente', 'secretaria', 'direccion'],
+  biblioteca: ['apoderado', 'alumno', 'secretaria'], comedor: ['apoderado', 'alumno', 'secretaria'], movilidad: ['apoderado', 'alumno'],
+  carne: ['alumno'],
+  registro: ['docente'],
+  alumnos: ['docente', 'secretaria', 'direccion'], convivencia: ['docente', 'direccion'],
+  admision: ['secretaria', 'direccion'], cobranza: ['secretaria', 'direccion'],
+  topico: ['secretaria', 'direccion'], personal: ['docente', 'direccion'], ambientes: ['docente', 'direccion'],
+  horarios: ['direccion'], reportes: ['direccion'], configuracion: ['direccion'],
+} satisfies Record<string, Rol[] | null>
+export type Ruta = keyof typeof PERMISOS
+const esRuta = (x: string): x is Ruta => x in PERMISOS
+const puede = (r: Ruta, rol: Rol | undefined) => !PERMISOS[r] || (!!rol && (PERMISOS[r] as Rol[]).includes(rol))
 
-export const RUTAS: Ruta[] = [
-  'bienvenida', 'ingreso', 'perfil', 'inicio', 'asistencia', 'notas', 'tareas', 'pagos', 'comunicados', 'horario', 'registro',
-  'configuracion', 'postular', 'matricula', 'ficha', 'tramites', 'convivencia', 'alumnos', 'admision', 'cobranza',
-  'carne', 'biblioteca', 'comedor', 'movilidad', 'topico', 'personal', 'ambientes', 'horarios', 'reportes',
-]
+interface Vista { sesion: { dni: string; rol: Rol } | null; ruta: Ruta; param: string; hijo: string; sede: string }
+const VISTA: Vista = { sesion: null, ruta: 'bienvenida', param: '', hijo: '', sede: 'todas' }
+const K_DATOS = 'colegio-prueba-datos'
+const K_VISTA = 'colegio-prueba-vista'
 
-export interface Config {
-  colegio: string
-  gestion: Gestion
-  niveles: Record<Nivel, boolean>
-  sedes: Sede[]
-  periodo: Periodo
+function leerDe<T>(donde: () => Storage, k: string): T | null {
+  try {
+    return JSON.parse(donde().getItem(k) ?? 'null') as T | null
+  } catch {
+    return null
+  }
+}
+function guardarEn(donde: () => Storage, k: string, v: unknown) {
+  try {
+    donde().setItem(k, JSON.stringify(v))
+    return true
+  } catch {
+    return false
+  }
+}
+const cargarDatos = () => {
+  const g = leerDe<Datos>(() => localStorage, K_DATOS)
+  return g?.version === VERSION ? g : datosIniciales()
 }
 
-export interface Estado {
-  ruta: Ruta
+type Accion<T> = (d: Datos) => Datos | [Datos, T]
+interface Ctx extends Vista {
+  d: Datos
+  /** Ejecuta una acción. Si una regla la impide, muestra el motivo y devuelve null. */
+  hacer: <T = true>(f: Accion<T>, listo?: string | ((r: T) => string), detalle?: string | ((r: T) => string)) => T | null
+  ir: (r: Ruta, param?: string) => void
+  entrar: (dni: string, rol: Rol) => void
+  salir: () => void
+  reiniciar: () => void
+  ver: (v: Partial<Pick<Vista, 'hijo' | 'sede' | 'param'>>) => void
+  configurar: (c: Partial<Config>) => void
   rol: Rol
-  hijoId: string
-  sedeActual: string
-  config: Config
-  tareas: Tarea[]
-  pagos: Record<string, Pago[]>
-  comunicados: Comunicado[]
-  tramites: Tramite[]
-  incidencias: Incidencia[]
-  autorizados: Autorizado[]
-  postulantes: Postulante[]
-  reclamos: Reclamo[]
-  prestamos: Prestamo[]
-  saldo: number
-  consumos: Consumo[]
-  atenciones: Atencion[]
-  permisos: Permiso[]
-  reservas: Reserva[]
-}
-
-export const ESTADO_INICIAL: Estado = {
-  ruta: 'bienvenida',
-  rol: 'apoderado',
-  hijoId: 'mateo',
-  sedeActual: 'todas',
-  config: {
-    colegio: 'Colegio Amanecer',
-    gestion: 'privada',
-    niveles: { inicial: true, primaria: true, secundaria: true },
-    sedes: SEDES_BASE,
-    periodo: 'bimestre',
-  },
-  tareas: TAREAS,
-  pagos: PAGOS_BASE,
-  comunicados: COMUNICADOS,
-  tramites: TRAMITES,
-  incidencias: INCIDENCIAS,
-  autorizados: AUTORIZADOS,
-  postulantes: POSTULANTES,
-  reclamos: RECLAMOS,
-  prestamos: PRESTAMOS,
-  saldo: 37.5,
-  consumos: CONSUMOS,
-  atenciones: ATENCIONES_HOY,
-  permisos: PERMISOS,
-  reservas: RESERVAS,
-}
-
-interface Ctx extends Estado {
-  ir: (r: Ruta) => void
-  set: (p: Partial<Estado>) => void
-  setConfig: (p: Partial<Config>) => void
-  hijos: typeof HIJOS
-  hijo: (typeof HIJOS)[number]
+  dni: string
+  yo: Persona & { cargo: string; iniciales: string }
+  hijos: Alumno[]
+  alumno: Alumno | undefined
+  avisos: Aviso[]
+  secciones: Seccion[]
   multiSede: boolean
   esPrivada: boolean
   nombreColegio: string
 }
-
 const AppCtx = createContext<Ctx | null>(null)
 
-function rutaDelHash(): Ruta | null {
-  const h = window.location.hash.replace('#', '') as Ruta
-  return RUTAS.includes(h) ? h : null
-}
-
-export function AppProvider({ children, inicial }: { children: ReactNode; inicial?: Partial<Estado> }) {
-  const [estado, setEstado] = useState<Estado>(() => {
-    const base = { ...ESTADO_INICIAL, ...inicial }
-    const h = rutaDelHash()
-    return h ? { ...base, ruta: h } : base
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [d, setD] = useState<Datos>(cargarDatos)
+  const [v, setV] = useState<Vista>(() => {
+    const g = { ...VISTA, ...(leerDe<Vista>(() => sessionStorage, K_VISTA) ?? {}) }
+    const h = window.location.hash.slice(1)
+    if (esRuta(h)) g.ruta = h
+    if (!esRuta(g.ruta)) g.ruta = 'bienvenida'
+    if (!puede(g.ruta, g.sesion?.rol)) g.ruta = g.sesion ? 'inicio' : 'ingreso'
+    return g
   })
+  const ultimo = useRef(d)
 
-  // El estado sobrevive a una nueva versión publicada (recarga del visor)
-  useEffect(() => {
-    const hot = (window as unknown as { claude?: { hot?: { snapshot?: (f: () => unknown) => void } } }).claude?.hot
-    hot?.snapshot?.(() => estado)
-  }, [estado])
-
-  // Rutas en el hash (#inicio, #notas…) para poder compartir una pantalla
-  useEffect(() => {
-    if (window.location.hash.replace('#', '') !== estado.ruta) {
-      history.replaceState(null, '', `#${estado.ruta}`)
-    }
-  }, [estado.ruta])
-
-  useEffect(() => {
-    const onHash = () => {
-      const h = rutaDelHash()
-      if (h) setEstado((e) => (e.ruta === h ? e : { ...e, ruta: h }))
-    }
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+  const guardar = useCallback((x: Datos) => {
+    ultimo.current = x
+    setD(x)
+    guardarEn(() => localStorage, K_DATOS, x)
   }, [])
 
-  const ir = useCallback((ruta: Ruta) => {
-    setEstado((e) => ({ ...e, ruta }))
+  // Lo que se hace en otra pestaña se ve aquí al instante
+  useEffect(() => {
+    const f = (e: StorageEvent) => {
+      if (e.key !== K_DATOS) return
+      const x = cargarDatos()
+      ultimo.current = x
+      setD(x)
+    }
+    window.addEventListener('storage', f)
+    return () => window.removeEventListener('storage', f)
+  }, [])
+
+  useEffect(() => {
+    guardarEn(() => sessionStorage, K_VISTA, v)
+    if (window.location.hash.slice(1) !== v.ruta) {
+      try { history.replaceState(null, '', `#${v.ruta}`) } catch { /* algunos visores no lo permiten */ }
+    }
+  }, [v])
+  useEffect(() => {
+    const f = () => {
+      const h = window.location.hash.slice(1)
+      if (esRuta(h)) setV((x) => (puede(h, x.sesion?.rol) ? { ...x, ruta: h, param: x.ruta === h ? x.param : '' } : x))
+    }
+    window.addEventListener('hashchange', f)
+    return () => window.removeEventListener('hashchange', f)
+  }, [])
+
+  const hacer = useCallback(<T,>(f: Accion<T>, listo?: string | ((r: T) => string), detalle?: string | ((r: T) => string)): T | null => {
+    try {
+      const r = f(ultimo.current)
+      const [x, extra] = Array.isArray(r) ? r : [r, true as T]
+      guardar(x)
+      const txt = (t?: string | ((r: T) => string)) => (typeof t === 'function' ? t(extra) : t)
+      if (listo) toast.success(txt(listo)!, { description: txt(detalle) })
+      return extra
+    } catch (e) {
+      toast.warning((e as Error).message)
+      return null
+    }
+  }, [guardar])
+
+  const ir = useCallback((ruta: Ruta, param = '') => {
+    setV((x) => (puede(ruta, x.sesion?.rol) ? { ...x, ruta, param } : { ...x, ruta: x.sesion ? 'inicio' : 'ingreso', param: '' }))
     document.getElementById('pantalla')?.scrollTo({ top: 0 })
-    window.scrollTo({ top: 0 })
   }, [])
-  const set = useCallback((p: Partial<Estado>) => setEstado((e) => ({ ...e, ...p })), [])
-  const setConfig = useCallback((p: Partial<Config>) => setEstado((e) => ({ ...e, config: { ...e.config, ...p } })), [])
+  const entrar = useCallback((dni: string, rol: Rol) => setV((x) => ({ ...x, sesion: { dni, rol }, ruta: 'inicio', param: '', hijo: '', sede: 'todas' })), [])
+  const salir = useCallback(() => setV({ ...VISTA }), [])
+  const reiniciar = useCallback(() => { guardar(datosIniciales()); setV((x) => ({ ...VISTA, sesion: x.sesion && empleado(x.sesion.dni) ? x.sesion : null, ruta: x.sesion && empleado(x.sesion.dni) ? 'inicio' : 'bienvenida' })); toast.success('Datos restablecidos', { description: 'La prueba volvió al lunes 17 de mayo de 2027.' }) }, [guardar])
+  const ver = useCallback((x: Partial<Vista>) => setV((y) => ({ ...y, ...x })), [])
+  const configurar = useCallback((c: Partial<Config>) => guardar({ ...ultimo.current, config: { ...ultimo.current.config, ...c } }), [guardar])
 
   const valor = useMemo<Ctx>(() => {
-    const hijos = HIJOS.filter((h) => estado.config.niveles[h.nivel])
-    // El perfil Alumno es el hijo mayor disponible (de preferencia en secundaria)
-    const alumno = hijos.find((h) => h.nivel === 'secundaria') ?? hijos.find((h) => h.nivel === 'primaria') ?? hijos[0] ?? HIJOS[0]
-    const hijo = estado.rol === 'alumno' ? alumno : hijos.find((h) => h.id === estado.hijoId) ?? hijos[0] ?? HIJOS[0]
-    const esPrivada = estado.config.gestion === 'privada'
+    const dni = v.sesion?.dni ?? ''
+    const rol = v.sesion?.rol ?? 'apoderado'
+    const hijos = rol === 'apoderado' ? hijosDe(d, dni) : []
+    const alumno = rol === 'alumno' ? alumnoPor(d, dni) : (hijos.find((h) => h.id === v.hijo) ?? hijos.find((h) => h.id === MATEO) ?? hijos[0])
+    const p = empleado(dni) ?? (rol === 'alumno' && alumno ? { dni, nombres: alumno.nombres, apellidos: alumno.apellidos, celular: '', correo: '' } : apoderadoPor(d, dni)) ?? { dni, nombres: 'Invitado', apellidos: '', celular: '', correo: '' }
+    const cargo = empleado(dni)?.cargo ?? (rol === 'alumno' ? 'Estudiante' : (apoderadoPor(d, dni)?.parentesco ?? ''))
+    const privada = d.config.gestion === 'privada'
     return {
-      ...estado,
-      ir,
-      set,
-      setConfig,
-      hijos,
-      hijo,
-      multiSede: estado.config.sedes.length > 1,
-      esPrivada,
-      nombreColegio: esPrivada ? estado.config.colegio : estado.config.colegio.replace(/^Colegio /, 'I.E. '),
+      ...v, d, hacer, ir, entrar, salir, reiniciar, ver, configurar, rol, dni, hijos, alumno,
+      yo: { ...p, cargo, iniciales: iniciales(p) },
+      avisos: d.avisos.filter((a) => a.para === dni && dni),
+      secciones: todasSecciones(d),
+      multiSede: d.config.sedes.length > 1,
+      esPrivada: privada,
+      nombreColegio: privada ? d.config.colegio : d.config.colegio.replace(/^Colegio /, 'I.E. '),
     }
-  }, [estado, ir, set, setConfig])
+  }, [d, v, hacer, ir, entrar, salir, reiniciar, ver, configurar])
+
+  // Si la cuenta dejó de existir (por ejemplo, al restablecer los datos en otra pestaña), se cierra la sesión
+  const sinCuenta = !!v.sesion && !empleado(v.sesion.dni) && !apoderadoPor(d, v.sesion.dni) && !alumnoPor(d, v.sesion.dni)
+  useEffect(() => { if (sinCuenta) salir() }, [sinCuenta, salir])
 
   return <AppCtx.Provider value={valor}>{children}</AppCtx.Provider>
 }

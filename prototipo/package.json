@@ -1,13 +1,16 @@
 {
-  "name": "prototipo",
+  "name": "colegio-prueba",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "archivo": "npm run build && node pruebas/archivo-unico.mjs",
+    "test": "node --test pruebas/*.test.ts",
+    "test:navegador": "node pruebas/recorrido.cjs && node pruebas/pantallas.cjs && node pruebas/procesos.cjs",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview --port 4173"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

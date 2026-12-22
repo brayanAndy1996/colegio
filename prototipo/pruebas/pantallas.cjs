@@ -1,0 +1,53 @@
+// Abre todas las pantallas de cada perfil, en colegio privado y público, y busca errores, texto roto y desbordes a 390 y 360 px.
+const { chromium } = require('playwright')
+const URL = process.env.URL || 'http://localhost:4173/'
+const out = process.argv[2]
+const RUTAS = {
+  '98100001': ['apoderado', ['inicio', 'asistencia', 'notas', 'tareas', 'pagos', 'comunicados', 'avisos', 'horario', 'comedor', 'movilidad', 'biblioteca', 'ficha', 'tramites', 'matricula', 'postular']],
+  '99400003': ['alumno', ['inicio', 'tareas', 'notas', 'horario', 'asistencia', 'carne', 'biblioteca', 'comedor', 'movilidad', 'comunicados']],
+  '99200001': ['docente', ['inicio', 'asistencia', 'registro', 'tareas', 'alumnos', 'horario', 'convivencia', 'comunicados', 'tramites', 'ambientes', 'personal']],
+  '99200002': ['docente', ['inicio', 'asistencia', 'registro', 'tareas', 'horario']],
+  '99300001': ['secretaria', ['inicio', 'admision', 'alumnos', 'tramites', 'comunicados', 'cobranza', 'topico', 'biblioteca', 'comedor']],
+  '99300002': ['direccion', ['inicio', 'alumnos', 'admision', 'cobranza', 'convivencia', 'topico', 'tramites', 'comunicados', 'personal', 'horarios', 'ambientes', 'reportes', 'configuracion']],
+}
+;(async () => {
+  const b = await chromium.launch()
+  const fallas = []
+  const revisar = async (dni, rol, rutas, publico, ancho) => {
+    const ctx = await b.newContext({ viewport: { width: ancho, height: 844 } })
+    const p = await ctx.newPage()
+    const aqui = () => `${dni}/${rol}${publico ? '/publico' : ''}/${ancho}`
+    let ruta = ''
+    p.on('pageerror', (e) => fallas.push(`${aqui()}/${ruta}: ${e}`))
+    p.on('console', (m) => m.type() === 'error' && fallas.push(`${aqui()}/${ruta}: ${m.text()}`))
+    await p.goto(URL)
+    await p.evaluate(([d, r]) => sessionStorage.setItem('colegio-prueba-vista', JSON.stringify({ sesion: { dni: d, rol: r }, ruta: 'inicio', param: '', hijo: '', sede: 'todas' })), [dni, rol])
+    if (publico) {
+      await p.evaluate(() => sessionStorage.setItem('colegio-prueba-vista', JSON.stringify({ sesion: { dni: '99300002', rol: 'direccion' }, ruta: 'configuracion', param: '', hijo: '', sede: 'todas' })))
+      await p.goto(`${URL}?c#configuracion`); await p.getByText('Pública (nacional)').click()
+      await p.evaluate(([d, r]) => sessionStorage.setItem('colegio-prueba-vista', JSON.stringify({ sesion: { dni: d, rol: r }, ruta: 'inicio', param: '', hijo: '', sede: 'todas' })), [dni, rol])
+    }
+    for (ruta of rutas) {
+      await p.goto(`${URL}?x=${ruta}#${ruta}`)
+      await p.locator('#pantalla').waitFor({ timeout: 4000 }).catch(() => fallas.push(`${aqui()}/${ruta}: no abrió`))
+      const r = await p.evaluate(() => {
+        const m = document.querySelector('#pantalla')
+        const txt = m?.innerText ?? ''
+        const anchos = [...(m?.querySelectorAll('*') ?? [])].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.right > innerWidth + 1 && !e.closest('.no-scrollbar.overflow-x-auto, .overflow-x-auto, .sr-only, svg, .tabs__list-container, [class*=tabs], [aria-hidden=true], [data-react-aria-prevent-focus]') }).slice(0, 2).map((e) => `${e.tagName}.${String(e.className).slice(0, 60)}`)
+        return { hash: location.hash.slice(1), raro: txt.match(/undefined|NaN|\[object|null\b/)?.[0], anchos }
+      })
+      if (r.hash !== ruta) fallas.push(`${aqui()}/${ruta}: terminó en ${r.hash}`)
+      if (r.raro) fallas.push(`${aqui()}/${ruta}: texto "${r.raro}"`)
+      if (r.anchos.length) fallas.push(`${aqui()}/${ruta}: desborda ${r.anchos.join(' | ')}`)
+      if (out && !publico && ancho === 390) { await p.waitForTimeout(150); await p.screenshot({ path: `${out}/${rol}-${dni.slice(-1)}-${ruta}.png` }) }
+    }
+    await ctx.close()
+  }
+  const casos = Object.entries(RUTAS)
+  await Promise.all(casos.slice(0, 3).map(([d, [r, x]]) => revisar(d, r, x, false, 390)))
+  await Promise.all(casos.slice(3).map(([d, [r, x]]) => revisar(d, r, x, false, 390)))
+  await Promise.all([['98100001', 'apoderado'], ['99300001', 'secretaria'], ['99300002', 'direccion']].map(([d, r]) => revisar(d, r, RUTAS[d][1], true, 360)))
+  await b.close()
+  console.log(fallas.length ? [...new Set(fallas)].join('\n') : 'Todas las pantallas abren sin errores ni desbordes')
+  process.exit(fallas.length ? 1 : 0)
+})()

@@ -1,488 +1,237 @@
-import { useState } from 'react'
-import {
-  Alert, Button, Chip, Description, Input, Label, ListBox, Modal, ProgressBar, Radio, RadioGroup, Select, Tabs, TextArea, TextField, toast,
-} from '@heroui/react'
-import {
-  BookOpenCheck, CalendarDays, FileBadge, FileText, Info, LogOut, NotebookPen, ScrollText, Send, ShieldAlert, TriangleAlert, Wallet,
-} from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Alert, Button, Chip, ProgressBar } from '@heroui/react'
+import { BookOpenCheck, CalendarDays, FileBadge, FileText, Info, LogOut, NotebookPen, ScrollText, Send, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { useApp } from '../store'
-import { CLASES_DOCENTE, COBRANZA_MES, DEUDA_NIVEL, ESTUDIANTES, NIVEL_NOMBRE, TIPOS_TRAMITE, type EstadoTramite, type Incidencia } from '../data'
+import * as A from '../dominio/acciones'
+import { fechaMedia, mayus, relativa, semilla, soles, soloDigitos, sumarHabiles } from '../dominio/base'
+import { NIVEL_NOMBRE, NIVELES, SECCIONES_DOCENTE, empleado } from '../dominio/catalogo'
+import { alumnoPor, alumnosDe2027, cobranza, cuotas, dondeEstudia, gradoDe, nombreCorto, plazo, seccionPor } from '../dominio/reglas'
+import type { EstadoTramite, Incidencia, Reclamo, Tramite } from '../dominio/tipos'
+import { Documento, type Doc } from '../components/Documentos'
 import { IlusAlcancia } from '../components/Ilustraciones'
-import { Encabezado, Pantalla, SelectorHijo, Titulo, soles, Interruptor } from '../components/ui'
+import { HojaPago } from '../components/Pago'
+import { Archivo, Botonera, BuscarAlumno, Campo, Elegir, Encabezado, Fila, Hoja, Interruptor, Pantalla, Pastillas, SelectorHijo, SelectorSede, Titulo, Vacio } from '../components/ui'
 
-// ---------- Trámites (familia) ----------
-const ICONO_TRAMITE = { 'constancia-estudios': FileText, 'constancia-matricula': FileBadge, certificado: ScrollText, cita: CalendarDays, traslado: LogOut }
-const COLOR_ESTADO: Record<EstadoTramite, 'default' | 'accent' | 'success' | 'warning'> = { recibido: 'default', 'en proceso': 'warning', listo: 'success', atendido: 'accent' }
+const ICONO = { 'constancia-estudios': FileText, 'constancia-matricula': FileBadge, certificado: ScrollText, cita: CalendarDays, traslado: LogOut }
+const COLOR: Record<EstadoTramite, 'default' | 'accent' | 'success' | 'warning' | 'danger'> = { recibido: 'default', 'en proceso': 'warning', listo: 'success', entregado: 'success', rechazado: 'danger' }
+const HORAS = ['2:00 p. m.', '2:45 p. m.', '3:30 p. m.']
 
+// ---------- Trámites ----------
 export function Tramites() {
-  const { hijo, tramites, reclamos, set, esPrivada } = useApp()
-  const [tipo, setTipo] = useState<string | null>(null)
-  const [dia, setDia] = useState('Mié 19')
-  const [hora, setHora] = useState('3:30 p. m.')
-  const [libro, setLibro] = useState(false)
-  const [claseReclamo, setClaseReclamo] = useState('reclamo')
-  const [detalle, setDetalle] = useState('')
-  const info = TIPOS_TRAMITE.find((t) => t.id === tipo)
-  let serie = 413 + tramites.length
+  const { rol } = useApp()
+  return rol === 'apoderado' ? <TramitesFamilia /> : <TramitesColegio />
+}
 
-  const solicitar = () => {
-    if (!info) return
-    serie += 1
-    const codigo = `TR-2027-0${serie}`
-    set({ tramites: [{ id: codigo, tipo: info.t, detalle: tipo === 'cita' ? `${dia}, ${hora}` : `${hijo.nombre}`, fecha: 'Hoy', estado: 'recibido', codigo }, ...tramites] })
-    toast.success('Solicitud enviada', { description: `Código ${codigo}. Te avisaremos cuando esté lista.` })
-    setTipo(null)
-  }
-
-  const reclamar = () => {
-    const codigo = `LR-2027-0${16 + reclamos.length - 3}`
-    set({ reclamos: [{ id: codigo, codigo, tipo: claseReclamo as 'reclamo' | 'queja', asunto: detalle || 'Sin detalle', fecha: 'Hoy', diasHabilesRestantes: 15, estado: 'pendiente' }, ...reclamos] })
-    toast.success('Registrado en el Libro de Reclamaciones', { description: `Código ${codigo}. El colegio responde en máximo 15 días hábiles.` })
-    setLibro(false)
-    setDetalle('')
-  }
-
+function TramitesFamilia() {
+  const { d, dni, yo, alumno, hacer, esPrivada, param } = useApp()
+  const a = alumno!
+  const [tipo, setTipo] = useState('')
+  const [motivo, setMotivo] = useState('')
+  const dias = [1, 2, 3].map((n) => sumarHabiles(d.hoy, n))
+  const [dia, setDia] = useState(dias[0])
+  const [hora, setHora] = useState(HORAS[0])
+  const [libro, setLibro] = useState(param === 'libro')
+  const [r, setR] = useState({ tipo: 'reclamo' as Reclamo['tipo'], detalle: '', pedido: '', monto: '' })
+  const [doc, setDoc] = useState<Doc | null>(null)
+  const def = A.TRAMITES.find((t) => t.id === tipo)
+  const tutor = empleado(seccionPor(d, a.seccion)!.tutor)!
+  const mios = d.tramites.filter((t) => t.solicita === dni)
+  const misRec = d.reclamos.filter((x) => x.dni === dni)
+  const abrirDoc = (t: Tramite) => { setDoc({ tipo: t.tipo as 'constancia-estudios', alumno: t.alumno, codigo: t.codigo }); if (t.estado === 'listo') hacer((x) => A.moverTramite(x, t.codigo, 'entregado')) }
   return (
     <Pantalla encabezado={<Encabezado titulo="Trámites" />}>
       <SelectorHijo />
       <Titulo>¿Qué necesitas?</Titulo>
       <div className="grid grid-cols-2 gap-2.5">
-        {TIPOS_TRAMITE.map((t) => {
-          const I = ICONO_TRAMITE[t.id as keyof typeof ICONO_TRAMITE] ?? FileText
-          return (
-            <button key={t.id} type="button" onClick={() => setTipo(t.id)} className="flex flex-col items-start rounded-[22px] bg-white p-4 text-left shadow-sm">
-              <span className="flex size-10 items-center justify-center rounded-2xl bg-lav-100 text-lav-600">
-                <I className="size-5" aria-hidden="true" />
-              </span>
-              <span className="mt-3 font-semibold leading-snug">{t.t}</span>
-              <span className="mt-0.5 text-xs text-muted">{t.d}</span>
-            </button>
-          )
-        })}
+        {A.TRAMITES.map((t) => { const I = ICONO[t.id]; return <button key={t.id} type="button" onClick={() => { setTipo(t.id); setMotivo('') }} className="flex flex-col items-start rounded-[22px] bg-white p-4 text-left shadow-sm"><span className="flex size-10 items-center justify-center rounded-2xl bg-lav-100 text-lav-600"><I className="size-5" aria-hidden="true" /></span><span className="mt-3 font-semibold leading-snug">{t.t}</span><span className="mt-0.5 text-xs text-muted">{t.d}</span></button> })}
       </div>
-
       <Titulo>Mis solicitudes</Titulo>
       <div className="flex flex-col gap-2">
-        {tramites.map((t) => (
-          <div key={t.id} className="flex items-center gap-3 rounded-[22px] bg-white p-3.5 shadow-sm">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{t.tipo}</span>
-              <span className="block truncate text-sm text-muted">{t.detalle} · {t.fecha} · {t.codigo}</span>
-            </span>
-            {t.estado === 'listo' ? (
-              <Button size="sm" onPress={() => toast('Constancia lista', { description: 'En la versión final se descarga el PDF firmado.' })}>Descargar</Button>
-            ) : (
-              <Chip size="sm" variant="soft" color={COLOR_ESTADO[t.estado]} className="capitalize">{t.estado}</Chip>
-            )}
-          </div>
+        {!mios.length && <Vacio>Aún no tienes solicitudes.</Vacio>}
+        {mios.map((t) => (
+          <Fila key={t.codigo} titulo={A.nombreTramite(t.tipo)} detalle={<>{alumnoPor(d, t.alumno)?.nombres} · {t.codigo}<span className="block">{t.cita ? `${mayus(fechaMedia(t.cita.fecha))}, ${t.cita.hora} con ${t.cita.con}` : t.respuesta ?? (['recibido', 'en proceso'].includes(t.estado) ? `Lista hasta el ${fechaMedia(t.limite)}` : relativa(t.fecha, d.hoy))}</span></>}
+            derecha={['listo', 'entregado'].includes(t.estado) && !['cita', 'traslado'].includes(t.tipo) ? <Button size="sm" onPress={() => abrirDoc(t)}>Ver</Button> : <Chip size="sm" variant="soft" color={COLOR[t.estado]}>{t.tipo === 'cita' && t.estado === 'listo' ? 'Confirmada' : mayus(t.estado)}</Chip>} />
         ))}
       </div>
-
       {esPrivada && (
-        <button type="button" onClick={() => setLibro(true)} className="mt-5 flex w-full items-center gap-3 rounded-[22px] bg-white p-4 text-left shadow-sm">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-peach-100 text-peach-700">
-            <BookOpenCheck className="size-5" aria-hidden="true" />
-          </span>
-          <span className="flex-1">
-            <span className="block font-bold">Libro de Reclamaciones</span>
-            <span className="block text-sm text-muted">Registra un reclamo o una queja</span>
-          </span>
-        </button>
+        <>
+          <Titulo>Libro de Reclamaciones</Titulo>
+          <div className="flex flex-col gap-2">
+            {misRec.map((x) => <Fila key={x.codigo} icono={<BookOpenCheck className="size-5" />} color="bg-peach-100 text-peach-700" titulo={mayus(x.tipo)} detalle={`${x.codigo} · ${x.estado === 'respondido' ? 'respondido' : `responden hasta el ${fechaMedia(x.limite)}`}`} onPress={() => setDoc({ tipo: 'reclamo', reclamo: x })} />)}
+            <Button fullWidth variant="secondary" className="bg-white shadow-sm" onPress={() => setLibro(true)}><BookOpenCheck className="size-4" /> Registrar reclamo o queja</Button>
+          </div>
+        </>
       )}
-
-      <Modal.Backdrop isOpen={!!info} onOpenChange={(v) => !v && setTipo(null)}>
-        <Modal.Container placement="bottom">
-          <Modal.Dialog className="rounded-t-[28px]">
-            <Modal.CloseTrigger />
-            {info && (
-              <>
-                <Modal.Header>
-                  <Modal.Heading className="text-xl">{info.t}</Modal.Heading>
-                  <p className="text-sm text-muted">{hijo.nombre} {hijo.apellidos.split(' ')[0]} · {hijo.grado}</p>
-                </Modal.Header>
-                <Modal.Body className="flex flex-col gap-4">
-                  {tipo === 'cita' ? (
-                    <>
-                      <div>
-                        <p className="mb-2 text-sm font-medium">Día</p>
-                        <div className="flex gap-2" role="radiogroup" aria-label="Día">
-                          {['Mar 18', 'Mié 19', 'Jue 20'].map((d) => (
-                            <button key={d} type="button" role="radio" aria-checked={dia === d} onClick={() => setDia(d)} className={`h-11 flex-1 rounded-2xl text-sm font-semibold ${dia === d ? 'bg-accent text-white' : 'bg-lav-50'}`}>{d}</button>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <p className="mb-2 text-sm font-medium">Hora libre de la tutora</p>
-                        <div className="flex gap-2" role="radiogroup" aria-label="Hora">
-                          {['2:00 p. m.', '2:45 p. m.', '3:30 p. m.'].map((h) => (
-                            <button key={h} type="button" role="radio" aria-checked={hora === h} onClick={() => setHora(h)} className={`h-11 flex-1 rounded-2xl text-sm font-semibold ${hora === h ? 'bg-accent text-white' : 'bg-lav-50'}`}>{h}</button>
-                          ))}
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <TextField fullWidth id="tram-motivo">
-                      <Label>Para qué la necesitas</Label>
-                      <Input className="h-12 text-base" placeholder={tipo === 'traslado' ? 'Colegio de destino' : 'Ej.: trámite en EsSalud'} />
-                      {tipo === 'traslado' && <Description>Dirección te contactará para orientarte sobre el proceso.</Description>}
-                    </TextField>
-                  )}
-                </Modal.Body>
-                <Modal.Footer>
-                  <Button fullWidth size="lg" onPress={solicitar}>{tipo === 'cita' ? 'Pedir cita' : 'Solicitar'}</Button>
-                </Modal.Footer>
-              </>
-            )}
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-
-      <Modal.Backdrop isOpen={libro} onOpenChange={setLibro}>
-        <Modal.Container placement="bottom">
-          <Modal.Dialog className="rounded-t-[28px]">
-            <Modal.CloseTrigger />
-            <Modal.Header>
-              <Modal.Heading>Libro de Reclamaciones</Modal.Heading>
-              <p className="text-sm text-muted">Hoja virtual · se guarda con fecha y hora</p>
-            </Modal.Header>
-            <Modal.Body className="flex flex-col gap-4">
-              <RadioGroup value={claseReclamo} onChange={setClaseReclamo} orientation="horizontal" aria-label="Tipo">
-                <Radio value="reclamo">
-                  <Radio.Content><Radio.Control><Radio.Indicator /></Radio.Control>Reclamo</Radio.Content>
-                </Radio>
-                <Radio value="queja">
-                  <Radio.Content><Radio.Control><Radio.Indicator /></Radio.Control>Queja</Radio.Content>
-                </Radio>
-              </RadioGroup>
-              <p className="-mt-2 text-xs text-muted">{claseReclamo === 'reclamo' ? 'Reclamo: desacuerdo con el servicio o un cobro.' : 'Queja: malestar con la atención recibida.'}</p>
-              <TextField fullWidth id="lr-detalle" value={detalle} onChange={setDetalle}>
-                <Label>Detalle</Label>
-                <TextArea className="min-h-24 text-base" placeholder="Cuéntanos qué pasó" />
-              </TextField>
-              <TextField fullWidth id="lr-pedido">
-                <Label>¿Qué pides al colegio?</Label>
-                <Input className="h-12 text-base" placeholder="Ej.: devolución del cobro" />
-              </TextField>
-            </Modal.Body>
-            <Modal.Footer>
-              <Button fullWidth size="lg" onPress={reclamar}>Registrar</Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
+      <Hoja abierta={!!def} cerrar={() => setTipo('')} titulo={def?.t} detalle={`${nombreCorto(a)} · ${dondeEstudia(d, a)}`} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => A.solicitarTramite(x, dni, a.id, tipo, motivo, tipo === 'cita' ? { fecha: dia, hora, con: nombreCorto(tutor) } : undefined), 'Solicitud enviada', (c) => `Código ${c}`)) setTipo('') }}>{tipo === 'cita' ? 'Pedir cita' : 'Solicitar'}</Button>}>
+        {tipo === 'cita' && <><p className="text-sm text-muted">Con {nombreCorto(tutor)}, en su hora de atención.</p><Botonera etiqueta="Día" valor={dia} onChange={setDia} opciones={dias.map((x) => ({ id: x, t: fechaMedia(x) }))} /><Botonera etiqueta="Hora" valor={hora} onChange={setHora} opciones={HORAS.map((h) => ({ id: h, t: h, off: d.tramites.some((t) => t.cita?.fecha === dia && t.cita.hora === h && t.cita.con === nombreCorto(tutor) && t.estado !== 'rechazado') }))} /></>}
+        <Campo id="tr-m" label={tipo === 'traslado' ? 'Colegio de destino' : tipo === 'cita' ? 'De qué quieres conversar' : 'Para qué la necesitas'} valor={motivo} onChange={setMotivo} />
+        {tipo === 'traslado' && <p className="rounded-2xl bg-peach-100 p-3 text-sm text-peach-700">El colegio de destino debe confirmar la vacante y registrar el traslado en SIAGIE. Aquí {a.nombres} deja de figurar cuando secretaría lo atienda.</p>}
+      </Hoja>
+      <Hoja abierta={libro} cerrar={() => setLibro(false)} titulo="Libro de Reclamaciones" detalle={`${yo.nombres} ${yo.apellidos} · DNI ${dni}`} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => A.reclamar(x, { ...r, monto: r.tipo === 'reclamo' && r.monto ? r.monto : undefined, dni, nombre: `${yo.nombres} ${yo.apellidos}`, alumno: a.id }), 'Registrado en el libro', (c) => `Código ${c}. Respuesta en máximo 15 días hábiles.`)) { setLibro(false); setR({ tipo: 'reclamo', detalle: '', pedido: '', monto: '' }) } }}>Registrar</Button>}>
+        <Botonera etiqueta="Tipo" cols={2} valor={r.tipo} onChange={(v) => setR({ ...r, tipo: v })} opciones={[{ id: 'reclamo', t: 'Reclamo' }, { id: 'queja', t: 'Queja' }]} />
+        <p className="-mt-2 text-sm text-muted">{r.tipo === 'reclamo' ? 'Desacuerdo con el servicio o con un cobro.' : 'Malestar con la atención recibida.'}</p>
+        <Campo id="lr-d" label="Qué pasó" area valor={r.detalle} onChange={(v) => setR({ ...r, detalle: v })} />
+        <Campo id="lr-p" label="Qué pides" valor={r.pedido} onChange={(v) => setR({ ...r, pedido: v })} placeholder="Ej.: devolución del cobro" />
+        {r.tipo === 'reclamo' && <Campo id="lr-m" label="Monto en soles" opcional modo="numeric" valor={r.monto} onChange={(v) => setR({ ...r, monto: soloDigitos(v, 5) })} />}
+      </Hoja>
+      <Documento doc={doc} cerrar={() => setDoc(null)} />
     </Pantalla>
   )
 }
 
-// ---------- Convivencia escolar (docente y dirección) ----------
-const TIPO_INC: Record<Incidencia['tipo'], { t: string; c: 'danger' | 'warning' | 'default' | 'accent' }> = {
-  violencia: { t: 'Violencia escolar', c: 'danger' },
-  conducta: { t: 'Conducta', c: 'warning' },
-  accidente: { t: 'Accidente', c: 'default' },
-  otro: { t: 'Otro', c: 'accent' },
+function TramitesColegio() {
+  const { d, rol, dni, hacer } = useApp()
+  const docente = rol === 'docente'
+  const [filtro, setFiltro] = useState<'abiertos' | 'cerrados'>('abiertos')
+  const [doc, setDoc] = useState<Doc | null>(null)
+  const mios = d.tramites.filter((t) => { const a = alumnoPor(d, t.alumno); return a && (docente ? t.tipo === 'cita' && seccionPor(d, a.seccion)!.tutor === dni : t.tipo !== 'cita') })
+  const abierto = (t: Tramite) => ['recibido', 'en proceso'].includes(t.estado)
+  const ver = mios.filter((t) => abierto(t) === (filtro === 'abiertos')).sort((x, y) => x.limite.localeCompare(y.limite))
+  return (
+    <Pantalla encabezado={<Encabezado titulo={docente ? 'Citas con familias' : 'Trámites'} />}>
+      <Pastillas etiqueta="Filtrar" valor={filtro} onChange={setFiltro} opciones={[{ id: 'abiertos', t: `Por atender (${mios.filter(abierto).length})` }, { id: 'cerrados', t: 'Atendidos' }]} />
+      <div className="mt-3 flex flex-col gap-2">
+        {!ver.length && <Vacio dibujo>{docente ? 'Las citas que pidan las familias aparecen aquí.' : 'No hay trámites en esta lista.'}</Vacio>}
+        {ver.map((t) => {
+          const a = alumnoPor(d, t.alumno)!
+          return (
+            <div key={t.codigo} className="rounded-[22px] bg-white p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="font-semibold">{docente ? nombreCorto(a) : A.nombreTramite(t.tipo)}</p><p className="text-sm text-muted">{docente ? `${mayus(fechaMedia(t.cita!.fecha))}, ${t.cita!.hora}` : `${nombreCorto(a)} · ${dondeEstudia(d, a)}`}</p><p className="mt-1 text-sm">“{t.motivo}”</p></div><Chip size="sm" variant="soft" color={abierto(t) && t.limite <= d.hoy ? 'danger' : COLOR[t.estado]}>{abierto(t) && !docente ? plazo(d.hoy, t.limite) : mayus(t.estado === 'listo' && docente ? 'confirmada' : t.estado)}</Chip></div>
+              {abierto(t) && (
+                <div className="mt-3 flex gap-2">
+                  {docente ? (
+                    <><Button size="sm" variant="secondary" className="flex-1" onPress={() => hacer((x) => A.moverTramite(x, t.codigo, 'rechazado', 'No es posible en ese horario. Pide otra fecha.'), 'La familia elegirá otra fecha')}>Otra fecha</Button><Button size="sm" className="flex-1" onPress={() => hacer((x) => A.moverTramite(x, t.codigo, 'listo'), 'Cita confirmada')}>Confirmar</Button></>
+                  ) : t.tipo === 'traslado' ? (
+                    <Button size="sm" className="flex-1" onPress={() => hacer((x) => A.moverTramite(x, t.codigo, 'listo', 'Traslado atendido. La ficha única y la constancia están disponibles.'), 'Traslado registrado', `${nombreCorto(a)} dejó de figurar en ${dondeEstudia(d, a)}.`)}>Registrar salida</Button>
+                  ) : (
+                    <><Button size="sm" variant="secondary" className="flex-1" onPress={() => { setDoc({ tipo: t.tipo as 'certificado', alumno: t.alumno, codigo: t.codigo }); if (t.estado === 'recibido') hacer((x) => A.moverTramite(x, t.codigo, 'en proceso')) }}>Revisar documento</Button><Button size="sm" className="flex-1" onPress={() => hacer((x) => A.moverTramite(x, t.codigo, 'listo'), 'Documento emitido', 'La familia ya lo puede ver en la app.')}>Emitir</Button></>
+                  )}
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <Documento doc={doc} cerrar={() => setDoc(null)} />
+    </Pantalla>
+  )
 }
 
+// ---------- Convivencia escolar ----------
+const TIPO: Record<Incidencia['tipo'], { t: string; c: 'danger' | 'warning' | 'default' | 'accent' }> = { violencia: { t: 'Violencia escolar', c: 'danger' }, conducta: { t: 'Conducta', c: 'warning' }, accidente: { t: 'Accidente', c: 'default' }, otro: { t: 'Otro', c: 'accent' } }
 export function Convivencia() {
-  const { incidencias, set, rol, config } = useApp()
+  const { d, rol, dni, yo, hacer, secciones } = useApp()
+  const quien = nombreCorto(yo)
+  const docente = rol === 'docente'
+  const misSec = (SECCIONES_DOCENTE[dni] ?? []).map((x) => x.seccion)
+  const visibles = d.incidencias.filter((i) => seccionPor(d, i.seccion) && (!docente || misSec.includes(i.seccion) || i.registra === quien))
   const [filtro, setFiltro] = useState<'abiertas' | 'cerradas'>('abiertas')
   const [nueva, setNueva] = useState(false)
-  const [abierta, setAbierta] = useState<Incidencia | null>(null)
-  const [tipo, setTipo] = useState<Incidencia['tipo']>('conducta')
-  const [seccion, setSeccion] = useState('4.° B · Primaria')
-  const [descripcion, setDescripcion] = useState('')
-  const [familia, setFamilia] = useState(true)
-  const secciones = CLASES_DOCENTE.filter((c) => config.niveles[c.nivel]).map((c) => `${c.seccion} · ${NIVEL_NOMBRE[c.nivel]}`)
-  const visibles = incidencias.filter((i) => (filtro === 'abiertas' ? i.estado !== 'cerrada' : i.estado === 'cerrada'))
-  const abiertas = incidencias.filter((i) => i.estado !== 'cerrada').length
-
-  const registrar = () => {
-    set({
-      incidencias: [{
-        id: `i${Date.now()}`, fecha: 'Hoy', tipo, alumnos: 'Alumnos de la sección', seccion, descripcion: descripcion || 'Sin descripción',
-        registra: rol === 'docente' ? 'Carlos Mendoza' : 'Patricia Salazar', estado: 'registrada', siseve: tipo === 'violencia',
-      }, ...incidencias],
-    })
-    toast.success('Incidencia registrada', { description: tipo === 'violencia' ? 'Dirección recibió el aviso para reportarla en el SíseVe.' : 'Quedó en el libro de incidencias.' })
-    setNueva(false)
-    setDescripcion('')
-    setFiltro('abiertas')
+  const [id, setId] = useState('')
+  const [texto, setTexto] = useState('')
+  const VACIA = { tipo: 'conducta' as Incidencia['tipo'], alumnos: [] as string[], descripcion: '', medidas: '', familia: true, archivo: '' }
+  const [f, setF] = useState(VACIA)
+  const alumnos = alumnosDe2027(d).filter((a) => !docente || misSec.includes(a.seccion))
+  const abiertas = visibles.filter((i) => i.estado !== 'cerrada')
+  const ver = filtro === 'abiertas' ? abiertas : visibles.filter((i) => i.estado === 'cerrada')
+  const i = visibles.find((x) => x.id === id)
+  const guardar = () => {
+    if (hacer((x) => A.registrarIncidencia(x, { tipo: f.tipo, alumnos: f.alumnos, seccion: alumnoPor(x, f.alumnos[0])?.seccion ?? secciones[0].id, descripcion: f.descripcion.trim(), medidas: f.medidas.trim(), registra: quien, familia: f.familia }), 'Incidencia registrada', f.tipo === 'violencia' ? 'Dirección recibió el aviso para reportarla en el SíseVe.' : 'Quedó en el libro.')) { setNueva(false); setF(VACIA); setFiltro('abiertas') }
   }
-
-  const cambiar = (estado: Incidencia['estado']) => {
-    if (!abierta) return
-    set({ incidencias: incidencias.map((i) => (i.id === abierta.id ? { ...i, estado } : i)) })
-    toast.success(estado === 'cerrada' ? 'Caso cerrado' : 'Seguimiento registrado')
-    setAbierta(null)
-  }
-
   return (
     <Pantalla encabezado={<Encabezado titulo="Convivencia" />}>
       <div className="rounded-[28px] bg-lav-100 p-5">
-        <div className="flex items-start gap-3">
-          <div className="flex-1">
-            <p className="text-sm font-semibold text-lav-600">Libro de Registro de Incidencias</p>
-            <p className="mt-1 text-[30px] font-extrabold leading-none tracking-tight tabular">{abiertas} {abiertas === 1 ? 'abierta' : 'abiertas'}</p>
-            <p className="mt-1.5 text-sm text-muted">{incidencias.length} registradas en mayo</p>
-          </div>
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-coral-700">
-            <NotebookPen className="size-7" aria-hidden="true" />
-          </span>
-        </div>
-        <Button fullWidth size="lg" className="mt-4" onPress={() => setNueva(true)}>
-          <ShieldAlert className="size-5" /> Registrar incidencia
-        </Button>
+        <div className="flex items-start gap-3"><div className="flex-1"><p className="text-sm font-semibold text-lav-600">Libro de Registro de Incidencias</p><p className="mt-1 text-[30px] font-extrabold leading-none tracking-tight tabular">{abiertas.length} {abiertas.length === 1 ? 'abierta' : 'abiertas'}</p><p className="mt-1.5 text-sm text-muted">{visibles.length} {visibles.length === 1 ? 'registrada' : 'registradas'} este año</p></div><span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-coral-700"><NotebookPen className="size-7" aria-hidden="true" /></span></div>
+        <Button fullWidth size="lg" className="mt-4" onPress={() => setNueva(true)}><ShieldAlert className="size-5" /> Registrar incidencia</Button>
       </div>
-
-      <Tabs className="mt-4" selectedKey={filtro} onSelectionChange={(k) => setFiltro(k as typeof filtro)}>
-        <Tabs.ListContainer>
-          <Tabs.List aria-label="Filtrar incidencias" className="w-full">
-            <Tabs.Tab id="abiertas" className="flex-1">Abiertas ({abiertas})<Tabs.Indicator /></Tabs.Tab>
-            <Tabs.Tab id="cerradas" className="flex-1">Cerradas<Tabs.Indicator /></Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
-      </Tabs>
+      <div className="mt-4"><Pastillas etiqueta="Filtrar" valor={filtro} onChange={setFiltro} opciones={[{ id: 'abiertas', t: `Abiertas (${abiertas.length})` }, { id: 'cerradas', t: 'Cerradas' }]} /></div>
       <div className="mt-3 flex flex-col gap-2">
-        {visibles.length === 0 && <p className="rounded-[22px] bg-white p-4 text-sm text-muted shadow-sm">No hay incidencias en esta lista.</p>}
-        {visibles.map((i) => (
-          <button key={i.id} type="button" onClick={() => setAbierta(i)} className="rounded-[22px] bg-white p-4 text-left shadow-sm">
-            <span className="flex flex-wrap items-center gap-2">
-              <Chip size="sm" variant="soft" color={TIPO_INC[i.tipo].c}>{TIPO_INC[i.tipo].t}</Chip>
-              {i.siseve && <Chip size="sm" variant="soft">SíseVe</Chip>}
-              <span className="ml-auto text-xs text-muted">{i.fecha}</span>
-            </span>
-            <span className="mt-2 block font-semibold leading-snug">{i.descripcion}</span>
-            <span className="mt-1 block text-sm text-muted">{i.seccion} · registró {i.registra}</span>
-          </button>
-        ))}
+        {!ver.length && <Vacio>No hay incidencias en esta lista.</Vacio>}
+        {ver.map((x) => <button key={x.id} type="button" onClick={() => { setId(x.id); setTexto('') }} className="rounded-[22px] bg-white p-4 text-left shadow-sm"><span className="flex flex-wrap items-center gap-2"><Chip size="sm" variant="soft" color={TIPO[x.tipo].c}>{TIPO[x.tipo].t}</Chip>{x.tipo === 'violencia' && <Chip size="sm" variant="soft" color={x.siseve ? 'default' : 'danger'}>{x.siseve ? 'En SíseVe' : 'Falta SíseVe'}</Chip>}<span className="ml-auto text-xs text-muted">{relativa(x.fecha, d.hoy)}</span></span><span className="mt-2 block font-semibold leading-snug">{x.descripcion}</span><span className="mt-1 block text-sm text-muted">{seccionPor(d, x.seccion)!.nombre} · registró {x.registra}</span></button>)}
       </div>
-      <p className="mt-4 text-xs leading-relaxed text-muted">Información confidencial: la ven dirección y el equipo de convivencia. Las familias no ven nombres de otros alumnos.</p>
+      <p className="mt-4 text-xs leading-relaxed text-muted">Información confidencial: la ven dirección y el equipo de convivencia. Las familias nunca ven nombres de otros alumnos.</p>
 
-      <Modal.Backdrop isOpen={nueva} onOpenChange={setNueva}>
-        <Modal.Container placement="bottom">
-          <Modal.Dialog className="rounded-t-[28px]">
-            <Modal.CloseTrigger />
-            <Modal.Header>
-              <Modal.Heading>Registrar incidencia</Modal.Heading>
-            </Modal.Header>
-            <Modal.Body className="flex flex-col gap-4">
-              <Select fullWidth value={tipo} onChange={(v) => setTipo(v as Incidencia['tipo'])}>
-                <Label>Tipo</Label>
-                <Select.Trigger className="h-12"><Select.Value /><Select.Indicator /></Select.Trigger>
-                <Select.Popover>
-                  <ListBox>
-                    {(Object.keys(TIPO_INC) as Incidencia['tipo'][]).map((k) => (
-                      <ListBox.Item key={k} id={k} textValue={TIPO_INC[k].t}>{TIPO_INC[k].t}<ListBox.ItemIndicator /></ListBox.Item>
-                    ))}
-                  </ListBox>
-                </Select.Popover>
-              </Select>
-              {tipo === 'violencia' && (
-                <Alert status="warning">
-                  <Alert.Indicator><TriangleAlert className="size-5" /></Alert.Indicator>
-                  <Alert.Content>
-                    <Alert.Description>Los casos de violencia escolar también se reportan en el SíseVe del MINEDU. Dirección recibirá el aviso.</Alert.Description>
-                  </Alert.Content>
-                </Alert>
-              )}
-              <Select fullWidth value={seccion} onChange={(v) => setSeccion(String(v))}>
-                <Label>Sección</Label>
-                <Select.Trigger className="h-12"><Select.Value /><Select.Indicator /></Select.Trigger>
-                <Select.Popover>
-                  <ListBox>
-                    {secciones.map((s) => <ListBox.Item key={s} id={s} textValue={s}>{s}<ListBox.ItemIndicator /></ListBox.Item>)}
-                  </ListBox>
-                </Select.Popover>
-              </Select>
-              <TextField fullWidth id="inc-desc" value={descripcion} onChange={setDescripcion}>
-                <Label>Qué pasó</Label>
-                <TextArea className="min-h-24 text-base" placeholder="Describe los hechos, sin opiniones" />
-              </TextField>
-              <Interruptor titulo="Se informó a la familia" descripcion="Si no, tutoría la citará" isSelected={familia} onChange={setFamilia} />
-            </Modal.Body>
-            <Modal.Footer>
-              <Button fullWidth size="lg" onPress={registrar}>Registrar</Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-
-      <Modal.Backdrop isOpen={!!abierta} onOpenChange={(v) => !v && setAbierta(null)}>
-        <Modal.Container placement="bottom">
-          <Modal.Dialog className="rounded-t-[28px]">
-            <Modal.CloseTrigger />
-            {abierta && (
-              <>
-                <Modal.Header>
-                  <Chip size="sm" variant="soft" color={TIPO_INC[abierta.tipo].c} className="self-start">{TIPO_INC[abierta.tipo].t}</Chip>
-                  <Modal.Heading className="mt-2 text-xl">{abierta.seccion}</Modal.Heading>
-                  <p className="text-sm text-muted">{abierta.fecha} · registró {abierta.registra}</p>
-                </Modal.Header>
-                <Modal.Body className="flex flex-col gap-3">
-                  <p className="text-[15px] leading-relaxed">{abierta.descripcion}</p>
-                  <div className="rounded-2xl bg-lav-50 p-3 text-sm">
-                    <p className="font-semibold">Estado: <span className="capitalize">{abierta.estado}</span></p>
-                    {abierta.siseve && <p className="mt-1 text-muted">Reportado en el SíseVe.</p>}
-                  </div>
-                </Modal.Body>
-                <Modal.Footer className="flex gap-2">
-                  {abierta.estado !== 'cerrada' && (
-                    <>
-                      <Button variant="secondary" className="flex-1" size="lg" onPress={() => cambiar('en seguimiento')}>Agregar seguimiento</Button>
-                      {rol === 'direccion' && <Button className="flex-1" size="lg" onPress={() => cambiar('cerrada')}>Cerrar caso</Button>}
-                    </>
-                  )}
-                  {abierta.estado === 'cerrada' && <Button fullWidth size="lg" variant="secondary" slot="close">Cerrar</Button>}
-                </Modal.Footer>
-              </>
-            )}
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
+      <Hoja abierta={nueva} cerrar={() => setNueva(false)} titulo="Registrar incidencia" pie={<Button fullWidth size="lg" onPress={guardar}>Registrar</Button>}>
+        <Elegir label="Tipo" valor={f.tipo} onChange={(v) => setF({ ...f, tipo: v as Incidencia['tipo'] })} opciones={(Object.keys(TIPO) as Incidencia['tipo'][]).map((k) => ({ id: k, t: TIPO[k].t }))} />
+        {f.tipo === 'violencia' && <Alert status="warning"><Alert.Indicator><TriangleAlert className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>También se reporta en el SíseVe del MINEDU. Dirección recibirá el aviso.</Alert.Description></Alert.Content></Alert>}
+        {f.alumnos.map((x, k) => <BuscarAlumno key={x} alumnos={alumnos} etiqueta={`Estudiante ${k + 1}`} valor={x} onChange={() => setF({ ...f, alumnos: f.alumnos.filter((y) => y !== x) })} />)}
+        {f.alumnos.length < 5 && <BuscarAlumno key={`n${f.alumnos.length}`} alumnos={alumnos.filter((a) => !f.alumnos.includes(a.id))} etiqueta={f.alumnos.length ? 'Agregar otro estudiante' : 'Estudiante'} valor="" onChange={(v) => v && setF({ ...f, alumnos: [...f.alumnos, v] })} />}
+        <Campo id="in-d" label="Qué pasó" area valor={f.descripcion} onChange={(v) => setF({ ...f, descripcion: v })} placeholder="Describe los hechos, sin opiniones" />
+        <Campo id="in-m" label="Medidas tomadas" area opcional valor={f.medidas} onChange={(v) => setF({ ...f, medidas: v })} />
+        <Archivo nombre="Evidencia" ayuda="Opcional" valor={f.archivo} onChange={(v) => setF({ ...f, archivo: v })} />
+        <Interruptor titulo="Citar a la familia" descripcion="Recibe un aviso sin detalles del caso" isSelected={f.familia} onChange={(v) => setF({ ...f, familia: v })} />
+      </Hoja>
+      <Hoja abierta={!!i} cerrar={() => setId('')} titulo={i && TIPO[i.tipo].t} detalle={i && `${seccionPor(d, i.seccion)!.nombre} · ${fechaMedia(i.fecha)} · ${i.registra}`}
+        pie={i && i.estado !== 'cerrada' ? <><Button variant="secondary" className="flex-1" size="lg" onPress={() => { if (hacer((x) => A.seguirIncidencia(x, i.id, quien, texto, 'en seguimiento'), 'Seguimiento guardado')) setTexto('') }}>Guardar</Button>{rol === 'direccion' && <Button className="flex-1" size="lg" onPress={() => { if (hacer((x) => A.seguirIncidencia(x, i.id, quien, texto, 'cerrada'), 'Caso cerrado')) setId('') }}>Cerrar caso</Button>}</> : undefined}>
+        {i && (
+          <>
+            <p className="text-[15px] leading-relaxed">{i.descripcion}</p>
+            <div className="rounded-2xl bg-lav-50 p-3.5 text-sm"><p className="font-semibold">Estudiantes</p>{i.alumnos.map((x) => { const a = alumnoPor(d, x); return a && <p key={x} className="text-muted">{a.nombres} {a.apellidos} · {dondeEstudia(d, a)}</p> })}{i.medidas && <><p className="mt-2 font-semibold">Medidas</p><p className="text-muted">{i.medidas}</p></>}</div>
+            {i.tipo === 'violencia' && !i.siseve && rol === 'direccion' && <Button fullWidth variant="secondary" onPress={() => hacer((x) => A.reportarSiseve(x, i.id, quien), 'Reporte en SíseVe anotado')}>Ya lo reporté en el SíseVe</Button>}
+            {i.seguimiento.length > 0 && <ol className="flex flex-col gap-2 text-sm">{i.seguimiento.map((s, k) => <li key={k}><b>{s.texto}</b><span className="block text-muted">{fechaMedia(s.fecha)} · {s.quien}</span></li>)}</ol>}
+            {i.estado !== 'cerrada' && <Campo id="in-s" label="Seguimiento" area valor={texto} onChange={setTexto} placeholder="Qué se hizo o se acordó" />}
+          </>
+        )}
+      </Hoja>
     </Pantalla>
   )
 }
 
-// ---------- Cobranza y Libro de Reclamaciones (dirección, gestión privada) ----------
+// ---------- Cobranza, caja y Libro de Reclamaciones ----------
 export function Cobranza() {
-  const { esPrivada, reclamos, set, config, ir } = useApp()
-  const [respondiendo, setRespondiendo] = useState<string | null>(null)
-  const [recordados, setRecordados] = useState<string[]>([])
-  const deudores = ESTUDIANTES.filter((e) => e.deuda > 0 && config.niveles[e.nivel])
-
-  if (!esPrivada) {
-    return (
-      <Pantalla encabezado={<Encabezado titulo="Cobranza" />}>
-        <div className="mt-6 flex flex-col items-center rounded-[28px] bg-white px-6 py-10 text-center shadow-sm">
-          <IlusAlcancia className="h-28" />
-          <p className="mt-4 text-lg font-bold">Colegio de gestión pública</p>
-          <p className="mt-1 text-sm text-muted">No hay pensiones que cobrar. Activa la gestión privada en Configuración para ver esta pantalla.</p>
-          <Button className="mt-5" onPress={() => ir('configuracion')}>Ir a configuración</Button>
-        </div>
-      </Pantalla>
-    )
-  }
-
-  const pct = Math.round((COBRANZA_MES.recaudado / COBRANZA_MES.esperado) * 100)
-  const r = reclamos.find((x) => x.id === respondiendo)
-
+  const { d, rol, sede, multiSede, esPrivada, hacer, ir, param } = useApp()
+  const [cod, setCod] = useState(param)
+  const [resp, setResp] = useState('')
+  const [tope, setTope] = useState(6)
+  const [quien, setQuien] = useState('')
+  const [pagar, setPagar] = useState(false)
+  const [doc, setDoc] = useState<Doc | null>(null)
+  const { todos, r, niveles } = useMemo(() => {
+    const al = alumnosDe2027(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
+    return { todos: al, r: cobranza(d, al), niveles: NIVELES.filter((n) => d.config.niveles[n]).map((n) => { const x = al.filter((a) => gradoDe(d, a).nivel === n); return { n, total: x.length, debe: cobranza(d, x) } }) }
+  }, [d, sede])
+  if (!esPrivada) return <Pantalla encabezado={<Encabezado titulo="Cobranza" />}><div className="mt-6 flex flex-col items-center rounded-[28px] bg-white px-6 py-10 text-center shadow-sm"><IlusAlcancia className="h-28" /><p className="mt-4 text-lg font-bold">Colegio de gestión pública</p><p className="mt-1 text-sm text-muted">No hay pensiones que cobrar.</p>{rol === 'direccion' && <Button className="mt-5" onPress={() => ir('configuracion')}>Ir a configuración</Button>}</div></Pantalla>
+  const pct = r.esperado ? Math.round((r.recaudado / r.esperado) * 100) : 0
+  const maxPct = Math.max(1, ...niveles.map((x) => (x.debe.morosos.length / Math.max(1, x.total)) * 100))
+  const rec = d.reclamos.find((x) => x.codigo === cod)
+  const a = quien ? alumnoPor(d, quien) : undefined
+  const pend = a ? cuotas(d, a).filter((c) => !c.pago) : []
+  const cobrar = pend.filter((c) => c.estado === 'vencido').length ? pend.filter((c) => c.estado === 'vencido') : pend.slice(0, 1)
+  const total = cobrar.reduce((n, c) => n + c.monto, 0)
   return (
-    <Pantalla encabezado={<Encabezado titulo="Cobranza" />}>
+    <Pantalla encabezado={<Encabezado titulo={rol === 'secretaria' ? 'Caja y pensiones' : 'Cobranza'} />}>
+      {multiSede && <div className="mb-3"><SelectorSede compacto /></div>}
       <div className="rounded-[28px] bg-lav-100 p-5">
-        <p className="text-sm font-semibold text-lav-600">Recaudado en mayo</p>
-        <p className="mt-1 text-[32px] font-extrabold leading-none tracking-tight tabular">{soles(COBRANZA_MES.recaudado)}</p>
-        <p className="mt-1.5 text-sm text-muted">de {soles(COBRANZA_MES.esperado)} esperados · vence el 31</p>
-        <ProgressBar aria-label="Recaudación del mes" value={pct} className="mt-4" color="success">
-          <ProgressBar.Track className="bg-white">
-            <ProgressBar.Fill />
-          </ProgressBar.Track>
-        </ProgressBar>
-        <p className="mt-2 text-sm font-semibold">{pct}% cobrado · {COBRANZA_MES.conDeuda} familias con pensiones vencidas</p>
+        <p className="text-sm font-semibold text-lav-600">Pensiones de {['', '', '', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'][Number(d.hoy.slice(5, 7))]}</p>
+        <p className="mt-1 text-[32px] font-extrabold leading-none tracking-tight tabular">{soles(r.recaudado)}</p><p className="mt-1.5 text-sm text-muted">de {soles(r.esperado)} por cobrar este mes</p>
+        <ProgressBar aria-label="Recaudación del mes" value={pct} className="mt-4" color="success"><ProgressBar.Track className="bg-white"><ProgressBar.Fill /></ProgressBar.Track></ProgressBar>
+        <p className="mt-2 text-sm font-semibold">{pct}% cobrado · {soles(r.vencido)} vencidos de meses anteriores</p>
       </div>
-
-      <Titulo>Morosidad por nivel</Titulo>
+      {rol === 'secretaria' && (
+        <><Titulo>Cobrar en caja</Titulo><div className="rounded-[24px] bg-white p-4 shadow-sm"><BuscarAlumno alumnos={todos} valor={quien} onChange={setQuien} />
+          {a && (pend.length ? <><div className="mt-3 flex flex-col gap-1 text-sm">{cobrar.map((c) => <p key={c.id} className="flex justify-between"><span>{c.concepto}{c.estado === 'vencido' ? ' (vencida)' : ''}</span><b className="tabular">{soles(c.monto)}</b></p>)}</div><Button fullWidth size="lg" className="mt-3" onPress={() => setPagar(true)}>Cobrar {soles(total)}</Button></> : <p className="mt-3 text-sm text-mint-700">Tiene todo el año pagado.</p>)}</div></>
+      )}
+      <Titulo>Alumnos con pensión vencida</Titulo>
       <div className="flex flex-col gap-2.5 rounded-[24px] bg-white p-4 shadow-sm">
-        {DEUDA_NIVEL.filter((d) => config.niveles[d.nivel]).map((d) => (
-          <div key={d.nivel} className="flex items-center gap-3">
-            <span className="w-20 text-sm font-semibold">{NIVEL_NOMBRE[d.nivel]}</span>
-            <span className="h-3 flex-1 overflow-hidden rounded-full bg-lav-50">
-              <span className="block h-full rounded-full bg-peach-400" style={{ width: `${d.pct * 4}%` }} />
-            </span>
-            <span className="w-24 text-right text-sm font-bold tabular">{d.pct}% · {(d.monto / 1000).toFixed(1)} mil</span>
-          </div>
-        ))}
+        {niveles.map((x) => { const p = (x.debe.morosos.length / Math.max(1, x.total)) * 100; return <div key={x.n} className="flex items-center gap-3"><span className="w-20 text-sm font-semibold">{NIVEL_NOMBRE[x.n]}</span><span className="h-3 flex-1 overflow-hidden rounded-full bg-lav-50"><span className="block h-full rounded-full bg-peach-400" style={{ width: `${(p / maxPct) * 100}%` }} /></span><span className="w-24 text-right text-sm font-bold tabular">{x.debe.morosos.length} ({p.toFixed(1)}%)</span></div> })}
       </div>
-
-      <div className="mb-3 mt-6 flex items-center justify-between">
-        <h2 className="text-[17px] font-bold">Pensiones vencidas</h2>
-        <Button size="sm" variant="secondary" onPress={() => { setRecordados(deudores.map((d) => d.id)); toast.success('Recordatorios enviados', { description: `${COBRANZA_MES.conDeuda} familias por la app y WhatsApp.` }) }}>
-          <Send className="size-4" /> Recordar a todas
-        </Button>
+      {r.morosos.length > 0 && <Button fullWidth variant="secondary" className="mt-3 bg-white shadow-sm" isDisabled={r.morosos.every((x) => d.recordatorios[x.a.id] === d.hoy)} onPress={() => hacer((x) => A.recordar(x, r.morosos), 'Recordatorios enviados', `${r.morosos.length} familias por la app.`)}><Send className="size-4" /> Recordar a las {r.morosos.length} familias</Button>}
+      <div className="mt-3 flex flex-col gap-2">
+        {!r.morosos.length && <Vacio>Ninguna familia debe pensiones.</Vacio>}
+        {r.morosos.slice(0, tope).map((x) => <Fila key={x.a.id} titulo={nombreCorto(x.a)} detalle={<><b className="whitespace-nowrap text-peach-700 tabular">{soles(x.monto)}</b> · {x.cuotas.join(' y ')}<span className="block">{dondeEstudia(d, x.a)}</span></>} derecha={d.recordatorios[x.a.id] === d.hoy ? <Chip size="sm" variant="soft" color="success">Avisado</Chip> : <Button size="sm" variant="secondary" onPress={() => hacer((y) => A.recordar(y, [x]), 'Recordatorio enviado')}>Recordar</Button>} />)}
+        {r.morosos.length > tope && <Button variant="ghost" onPress={() => setTope(tope + 15)}>Ver más ({r.morosos.length - tope})</Button>}
       </div>
-      <div className="flex flex-col gap-2">
-        {deudores.map((d) => (
-          <div key={d.id} className="flex items-center gap-3 rounded-[22px] bg-white p-3.5 shadow-sm">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-peach-100 text-peach-700">
-              <Wallet className="size-5" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">Familia {d.apellidos.split(' ')[0]}</span>
-              <span className="block text-sm text-muted"><b className="whitespace-nowrap text-peach-700 tabular">{soles(d.deuda)}</b> · {d.nombre}, {d.grado}</span>
-            </span>
-            {recordados.includes(d.id) ? (
-              <Chip size="sm" variant="soft" color="success">Enviado</Chip>
-            ) : (
-              <Button size="sm" variant="secondary" onPress={() => { setRecordados([...recordados, d.id]); toast('Recordatorio enviado', { description: `A la familia ${d.apellidos.split(' ')[0]}.` }) }}>Recordar</Button>
-            )}
-          </div>
-        ))}
-      </div>
-      <Alert status="accent" className="mt-3">
-        <Alert.Indicator><Info className="size-5" /></Alert.Indicator>
-        <Alert.Content>
-          <Alert.Description>El sistema no bloquea evaluaciones, notas ni el ingreso por deudas. Solo envía recordatorios.</Alert.Description>
-        </Alert.Content>
-      </Alert>
-
-      <Titulo>Libro de Reclamaciones</Titulo>
-      <div className="flex flex-col gap-2">
-        {reclamos.map((x) => {
-          const urgente = x.estado === 'pendiente' && x.diasHabilesRestantes <= 7
-          return (
-            <button key={x.id} type="button" disabled={x.estado === 'respondido'} onClick={() => setRespondiendo(x.id)} className="rounded-[22px] bg-white p-4 text-left shadow-sm">
-              <span className="flex items-center gap-2">
-                <Chip size="sm" variant="soft" color={x.tipo === 'reclamo' ? 'accent' : 'default'} className="capitalize">{x.tipo}</Chip>
-                <span className="text-xs text-muted">{x.codigo}</span>
-                <span className="ml-auto">
-                  {x.estado === 'respondido' ? (
-                    <Chip size="sm" variant="soft" color="success">Respondido</Chip>
-                  ) : (
-                    <Chip size="sm" variant="soft" color={urgente ? 'danger' : 'warning'}>Quedan {x.diasHabilesRestantes} días hábiles</Chip>
-                  )}
-                </span>
-              </span>
-              <span className="mt-2 block font-semibold leading-snug">{x.asunto}</span>
-              <span className="mt-0.5 block text-sm text-muted">Recibido el {x.fecha}</span>
-            </button>
-          )
-        })}
-      </div>
-      <p className="mt-3 text-xs text-muted">Plazo de respuesta: 15 días hábiles desde que se registra.</p>
-
-      <Modal.Backdrop isOpen={!!r} onOpenChange={(v) => !v && setRespondiendo(null)}>
-        <Modal.Container placement="bottom">
-          <Modal.Dialog className="rounded-t-[28px]">
-            <Modal.CloseTrigger />
-            {r && (
-              <>
-                <Modal.Header>
-                  <Modal.Heading className="text-xl">{r.asunto}</Modal.Heading>
-                  <p className="text-sm text-muted">{r.codigo} · recibido el {r.fecha}</p>
-                </Modal.Header>
-                <Modal.Body>
-                  <TextField fullWidth id="lr-respuesta">
-                    <Label>Respuesta a la familia</Label>
-                    <TextArea className="min-h-28 text-base" placeholder="Explica lo revisado y la solución" />
-                    <Description>Se envía al correo de la familia y queda en el libro.</Description>
-                  </TextField>
-                </Modal.Body>
-                <Modal.Footer>
-                  <Button
-                    fullWidth
-                    size="lg"
-                    onPress={() => {
-                      set({ reclamos: reclamos.map((x) => (x.id === r.id ? { ...x, estado: 'respondido' } : x)) })
-                      toast.success('Respuesta enviada', { description: `${r.codigo} quedó respondido.` })
-                      setRespondiendo(null)
-                    }}
-                  >
-                    Enviar respuesta
-                  </Button>
-                </Modal.Footer>
-              </>
-            )}
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
+      <Alert status="accent" className="mt-3"><Alert.Indicator><Info className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>Una deuda no bloquea evaluaciones, notas ni el ingreso. Solo impide reservar la matrícula del año siguiente.</Alert.Description></Alert.Content></Alert>
+      {rol === 'direccion' && (
+        <><Titulo>Libro de Reclamaciones</Titulo><div className="flex flex-col gap-2">
+          {[...d.reclamos].sort((x, y) => (x.estado === y.estado ? x.limite.localeCompare(y.limite) : x.estado === 'pendiente' ? -1 : 1)).map((x) => <button key={x.codigo} type="button" onClick={() => (x.estado === 'pendiente' ? (setCod(x.codigo), setResp('')) : setDoc({ tipo: 'reclamo', reclamo: x }))} className="rounded-[22px] bg-white p-4 text-left shadow-sm"><span className="flex items-center gap-2"><Chip size="sm" variant="soft" color={x.tipo === 'reclamo' ? 'accent' : 'default'}>{mayus(x.tipo)}</Chip><span className="text-xs text-muted">{x.codigo}</span><Chip size="sm" variant="soft" className="ml-auto" color={x.estado === 'respondido' ? 'success' : x.limite <= sumarHabiles(d.hoy, 7) ? 'danger' : 'warning'}>{x.estado === 'respondido' ? 'Respondido' : plazo(d.hoy, x.limite)}</Chip></span><span className="mt-2 block font-semibold leading-snug">{x.detalle}</span><span className="mt-0.5 block text-sm text-muted">Pide: {x.pedido}</span></button>)}
+        </div><p className="mt-3 text-xs text-muted">Plazo de respuesta: 15 días hábiles, sin prórroga.</p></>
+      )}
+      <Hoja abierta={!!rec && rec.estado === 'pendiente'} cerrar={() => setCod('')} titulo={rec && mayus(`${rec.tipo} ${rec.codigo}`)} detalle={rec && `${rec.nombre} · vence el ${fechaMedia(rec.limite)}`} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => A.responderReclamo(x, rec!.codigo, resp), 'Respuesta enviada', 'Quedó registrada en el libro.')) setCod('') }}>Enviar respuesta</Button>}>
+        {rec && <><p className="text-[15px]">{rec.detalle}</p><p className="text-sm text-muted">Pide: {rec.pedido}{rec.monto ? ` · ${soles(Number(rec.monto))}` : ''}</p><Campo id="lr-r" label="Respuesta" area valor={resp} onChange={setResp} placeholder="Explica lo revisado y la solución" /></>}
+      </Hoja>
+      {a && cobrar.length > 0 && <HojaPago caja abierta={pagar} cerrar={() => setPagar(false)} titulo="Cobro en caja" detalle={`${nombreCorto(a)} · ${cobrar.map((c) => c.concepto).join(', ')}`} total={total} codigo={String(semilla(a.id) % 99999999)} pagar={(m) => { const ids = cobrar.map((c) => c.id); if (hacer((x) => A.pagarCuotas(x, a.id, ids, m), 'Cobro registrado', (b) => `Boleta ${b.join(', ')}`)) { setPagar(false); setDoc({ tipo: 'boleta', alumno: a.id, cuota: ids[0] }) } }} />}
+      <Documento doc={doc} cerrar={() => setDoc(null)} />
     </Pantalla>
   )
 }

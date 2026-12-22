@@ -1,193 +1,200 @@
 import { useState, type ReactNode } from 'react'
-import {
-  Alert, Button, Checkbox, Chip, Description, Input, Label, ListBox, Modal, ProgressBar, Select, Tabs, TextField, toast,
-} from '@heroui/react'
-import {
-  ArrowLeft, Check, CircleCheck, FileUp, Link2, UserPlus,
-} from 'lucide-react'
+import { Button, Checkbox, Chip, ProgressBar, Label } from '@heroui/react'
+import { ArrowLeft, Check, CircleAlert, CircleCheck, Mail, Wand2 } from 'lucide-react'
 import { useApp, type Ruta } from '../store'
-import { HIJOS, NIVEL_NOMBRE, PENSION_NIVEL, VACANTES, type EtapaPostulante, type Nivel } from '../data'
+import * as A from '../dominio/acciones'
+import { fechaCorta, fechaDoc, fechaMedia, mayus, semilla, soles, soloDigitos, validar } from '../dominio/base'
+import { GRADO, GRADOS, NIVEL_NOMBRE } from '../dominio/catalogo'
+import {
+  ETAPA, apoderadoPor, costosAdmision, cuotas, dniOcupado, documentosPara, edadAl31Marzo, gradoDe, gradoSugerido, nombreCorto, puedeEvaluarse, revisarGrado, siguienteDe, vacantes,
+} from '../dominio/reglas'
+import type { Anio, Apoderado, GradoId, Postulacion } from '../dominio/tipos'
 import { IlusExito, IlusSede } from '../components/Ilustraciones'
-import { AccionTarjeta, Anillo, Encabezado, Pantalla, Titulo, soles } from '../components/ui'
+import { HojaPago } from '../components/Pago'
+import { Archivo, Botonera, Campo, Datos2, Elegir, Encabezado, Interruptor, Pantalla, Titulo } from '../components/ui'
 
-// ---------- Asistente de pasos (postulación y ratificación) ----------
-interface Paso { titulo: string; contenido: ReactNode; listo?: boolean }
-
-function Asistente({ titulo, subtitulo, pasos, volver, alTerminar, textoFinal }: {
-  titulo: string; subtitulo?: string; pasos: Paso[]; volver: Ruta; alTerminar: () => void; textoFinal: string
-}) {
+// ---------- Asistente de pasos ----------
+interface Paso { titulo: string; contenido: ReactNode; falta?: () => boolean }
+function Asistente({ titulo, subtitulo, pasos, volver, alTerminar, textoFinal, extra }: { titulo: string; subtitulo?: string; pasos: Paso[]; volver: Ruta; alTerminar: () => void; textoFinal: string; extra?: ReactNode }) {
   const { ir } = useApp()
   const [i, setI] = useState(0)
   const paso = pasos[i]
   const ultimo = i === pasos.length - 1
+  const seguir = () => {
+    if (paso.falta?.()) {
+      setTimeout(() => document.querySelector('#pantalla [data-invalid], #pantalla [data-error]')?.scrollIntoView({ block: 'center' }), 50)
+      return
+    }
+    if (ultimo) return alTerminar()
+    setI(i + 1)
+    document.getElementById('pantalla')?.scrollTo({ top: 0 })
+  }
   return (
     <div className="flex h-full flex-col">
       <header className="px-5 pb-2 pt-5">
         <div className="flex items-center gap-3">
-          <Button isIconOnly variant="ghost" aria-label="Volver" onPress={() => (i ? setI(i - 1) : ir(volver))} className="bg-white shadow-sm">
-            <ArrowLeft className="size-5" />
-          </Button>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-lg font-bold leading-tight">{titulo}</p>
-            {subtitulo && <p className="truncate text-sm text-muted">{subtitulo}</p>}
-          </div>
+          <Button isIconOnly variant="ghost" aria-label="Volver" onPress={() => (i ? setI(i - 1) : ir(volver))} className="bg-white shadow-sm"><ArrowLeft className="size-5" /></Button>
+          <div className="min-w-0 flex-1"><p className="truncate text-lg font-bold leading-tight">{titulo}</p>{subtitulo && <p className="truncate text-sm text-muted">{subtitulo}</p>}</div>
+          {i === 0 && extra}
         </div>
         <ProgressBar aria-label="Avance" value={((i + 1) / pasos.length) * 100} size="sm" className="mt-4">
           <Label className="text-sm text-muted">Paso {i + 1} de {pasos.length}</Label>
-          <ProgressBar.Track>
-            <ProgressBar.Fill />
-          </ProgressBar.Track>
+          <ProgressBar.Track><ProgressBar.Fill /></ProgressBar.Track>
         </ProgressBar>
-        <h1 className="mt-4 text-[26px] font-extrabold leading-tight tracking-tight">{paso.titulo}</h1>
+        <h1 className="mt-3 text-[26px] font-extrabold leading-tight tracking-tight">{paso.titulo}</h1>
       </header>
       <main id="pantalla" className="no-scrollbar flex-1 overflow-y-auto px-5 pb-6 pt-2">{paso.contenido}</main>
-      <footer className="bg-background px-5 pb-6 pt-2">
-        <Button fullWidth size="lg" isDisabled={paso.listo === false} onPress={() => (ultimo ? alTerminar() : setI(i + 1))}>
-          {ultimo ? textoFinal : 'Continuar'}
-        </Button>
-      </footer>
+      <footer className="bg-background px-5 pb-6 pt-2"><Button fullWidth size="lg" onPress={seguir}>{ultimo ? textoFinal : 'Continuar'}</Button></footer>
     </div>
   )
 }
-
-function Hecho({ titulo, texto, codigo, boton, ruta }: { titulo: string; texto: string; codigo: string; boton: string; ruta: Ruta }) {
-  const { ir } = useApp()
+function Aceptar({ children, valor, onChange, error }: { children: ReactNode; valor: boolean; onChange: (v: boolean) => void; error?: boolean }) {
   return (
-    <div className="flex h-full flex-col items-center px-7 pb-8 pt-16 text-center">
-      <IlusExito className="h-40" />
-      <h1 className="mt-4 text-[28px] font-extrabold leading-tight tracking-tight">{titulo}</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-muted">{texto}</p>
-      <p className="mt-5 rounded-2xl bg-lav-100 px-5 py-3 text-sm">
-        Código <b className="tabular">{codigo}</b>
-      </p>
-      <Button fullWidth size="lg" className="mt-auto" onPress={() => ir(ruta)}>{boton}</Button>
+    <div data-error={error || undefined}>
+      <Checkbox isSelected={valor} onChange={onChange} className={`rounded-[20px] bg-white p-3.5 shadow-sm ${error ? 'ring-2 ring-coral-400' : ''}`}>
+        <Checkbox.Content className="items-start"><Checkbox.Control className="mt-0.5"><Checkbox.Indicator /></Checkbox.Control><span className="text-sm leading-snug">{children}</span></Checkbox.Content>
+      </Checkbox>
+      {error && <p className="mt-1 px-2 text-xs font-semibold text-coral-700">Necesitamos tu conformidad para continuar</p>}
     </div>
   )
 }
+const Mensaje = ({ tono, children, error }: { tono: 'bien' | 'aviso' | 'mal'; children: ReactNode; error?: boolean }) => (
+  <p data-error={error || undefined} className={`flex items-start gap-2 rounded-2xl p-3 text-sm ${tono === 'bien' ? 'bg-mint-100 text-mint-700' : tono === 'aviso' ? 'bg-peach-100 text-peach-700' : 'bg-coral-100 text-coral-700'}`}>
+    {tono === 'bien' ? <CircleCheck className="mt-0.5 size-4" aria-hidden="true" /> : <CircleAlert className="mt-0.5 size-4" aria-hidden="true" />}<span>{children}</span>
+  </p>
+)
 
-function Campo({ id, label, ...rest }: { id: string; label: string; defaultValue?: string; placeholder?: string; type?: string; inputMode?: 'numeric' | 'tel' | 'email' | 'text'; description?: string }) {
-  return (
-    <TextField fullWidth id={id} name={id} defaultValue={rest.defaultValue} type={rest.type}>
-      <Label>{label}</Label>
-      <Input className="h-12 text-base" placeholder={rest.placeholder} inputMode={rest.inputMode} />
-      {rest.description && <Description>{rest.description}</Description>}
-    </TextField>
-  )
-}
+const PARENTESCOS = ['Madre', 'Padre', 'Abuelo', 'Abuela', 'Tutor legal', 'Otro familiar']
+const VACIO = { anio: '2027', nacimiento: '', grado: '', sede: '', procedencia: '', nombres: '', apellidos: '', dni: '', sexo: '', nee: false }
 
-function Documento({ nombre, ayuda }: { nombre: string; ayuda: string }) {
-  const [archivo, setArchivo] = useState('')
-  return (
-    <label className={`flex cursor-pointer items-center gap-3 rounded-[20px] p-3.5 ${archivo ? 'bg-mint-100' : 'bg-white shadow-sm'}`}>
-      <span className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${archivo ? 'bg-mint-400 text-white' : 'bg-lav-100 text-lav-600'}`}>
-        {archivo ? <Check className="size-5" aria-hidden="true" /> : <FileUp className="size-5" aria-hidden="true" />}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{nombre}</span>
-        <span className="block truncate text-sm text-muted">{archivo || ayuda}</span>
-      </span>
-      <input type="file" accept="image/*,.pdf" className="sr-only" onChange={(e) => setArchivo(e.target.files?.[0]?.name ?? '')} />
-    </label>
-  )
-}
-
-function Aceptar({ children, valor, onChange }: { children: ReactNode; valor: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <Checkbox isSelected={valor} onChange={onChange} className="rounded-[20px] bg-white p-3.5 shadow-sm">
-      <Checkbox.Content className="items-start">
-        <Checkbox.Control className="mt-0.5"><Checkbox.Indicator /></Checkbox.Control>
-        <span className="text-sm leading-snug">{children}</span>
-      </Checkbox.Content>
-    </Checkbox>
-  )
-}
-
-const GRADOS: Record<Nivel, string[]> = {
-  inicial: ['3 años', '4 años', '5 años'],
-  primaria: ['1.° grado', '2.° grado', '3.° grado', '4.° grado', '5.° grado', '6.° grado'],
-  secundaria: ['1.° año', '2.° año', '3.° año', '4.° año', '5.° año'],
-}
-
-/** Postulación de un alumno nuevo (pública, sin ingresar). */
+/** Formulario de matrícula de un alumno nuevo. Lo usan las familias desde la web y secretaría en ventanilla. */
 export function Postular() {
-  const { config, esPrivada, multiSede, nombreColegio } = useApp()
-  const niveles = (Object.keys(config.niveles) as Nivel[]).filter((n) => config.niveles[n])
-  const [grado, setGrado] = useState(`${niveles[0]}|${GRADOS[niveles[0]][0]}`)
-  const [sede, setSede] = useState(config.sedes[0]?.id)
-  const [reglamento, setReglamento] = useState(false)
-  const [datos, setDatos] = useState(false)
-  const [enviado, setEnviado] = useState(false)
-  const [nivel, gradoTxt] = grado.split('|') as [Nivel, string]
+  const { d, ir, hacer, sesion, rol, dni, multiSede, esPrivada, nombreColegio } = useApp()
+  const oficina = !!sesion && (rol === 'secretaria' || rol === 'direccion')
+  const conCuenta = sesion && rol === 'apoderado' ? apoderadoPor(d, dni) : undefined
+  const [f, setF] = useState(VACIO)
+  const [a, setA] = useState<Apoderado>(conCuenta ?? { dni: '', nombres: '', apellidos: '', parentesco: 'Madre', celular: '', correo: '', direccion: '' })
+  const [archivos, setArchivos] = useState<Record<string, string>>({})
+  const [acepta, setAcepta] = useState({ regl: false, datos: false })
+  const [visto, setVisto] = useState<Record<number, boolean>>({})
+  const [codigo, setCodigo] = useState('')
+  const p = (x: Partial<typeof VACIO>) => setF({ ...f, ...x })
 
-  if (enviado) {
-    return <Hecho titulo="¡Postulación recibida!" texto={`Te escribiremos al celular registrado para coordinar la evaluación de ingreso en ${nombreColegio}.`} codigo="ADM-2028-0157" boton="Volver al inicio" ruta="bienvenida" />
+  const anio = Number(f.anio) as Anio
+  const grados = GRADOS.filter((g) => d.config.niveles[g.nivel])
+  const sede = f.sede || d.config.sedes[0].id
+  const conFecha = /^\d{4}-\d{2}-\d{2}$/.test(f.nacimiento) && f.nacimiento > '2005-01-01' && f.nacimiento < d.hoy
+  const sugerido = conFecha ? gradoSugerido(f.nacimiento, anio) : null
+  const grado = (f.grado || (sugerido && grados.some((g) => g.id === sugerido) ? sugerido : '')) as GradoId | ''
+  const rev = conFecha && grado ? revisarGrado(f.nacimiento, grado, anio) : {}
+  const vac = grado ? vacantes(d, anio, sede, grado) : null
+  const libres = vac ? vac.libres + (f.nee ? vac.inclusion : 0) : 0
+  const costos = grado ? costosAdmision(d, grado, anio) : null
+  const vieneDeOtro = !!grado && GRADO[grado].edad > 6
+  const docs = grado ? documentosPara(grado, a.parentesco, f.nee) : []
+
+  const e1 = {
+    nacimiento: !f.nacimiento ? 'Indica la fecha de nacimiento' : !conFecha ? 'Revisa la fecha' : edadAl31Marzo(f.nacimiento, anio) < 3 ? (revisarGrado(f.nacimiento, 'I3', anio).error ?? '') : '',
+    grado: !grado ? 'Elige el grado' : (rev.error ?? ''),
+    procedencia: vieneDeOtro && f.procedencia.trim().length < 3 ? 'Indica de qué colegio viene' : '',
+  }
+  const e2 = {
+    nombres: validar.texto(f.nombres, 'los nombres'), apellidos: f.apellidos.trim().split(/\s+/).length < 2 ? 'Escribe los dos apellidos' : validar.texto(f.apellidos, 'los apellidos'),
+    dni: validar.dni(f.dni) || dniOcupado(d, f.dni), sexo: f.sexo ? '' : 'Elige una opción',
+  }
+  const e3 = {
+    dni: validar.dni(a.dni) || (a.dni === f.dni ? 'No puede ser el mismo DNI del alumno' : ''), nombres: validar.texto(a.nombres, 'los nombres'), apellidos: validar.texto(a.apellidos, 'los apellidos'),
+    celular: validar.celular(a.celular), correo: validar.correo(a.correo), direccion: a.direccion.trim().length < 6 ? 'Escribe la dirección' : '',
+  }
+  const falta = (n: number, e: Record<string, string>) => () => { setVisto((v) => ({ ...v, [n]: true })); return Object.values(e).some(Boolean) }
+  const err = (n: number, t: string) => (visto[n] ? t : '')
+
+  const ejemplo = () => {
+    const n = d.corr.adm
+    setF({ ...VACIO, anio: '2027', nacimiento: '2017-09-10', grado: 'P4', sede: d.config.sedes[0].id, procedencia: 'I.E. San Gabriel', nombres: ['Lucía Belén', 'Mauricio', 'Ivanna', 'Rodrigo Said'][n % 4], apellidos: ['Torres Vega', 'Salinas Prado', 'Cueva Ramírez'][n % 3], dni: String(99600000 + n), sexo: n % 2 ? 'F' : 'M' })
+    if (!conCuenta) setA({ dni: String(98600000 + n), nombres: 'Ana María', apellidos: 'Vega Ruiz', parentesco: 'Madre', celular: `9000200${String(n).padStart(2, '0')}`, correo: `ana.vega${n}@correo.example`, direccion: 'Av. San Luis 1840, San Borja' })
+    setArchivos({ 'dni-alumno': 'dni-alumno.jpg', 'dni-apoderado': 'dni-apoderado.jpg' })
+  }
+  const enviar = () => {
+    const c = hacer((x) => A.postular(x, {
+      anio, grado: grado as GradoId, sede, procedencia: vieneDeOtro ? f.procedencia : '', nee: f.nee, archivos, apoderado: a, hermano: conCuenta ? dni : undefined,
+      alumno: { dni: f.dni, nombres: f.nombres, apellidos: f.apellidos, sexo: f.sexo as 'F' | 'M', nacimiento: f.nacimiento },
+    }, oficina ? 'secretaría' : 'web'))
+    if (c) { if (oficina) ir('admision', c); else setCodigo(c) }
+  }
+
+  if (codigo) {
+    return (
+      <div className="no-scrollbar flex h-full flex-col items-center overflow-y-auto px-7 pb-8 pt-12 text-center">
+        <IlusExito className="h-36" />
+        <h1 className="mt-4 text-[28px] font-extrabold leading-tight tracking-tight">Postulación enviada</h1>
+        <p className="mt-2 text-[15px] leading-relaxed text-muted">Secretaría revisará los documentos y te escribirá a {a.correo}. Guarda este código:</p>
+        <p className="mt-4 rounded-2xl bg-lav-100 px-6 py-3 text-xl font-extrabold tabular">{codigo}</p>
+        <p className="mt-4 text-sm text-muted">Para seguir la prueba, entra como <b>Nelly Cáceres (Secretaría)</b> y abre Matrícula: la postulación ya está en su bandeja.</p>
+        <div className="mt-auto flex w-full flex-col gap-2 pt-8">
+          <Button fullWidth size="lg" onPress={() => ir('seguimiento', codigo)}>Ver el avance</Button>
+          <Button fullWidth size="lg" variant="secondary" className="bg-white" onPress={() => ir(sesion ? 'inicio' : 'bienvenida')}>Volver al inicio</Button>
+        </div>
+      </div>
+    )
   }
 
   const pasos: Paso[] = [
     {
-      titulo: 'Datos del alumno',
+      titulo: 'Año, edad y grado', falta: falta(1, e1),
       contenido: (
         <div className="flex flex-col gap-4">
-          <Campo id="pos-nombres" label="Nombres" placeholder="Ej.: Renata Lucía" />
-          <Campo id="pos-apellidos" label="Apellidos" placeholder="Ej.: Flores Ccama" />
-          <div className="grid grid-cols-2 gap-3">
-            <Campo id="pos-dni" label="DNI" placeholder="8 dígitos" inputMode="numeric" />
-            <Campo id="pos-nac" label="Nacimiento" type="date" defaultValue="2024-06-12" />
-          </div>
-          <Select fullWidth value={grado} onChange={(v) => setGrado(String(v))}>
-            <Label>Grado al que postula (2028)</Label>
-            <Select.Trigger className="h-12">
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {niveles.flatMap((n) =>
-                  GRADOS[n].map((g) => (
-                    <ListBox.Item key={`${n}|${g}`} id={`${n}|${g}`} textValue={`${g} de ${NIVEL_NOMBRE[n].toLowerCase()}`}>
-                      {g} · {NIVEL_NOMBRE[n]}
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  )),
-                )}
-              </ListBox>
-            </Select.Popover>
-          </Select>
+          <Botonera etiqueta="¿Cuándo empezaría?" cols={2} valor={f.anio} onChange={(v) => p({ anio: v, grado: '' })} opciones={[{ id: '2027', t: 'Este año (2027)' }, { id: '2028', t: 'Marzo de 2028' }]} />
+          <Campo id="m-nac" label="Fecha de nacimiento del alumno" tipo="date" valor={f.nacimiento} onChange={(v) => p({ nacimiento: v, grado: '' })} min="2008-01-01" max={d.hoy} error={err(1, e1.nacimiento)} ayuda={conFecha ? `Al 31 de marzo de ${anio} ${anio === 2027 ? 'tenía' : 'tendrá'} ${edadAl31Marzo(f.nacimiento, anio)} años.` : 'La edad se cuenta al 31 de marzo del año escolar.'} />
+          <Elegir label={anio === 2027 ? 'Grado que cursa' : 'Grado para 2028'} valor={grado} onChange={(v) => p({ grado: v })} opciones={grados.map((g) => ({ id: g.id, t: g.nivel === 'inicial' ? `${g.nombre} de inicial` : g.nombre }))} />
+          {(rev.error || (visto[1] && e1.grado)) && <Mensaje tono="mal" error>{e1.grado}</Mensaje>}
+          {rev.aviso && <Mensaje tono="aviso">{rev.aviso}</Mensaje>}
+          {vieneDeOtro && <Campo id="m-proc" label="Colegio de procedencia" valor={f.procedencia} onChange={(v) => p({ procedencia: v })} error={err(1, e1.procedencia)} placeholder="Nombre del colegio actual" />}
           {multiSede && (
             <div>
               <p className="mb-2 text-sm font-medium">Sede</p>
               <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Sede">
-                {config.sedes.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={sede === s.id}
-                    onClick={() => setSede(s.id)}
-                    className={`flex flex-col items-center rounded-[20px] bg-white p-2 pb-3 text-center shadow-sm outline-2 ${sede === s.id ? 'outline outline-accent' : 'outline-transparent'}`}
-                  >
-                    <IlusSede color={s.color} className="h-12 w-14" />
-                    <span className="text-sm font-semibold leading-tight">{s.nombre.replace('Sede ', '')}</span>
-                    <span className="text-xs text-muted">{s.distrito}</span>
+                {d.config.sedes.map((s) => (
+                  <button key={s.id} type="button" role="radio" aria-checked={sede === s.id} onClick={() => p({ sede: s.id })} className={`flex flex-col items-center rounded-[20px] bg-white p-2 pb-3 text-center shadow-sm outline-2 ${sede === s.id ? 'outline outline-accent' : 'outline-transparent'}`}>
+                    <IlusSede color={s.color} className="h-12 w-14" /><span className="text-sm font-semibold leading-tight">{s.nombre.replace('Sede ', '')}</span><span className="text-xs text-muted">{s.distrito}</span>
                   </button>
                 ))}
               </div>
             </div>
           )}
+          <div className="rounded-[20px] bg-white p-3.5 shadow-sm"><Interruptor titulo="Requiere apoyos por discapacidad" descripcion="Cada aula reserva 2 vacantes para inclusión" isSelected={f.nee} onChange={(v) => p({ nee: v })} /></div>
+          {vac && !rev.error && (libres > 0 ? <Mensaje tono="bien">{libres === 1 ? 'Queda 1 vacante' : `Hay ${libres} vacantes`} en {GRADO[grado as GradoId].nombre}.</Mensaje> : <Mensaje tono="aviso">No quedan vacantes en este grado y sede. Puedes postular y quedar en lista de espera.</Mensaje>)}
         </div>
       ),
     },
     {
-      titulo: 'Datos del apoderado',
+      titulo: 'Datos del alumno', falta: falta(2, e2),
       contenido: (
         <div className="flex flex-col gap-4">
-          <Campo id="pos-apo" label="Nombres y apellidos" placeholder="Quien será responsable" />
-          <div className="grid grid-cols-2 gap-3">
-            <Campo id="pos-apo-dni" label="DNI" placeholder="8 dígitos" inputMode="numeric" />
-            <Campo id="pos-apo-cel" label="Celular" placeholder="9 dígitos" inputMode="tel" />
+          <Campo id="m-nom" label="Nombres" valor={f.nombres} onChange={(v) => p({ nombres: v })} error={err(2, e2.nombres)} placeholder="Como figuran en el DNI" />
+          <Campo id="m-ape" label="Apellidos" valor={f.apellidos} onChange={(v) => p({ apellidos: v })} error={err(2, e2.apellidos)} placeholder="Paterno y materno" />
+          <Campo id="m-dni" label="DNI del alumno" valor={f.dni} onChange={(v) => p({ dni: soloDigitos(v, 8) })} modo="numeric" error={f.dni.length === 8 ? e2.dni : err(2, e2.dni)} placeholder="8 dígitos" />
+          <div>
+            <Botonera etiqueta="Sexo" cols={2} valor={f.sexo} onChange={(v) => p({ sexo: v })} opciones={[{ id: 'F', t: 'Femenino' }, { id: 'M', t: 'Masculino' }]} />
+            {visto[2] && e2.sexo && <p data-error className="mt-1.5 text-xs font-semibold text-coral-700">{e2.sexo}</p>}
           </div>
-          <Campo id="pos-apo-mail" label="Correo" placeholder="nombre@correo.com" inputMode="email" description="Aquí llegan el código de postulante y los avisos." />
-          <Campo id="pos-procedencia" label="Colegio de procedencia (opcional)" placeholder="Si viene de otro colegio" />
+        </div>
+      ),
+    },
+    {
+      titulo: 'Datos del apoderado', falta: conCuenta ? undefined : falta(3, e3),
+      contenido: conCuenta ? (
+        <div className="flex flex-col gap-3"><p className="text-[15px] text-muted">Usaremos los datos de tu cuenta.</p><Datos2 filas={[['Nombre', `${a.nombres} ${a.apellidos}`], ['DNI', a.dni], ['Celular', a.celular], ['Correo', a.correo]]} /></div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <Elegir label="Parentesco" valor={a.parentesco} onChange={(v) => setA({ ...a, parentesco: v })} opciones={PARENTESCOS.map((x) => ({ id: x, t: x }))} />
+          {!['Madre', 'Padre'].includes(a.parentesco) && <Mensaje tono="aviso">Pediremos un documento que acredite que representas al alumno.</Mensaje>}
+          <Campo id="m-adni" label="DNI" valor={a.dni} onChange={(v) => setA({ ...a, dni: soloDigitos(v, 8) })} modo="numeric" error={err(3, e3.dni)} placeholder="8 dígitos" />
+          <Campo id="m-anom" label="Nombres" valor={a.nombres} onChange={(v) => setA({ ...a, nombres: v })} error={err(3, e3.nombres)} />
+          <Campo id="m-aape" label="Apellidos" valor={a.apellidos} onChange={(v) => setA({ ...a, apellidos: v })} error={err(3, e3.apellidos)} />
+          <Campo id="m-acel" label="Celular" valor={a.celular} onChange={(v) => setA({ ...a, celular: soloDigitos(v, 9) })} modo="tel" error={err(3, e3.celular)} placeholder="9 dígitos" />
+          <Campo id="m-acor" label="Correo" valor={a.correo} onChange={(v) => setA({ ...a, correo: v.trim() })} modo="email" error={err(3, e3.correo)} placeholder="nombre@correo.com" />
+          <Campo id="m-adir" label="Dirección" valor={a.direccion} onChange={(v) => setA({ ...a, direccion: v })} error={err(3, e3.direccion)} placeholder="Calle, número y distrito" />
         </div>
       ),
     },
@@ -195,267 +202,199 @@ export function Postular() {
       titulo: 'Documentos',
       contenido: (
         <div className="flex flex-col gap-2.5">
-          <p className="mb-1 text-[15px] text-muted">Toma una foto o sube un PDF. Puedes completar los que falten después.</p>
-          <Documento nombre="DNI del alumno" ayuda="Ambas caras" />
-          <Documento nombre="DNI del apoderado" ayuda="Ambas caras" />
-          {nivel !== 'inicial' && <Documento nombre="Libreta o informe de progreso" ayuda="Del último año cursado" />}
-          {nivel !== 'inicial' && <Documento nombre="Código del estudiante (SIAGIE)" ayuda="Si viene de otro colegio" />}
-          <Documento nombre="Foto tamaño carné" ayuda="Fondo blanco" />
+          <p className="text-[15px] text-muted">Si te falta alguno, puedes continuar: se firma una declaración jurada y se regulariza después.</p>
+          {docs.map((x) => <Archivo key={x.id} nombre={x.nombre} valor={archivos[x.id] ?? ''} onChange={(v) => setArchivos({ ...archivos, [x.id]: v })} />)}
+          <p className="mt-1 text-xs text-muted">En la prueba solo se guarda el nombre del archivo. No subas documentos reales.</p>
         </div>
       ),
     },
     {
-      titulo: 'Revisa y confirma',
-      listo: reglamento && datos,
-      contenido: (
+      titulo: 'Revisa y confirma', falta: () => { setVisto((v) => ({ ...v, 5: true })); return !acepta.regl || !acepta.datos },
+      contenido: grado ? (
         <div className="flex flex-col gap-3">
-          <div className="rounded-[24px] bg-white p-4 shadow-sm">
-            <p className="text-sm text-muted">Postula a</p>
-            <p className="text-lg font-bold">{gradoTxt} de {NIVEL_NOMBRE[nivel].toLowerCase()}</p>
-            {multiSede && <p className="text-sm text-muted">{config.sedes.find((s) => s.id === sede)?.nombre}</p>}
-          </div>
-          {esPrivada ? (
-            <div className="rounded-[24px] bg-lav-100 p-4">
-              <p className="font-bold">Costos 2028</p>
-              <div className="mt-2 flex flex-col gap-1.5 text-sm">
-                <div className="flex justify-between"><span>Cuota de ingreso (una sola vez)</span><b className="tabular">{soles(1500)}</b></div>
-                <div className="flex justify-between"><span>Matrícula</span><b className="tabular">{soles(PENSION_NIVEL[nivel] + 20)}</b></div>
-                <div className="flex justify-between"><span>Pensión mensual (10 meses)</span><b className="tabular">{soles(PENSION_NIVEL[nivel] + 20)}</b></div>
-              </div>
-              <p className="mt-2 text-xs text-muted">Montos de ejemplo. El colegio debe informar los costos antes de la matrícula.</p>
+          <Datos2 filas={[
+            ['Alumno', `${f.nombres} ${f.apellidos}`], ['DNI', f.dni], ['Nacimiento', conFecha ? fechaDoc(f.nacimiento) : ''], ['Grado', `${GRADO[grado].nombre} · ${anio}`], ['Sede', d.config.sedes.find((s) => s.id === sede)?.nombre], ['Viene de', vieneDeOtro ? f.procedencia : ''],
+            ['Apoderado', `${a.nombres} ${a.apellidos}`], ['Contacto', a.celular], ['Documentos', `${docs.filter((x) => archivos[x.id]).length} de ${docs.length}`],
+          ]} />
+          {costos ? (
+            <div className="rounded-[24px] bg-lav-100 p-4 text-sm">
+              <p className="text-base font-bold">Costos {anio}</p>
+              {([['Cuota de ingreso (una sola vez)', costos.ingreso], ['Matrícula', costos.matricula], ['Pensión mensual', costos.pension]] as const).map(([t, m]) => <p key={t} className="mt-1.5 flex justify-between gap-3"><span>{t}</span><b className="tabular">{soles(m)}</b></p>)}
+              <p className="mt-2 text-xs text-muted">Se paga solo si es admitido. La matrícula no supera una pensión y no hay otros cobros obligatorios.</p>
             </div>
-          ) : (
-            <Alert status="success">
-              <Alert.Indicator><CircleCheck className="size-5" /></Alert.Indicator>
-              <Alert.Content>
-                <Alert.Title>Matrícula gratuita</Alert.Title>
-                <Alert.Description>Las vacantes se asignan según el cronograma de matrícula.</Alert.Description>
-              </Alert.Content>
-            </Alert>
-          )}
-          <Aceptar valor={reglamento} onChange={setReglamento}>Leí el reglamento interno{esPrivada ? ' y la información de costos' : ''}.</Aceptar>
-          <Aceptar valor={datos} onChange={setDatos}>Autorizo el uso de los datos del alumno para la admisión (Ley 29733).</Aceptar>
+          ) : <Mensaje tono="bien">La matrícula en el colegio público es gratuita.</Mensaje>}
+          <Mensaje tono="bien">{conFecha && puedeEvaluarse(grado, f.nacimiento, anio) ? 'Después de revisar los documentos habrá una prueba de ubicación.' : 'En inicial y 1.° de primaria no se evalúa al niño: solo hay una reunión informativa con la familia.'}</Mensaje>
+          <Aceptar valor={acepta.regl} onChange={(v) => setAcepta({ ...acepta, regl: v })} error={visto[5] && !acepta.regl}>Leí el reglamento interno{esPrivada ? ' y la información de costos' : ''}.</Aceptar>
+          <Aceptar valor={acepta.datos} onChange={(v) => setAcepta({ ...acepta, datos: v })} error={visto[5] && !acepta.datos}>Autorizo el tratamiento de los datos del alumno para su matrícula (Ley 29733).</Aceptar>
         </div>
-      ),
+      ) : null,
     },
   ]
-  return <Asistente titulo="Admisión 2028" subtitulo={nombreColegio} pasos={pasos} volver="bienvenida" textoFinal="Enviar postulación" alTerminar={() => setEnviado(true)} />
+  return (
+    <Asistente titulo="Alumno nuevo" subtitulo={oficina ? 'Registro en secretaría' : nombreColegio} pasos={pasos} volver={oficina ? 'admision' : sesion ? 'inicio' : 'bienvenida'} textoFinal={oficina ? 'Registrar postulación' : 'Enviar postulación'} alTerminar={enviar}
+      extra={<Button size="sm" variant="secondary" className="bg-white" onPress={ejemplo}><Wand2 className="size-4" /> Ejemplo</Button>} />
+  )
 }
 
-const SIGUIENTE: Record<string, string> = {
-  '4.° grado': '5.° grado', '5 años': '1.° grado de primaria', '2.° año': '3.° año de secundaria',
+// ---------- Seguimiento de la postulación (familia) ----------
+export function Pasos({ p }: { p: Postulacion }) {
+  const { esPrivada } = useApp()
+  const orden = ['recibida', 'citada', 'admitida', 'pagada', 'matriculada']
+  const n = p.etapa === 'espera' ? 1 : orden.indexOf(p.etapa)
+  const textos = ['Revisión de documentos', p.cita?.tipo === 'ubicacion' || puedeEvaluarse(p.grado, p.alumno.nacimiento, p.anio) ? 'Prueba de ubicación' : 'Reunión con la familia', 'Admisión', ...(esPrivada ? ['Pago de matrícula'] : []), 'Matrícula registrada']
+  // Cuántos pasos están completos
+  const hechos = n < 0 ? 0 : p.etapa === 'recibida' ? 0 : p.etapa === 'citada' || p.etapa === 'espera' ? 1 : p.etapa === 'admitida' ? 3 : p.etapa === 'pagada' ? (esPrivada ? 4 : 3) : textos.length
+  return (
+    <ol className="flex flex-col gap-2.5">
+      {textos.map((t, i) => (
+        <li key={t} className="flex items-center gap-3">
+          <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${i < hechos ? 'bg-accent text-white' : i === hechos ? 'bg-lav-200 text-lav-700' : 'bg-lav-50 text-muted'}`}>{i < hechos ? <Check className="size-4" aria-hidden="true" /> : i + 1}</span>
+          <span className={i === hechos ? 'font-bold' : i < hechos ? 'text-muted' : ''}>{t}{i === 1 && p.cita && hechos === 1 ? <span className="block text-sm font-normal text-muted">{mayus(fechaMedia(p.cita.fecha))}, {p.cita.hora}</span> : null}</span>
+        </li>
+      ))}
+    </ol>
+  )
 }
 
-/** Ratificación (reserva de vacante) para el año siguiente, desde la cuenta de la familia. */
-export function Ratificacion() {
-  const { hijos, esPrivada } = useApp()
-  const [elegidos, setElegidos] = useState<string[]>(hijos.map((h) => h.id))
-  const [reglamento, setReglamento] = useState(false)
-  const [listo, setListo] = useState(false)
-  const lista = HIJOS.filter((h) => elegidos.includes(h.id) && hijos.some((x) => x.id === h.id))
-
-  if (listo) {
-    return <Hecho titulo="Vacantes reservadas" texto={`${lista.map((h) => h.nombre).join(', ')} ${lista.length > 1 ? 'tienen' : 'tiene'} su vacante para 2028. Te avisaremos cuando abra el pago de matrícula en enero.`} codigo="RAT-2028-0831" boton="Volver al inicio" ruta="inicio" />
+export function Seguimiento() {
+  const { d, sesion, rol, dni, param, ir, hacer } = useApp()
+  const [codigo, setCodigo] = useState(param)
+  const [doc, setDoc] = useState('')
+  const [error, setError] = useState('')
+  const [abierto, setAbierto] = useState('')
+  const [pagar, setPagar] = useState(false)
+  // Con la sesión de la familia no hace falta escribir el código
+  const mias = sesion && rol === 'apoderado' ? d.postulaciones.filter((x) => x.apoderado.dni === dni) : []
+  const p = mias.find((x) => x.codigo === param) ?? mias[0] ?? d.postulaciones.find((x) => x.codigo === abierto)
+  const buscar = () => {
+    const x = d.postulaciones.find((y) => y.codigo === codigo.trim().toUpperCase() && y.apoderado.dni === doc)
+    if (x) { setAbierto(x.codigo); setError('') } else setError('No encontramos una postulación con ese código y DNI')
   }
+  const volver = () => (abierto ? setAbierto('') : ir(sesion ? 'inicio' : 'bienvenida'))
+  const cab = (t: string) => (
+    <header className="flex items-center gap-3 px-5 pb-3 pt-5"><Button isIconOnly variant="ghost" aria-label="Volver" onPress={volver} className="bg-white shadow-sm"><ArrowLeft className="size-5" /></Button><p className="text-lg font-bold">{t}</p></header>
+  )
+  if (!p) {
+    return (
+      <div className="flex h-full flex-col">
+        {cab('Consultar postulación')}
+        <form className="flex flex-col gap-4 px-5 pt-2" onSubmit={(e) => { e.preventDefault(); buscar() }}>
+          <Campo id="s-cod" label="Código de postulación" valor={codigo} onChange={(v) => { setCodigo(v.toUpperCase()); setError('') }} placeholder="ADM-2027-0007" />
+          <Campo id="s-dni" label="DNI del apoderado" valor={doc} onChange={(v) => { setDoc(soloDigitos(v, 8)); setError('') }} modo="numeric" placeholder="8 dígitos" error={error} />
+          <Button type="submit" size="lg" fullWidth>Consultar</Button>
+          <p className="text-sm text-muted">Ejemplo para la prueba: código <b>ADM-2027-0005</b> y DNI <b>98900005</b>.</p>
+        </form>
+      </div>
+    )
+  }
+  const costos = costosAdmision(d, p.grado, p.anio)
+  const correos = d.avisos.filter((x) => x.para === p.apoderado.dni && x.canal === 'correo')
+  return (
+    <div className="flex h-full flex-col">
+      {cab('Mi postulación')}
+      <main id="pantalla" className="no-scrollbar flex-1 overflow-y-auto px-5 pb-8">
+        <div className="rounded-[28px] bg-lav-100 p-5">
+          <Chip size="sm" variant="primary" color={ETAPA[p.etapa].c}>{ETAPA[p.etapa].t}</Chip>
+          <p className="mt-2 text-[24px] font-extrabold leading-tight">{nombreCorto(p.alumno)}</p>
+          <p className="text-sm text-muted">{GRADO[p.grado].nombre} · {p.anio} · {p.codigo}</p>
+          {p.motivo && ['espera', 'no-admitida', 'desistida'].includes(p.etapa) && <p className="mt-2 text-sm">{p.motivo}</p>}
+          {p.etapa === 'admitida' && costos && <Button fullWidth size="lg" className="mt-4" onPress={() => setPagar(true)}>Pagar {soles(costos.total)}</Button>}
+          {p.etapa === 'pagada' && <p className="mt-3 text-sm">Listo de tu lado. Secretaría asignará la sección y registrará la matrícula.</p>}
+          {p.etapa === 'matriculada' && !sesion && <Button fullWidth size="lg" className="mt-4" onPress={() => ir('ingreso')}>Entrar con mi cuenta</Button>}
+        </div>
+        {!['no-admitida', 'desistida'].includes(p.etapa) && <><Titulo>Avance</Titulo><div className="rounded-[24px] bg-white p-4 shadow-sm"><Pasos p={p} /></div></>}
+        <Titulo>Documentos</Titulo>
+        <div className="flex flex-col gap-2">
+          {p.docs.map((x) =>
+            (x.estado === 'falta' || x.estado === 'observado') && !['matriculada', 'no-admitida', 'desistida'].includes(p.etapa) ? (
+              <Archivo key={x.id} nombre={x.nombre} valor="" ayuda={x.estado === 'observado' ? `Observado: ${x.obs}` : 'Pendiente: puedes subirlo ahora'} onChange={(v) => v && hacer((y) => A.documento(y, p.codigo, x.id, 'entregado', 'Familia', { archivo: v }), 'Documento enviado')} />
+            ) : (
+              <div key={x.id} className="flex items-center gap-3 rounded-[20px] bg-white p-3.5 text-sm shadow-sm"><span className="flex-1 font-semibold">{x.nombre}</span><Chip size="sm" variant="soft" color={x.estado === 'validado' ? 'success' : x.estado === 'falta' ? 'warning' : 'default'}>{x.estado === 'validado' ? 'Conforme' : x.estado === 'falta' ? 'Por regularizar' : 'En revisión'}</Chip></div>
+            ))}
+        </div>
+        {correos.length > 0 && (
+          <>
+            <Titulo>Correos que recibe la familia</Titulo>
+            <div className="flex flex-col gap-2">
+              {correos.map((x) => <div key={x.id} className="flex gap-3 rounded-[20px] bg-white p-3.5 shadow-sm"><Mail className="mt-0.5 size-5 text-lav-600" aria-hidden="true" /><span className="min-w-0 flex-1 text-sm"><b className="block">{x.titulo}</b><span className="text-muted">{x.detalle}</span></span></div>)}
+            </div>
+            <p className="mt-2 text-xs text-muted">Simulación: en la prueba no se envían correos.</p>
+          </>
+        )}
+      </main>
+      {costos && (
+        <HojaPago abierta={pagar} cerrar={() => setPagar(false)} titulo="Cuota de ingreso y matrícula" detalle={`${nombreCorto(p.alumno)} · ${p.codigo}`} total={costos.total} codigo={String(10000000 + (semilla(p.codigo) % 89999999))}
+          pagar={(m) => { if (hacer((x) => A.pagarAdmision(x, p.codigo, m), 'Pago registrado', (b) => `Boletas ${b.join(' y ')}`)) setPagar(false) }} />
+      )}
+    </div>
+  )
+}
 
+// ---------- Ratificación 2028 (familia) ----------
+export function Ratificacion() {
+  const { d, hijos, dni, esPrivada, hacer, ir } = useApp()
+  const apo = apoderadoPor(d, dni)!
+  const [si, setSi] = useState<Record<string, boolean>>(Object.fromEntries(hijos.map((h) => [h.id, d.ratificaciones[h.id]?.continua ?? true])))
+  const [c, setC] = useState({ celular: apo.celular, correo: apo.correo, direccion: apo.direccion })
+  const [ok, setOk] = useState(false)
+  const [visto, setVisto] = useState<Record<number, boolean>>({})
+  const hechas = hijos.filter((h) => d.ratificaciones[h.id])
+  const [cambiar, setCambiar] = useState(false)
+  const conDeuda = hijos.filter((h) => si[h.id] && cuotas(d, h).some((x) => x.estado === 'vencido'))
+  const e2 = { celular: validar.celular(c.celular), correo: validar.correo(c.correo), direccion: c.direccion.trim().length < 6 ? 'Escribe la dirección' : '' }
+
+  if (hechas.length === hijos.length && hijos.length > 0 && !cambiar) {
+    return (
+      <Pantalla encabezado={<Encabezado titulo="Matrícula 2028" />}>
+        <div className="flex flex-col items-center rounded-[28px] bg-white px-6 py-7 text-center shadow-sm">
+          <IlusExito className="h-28" />
+          <p className="mt-3 text-xl font-extrabold">Decisión registrada</p>
+          <p className="text-sm text-muted">Código {d.ratificaciones[hijos[0].id].codigo} · {fechaCorta(d.ratificaciones[hijos[0].id].fecha)}</p>
+          <div className="mt-4 w-full"><Datos2 filas={hijos.map((h) => [h.nombres, d.ratificaciones[h.id].continua ? `Continúa en ${siguienteDe(d, h)?.nombre ?? 'egresa'}` : 'No continúa'])} /></div>
+          <p className="mt-3 text-sm text-muted">{esPrivada ? 'La matrícula 2028 se paga en enero.' : 'La matrícula es gratuita.'}</p>
+          <Button className="mt-4" variant="secondary" onPress={() => setCambiar(true)}>Cambiar mi decisión</Button>
+        </div>
+      </Pantalla>
+    )
+  }
   const pasos: Paso[] = [
     {
-      titulo: '¿Quiénes continúan en 2028?',
-      listo: elegidos.length > 0,
+      titulo: '¿Quiénes continúan en 2028?', falta: () => conDeuda.length > 0,
       contenido: (
         <div className="flex flex-col gap-2.5">
           {hijos.map((h) => {
-            const on = elegidos.includes(h.id)
+            const sig = siguienteDe(d, h)
             return (
-              <Checkbox
-                key={h.id}
-                isSelected={on}
-                onChange={(v) => setElegidos(v ? [...elegidos, h.id] : elegidos.filter((x) => x !== h.id))}
-                className={`rounded-[22px] p-4 shadow-sm ${on ? 'bg-lav-100' : 'bg-white'}`}
-              >
-                <Checkbox.Content className="w-full">
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-bold">{h.nombre} {h.apellidos.split(' ')[0]}</span>
-                    <span className="block text-sm text-muted">{h.grado} → {SIGUIENTE[h.grado] ?? 'siguiente grado'}</span>
-                  </span>
-                  <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-                </Checkbox.Content>
+              <Checkbox key={h.id} isSelected={si[h.id]} isDisabled={!sig} onChange={(v) => setSi({ ...si, [h.id]: v })} className={`rounded-[22px] p-4 shadow-sm ${si[h.id] ? 'bg-lav-100' : 'bg-white'}`}>
+                <Checkbox.Content className="w-full"><span className="min-w-0 flex-1"><span className="block font-bold">{nombreCorto(h)}</span><span className="block text-sm text-muted">{gradoDe(d, h).nombre} → {sig?.nombre ?? 'egresa este año'}</span></span><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control></Checkbox.Content>
               </Checkbox>
             )
           })}
-          <p className="mt-2 text-sm text-muted">Si alguno no continúa, el colegio libera su vacante y puede pedirte una breve encuesta.</p>
+          {conDeuda.length > 0 && <Mensaje tono="mal" error>{conDeuda.map((h) => h.nombres).join(' y ')} tiene pensiones vencidas. Regulariza el pago para reservar 2028; este año sigue estudiando con normalidad.</Mensaje>}
+          <p className="text-sm text-muted">Si alguno no continúa, su vacante se libera para otra familia.</p>
         </div>
       ),
     },
     {
-      titulo: 'Confirma tus datos',
+      titulo: 'Confirma tus datos', falta: () => { setVisto({ ...visto, 2: true }); return Object.values(e2).some(Boolean) },
       contenido: (
         <div className="flex flex-col gap-4">
-          <Campo id="rat-dir" label="Dirección" defaultValue="Av. Las Begonias 412, San Borja" />
-          <div className="grid grid-cols-2 gap-3">
-            <Campo id="rat-cel" label="Celular" defaultValue="987 654 321" inputMode="tel" />
-            <Campo id="rat-cel2" label="Otro contacto" defaultValue="976 543 210" inputMode="tel" />
-          </div>
-          <Campo id="rat-mail" label="Correo" defaultValue="rosa.quispe@correo.pe" inputMode="email" />
-          <p className="text-sm text-muted">Los datos de salud y las personas autorizadas para el recojo se revisan en Ficha del alumno.</p>
+          <Campo id="r-cel" label="Celular" valor={c.celular} onChange={(v) => setC({ ...c, celular: soloDigitos(v, 9) })} modo="tel" error={visto[2] ? e2.celular : ''} />
+          <Campo id="r-cor" label="Correo" valor={c.correo} onChange={(v) => setC({ ...c, correo: v })} modo="email" error={visto[2] ? e2.correo : ''} />
+          <Campo id="r-dir" label="Dirección" valor={c.direccion} onChange={(v) => setC({ ...c, direccion: v })} error={visto[2] ? e2.direccion : ''} />
         </div>
       ),
     },
     {
-      titulo: 'Revisa y confirma',
-      listo: reglamento,
+      titulo: 'Revisa y confirma', falta: () => { setVisto({ ...visto, 3: true }); return !ok },
       contenido: (
         <div className="flex flex-col gap-3">
-          {esPrivada && (
-            <div className="rounded-[24px] bg-lav-100 p-4">
-              <p className="font-bold">Costos 2028</p>
-              <div className="mt-2 flex flex-col gap-1.5 text-sm">
-                {lista.map((h) => (
-                  <div key={h.id} className="flex justify-between gap-2">
-                    <span>{h.nombre} · pensión mensual</span>
-                    <b className="tabular">{soles(PENSION_NIVEL[h.nivel === 'inicial' ? 'primaria' : h.nivel] + 20)}</b>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-2 text-xs text-muted">Montos de ejemplo. La matrícula no supera una pensión.</p>
-            </div>
-          )}
-          <Aceptar valor={reglamento} onChange={setReglamento}>Leí el reglamento interno 2028{esPrivada ? ' y la información de costos' : ''}.</Aceptar>
+          <Datos2 filas={hijos.map((h) => [h.nombres, si[h.id] ? (siguienteDe(d, h)?.nombre ?? '') : 'No continúa'])} />
+          {esPrivada && <div className="rounded-[24px] bg-lav-100 p-4 text-sm"><p className="text-base font-bold">Pensión mensual 2028</p>{hijos.filter((h) => si[h.id] && siguienteDe(d, h)).map((h) => <p key={h.id} className="mt-1.5 flex justify-between"><span>{h.nombres} · {NIVEL_NOMBRE[siguienteDe(d, h)!.nivel]}</span><b className="tabular">{soles(d.config.pension[siguienteDe(d, h)!.nivel])}</b></p>)}<p className="mt-2 text-xs text-muted">La matrícula cuesta lo mismo que una pensión y se paga en enero.</p></div>}
+          <Aceptar valor={ok} onChange={setOk} error={visto[3] && !ok}>Leí el reglamento interno 2028{esPrivada ? ' y la información de costos' : ''}.</Aceptar>
         </div>
       ),
     },
   ]
-  return <Asistente titulo="Matrícula 2028" pasos={pasos} volver="inicio" textoFinal="Reservar vacantes" alTerminar={() => setListo(true)} />
-}
-
-// ---------- Admisión (dirección) ----------
-const ETAPAS: { id: EtapaPostulante; t: string; siguiente?: string }[] = [
-  { id: 'inscrito', t: 'Inscritos', siguiente: 'Pasar a evaluación' },
-  { id: 'evaluacion', t: 'Evaluación', siguiente: 'Admitir' },
-  { id: 'admitido', t: 'Admitidos', siguiente: 'Registrar matrícula' },
-  { id: 'matriculado', t: 'Matriculados' },
-]
-
-export function Admision() {
-  const { postulantes, set, config, sedeActual, multiSede, ir } = useApp()
-  const [etapa, setEtapa] = useState<EtapaPostulante>('inscrito')
-  const [abierto, setAbierto] = useState<string | null>(null)
-  const niveles = (Object.keys(config.niveles) as Nivel[]).filter((n) => config.niveles[n])
-  const visibles = postulantes.filter((p) => config.niveles[p.nivel] && (!multiSede || sedeActual === 'todas' || p.sede === sedeActual))
-  const vacantes = VACANTES.filter((v) => config.niveles[v.nivel])
-  const total = vacantes.reduce((a, v) => a + v.total, 0)
-  const ocupadas = vacantes.reduce((a, v) => a + v.ocupadas, 0)
-  const p = postulantes.find((x) => x.id === abierto)
-  const idx = p ? ETAPAS.findIndex((e) => e.id === p.etapa) : -1
-
-  const avanzar = () => {
-    if (!p || idx < 0 || idx >= ETAPAS.length - 1) return
-    const nueva = ETAPAS[idx + 1].id
-    set({ postulantes: postulantes.map((x) => (x.id === p.id ? { ...x, etapa: nueva } : x)) })
-    toast.success(`${p.nombre.split(' ')[0]}: ${ETAPAS[idx + 1].t.toLowerCase()}`, { description: 'Se avisó a la familia por la app y por correo.' })
-    setAbierto(null)
-  }
-
-  const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText('https://colegio.pe/admision-2028')
-      toast.success('Enlace copiado', { description: 'Compártelo en redes o por WhatsApp.' })
-    } catch {
-      toast('Enlace de postulación', { description: 'colegio.pe/admision-2028' })
-    }
-  }
-
-  return (
-    <Pantalla encabezado={<Encabezado titulo="Admisión 2028" />}>
-      <div className="flex items-center gap-4 rounded-[28px] bg-lav-100 p-5">
-        <div className="flex-1">
-          <p className="text-sm font-semibold text-lav-600">Vacantes ocupadas</p>
-          <p className="mt-1 text-[34px] font-extrabold leading-none tracking-tight tabular">{ocupadas} de {total}</p>
-          <p className="mt-1.5 text-sm text-muted">{visibles.length} postulantes en proceso · {niveles.map((n) => NIVEL_NOMBRE[n]).join(', ')}</p>
-        </div>
-        <Anillo valor={ocupadas} max={total} texto={`${Math.round((ocupadas / total) * 100)}%`} etiqueta="Vacantes ocupadas" tam="4.5rem" />
-      </div>
-
-      <div className="mt-3 grid grid-cols-2 gap-2.5">
-        <AccionTarjeta icono={Link2} color="text-lav-600" texto="Copiar enlace de postulación" onPress={copiar} />
-        <AccionTarjeta icono={UserPlus} color="text-mint-700" texto="Ver formulario de las familias" onPress={() => ir('postular')} />
-      </div>
-
-      <Titulo>Vacantes por grado</Titulo>
-      <div className="flex flex-col gap-3 rounded-[24px] bg-white p-4 shadow-sm">
-        {vacantes.map((v) => (
-          <ProgressBar key={v.grado} aria-label={`Vacantes de ${v.grado}`} value={v.ocupadas} maxValue={v.total} size="sm" color={v.ocupadas / v.total > 0.8 ? 'warning' : 'accent'}>
-            <Label className="text-sm font-semibold">{v.grado}</Label>
-            <ProgressBar.Output>{v.ocupadas} de {v.total}</ProgressBar.Output>
-            <ProgressBar.Track>
-              <ProgressBar.Fill />
-            </ProgressBar.Track>
-          </ProgressBar>
-        ))}
-      </div>
-
-      <Titulo>Postulantes</Titulo>
-      <Tabs selectedKey={etapa} onSelectionChange={(k) => setEtapa(k as EtapaPostulante)}>
-        <Tabs.ListContainer className="no-scrollbar -mx-5 overflow-x-auto px-5">
-          <Tabs.List aria-label="Etapa de admisión">
-            {ETAPAS.map((e) => (
-              <Tabs.Tab key={e.id} id={e.id} className="whitespace-nowrap">
-                {e.t} ({visibles.filter((x) => x.etapa === e.id).length})
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-        </Tabs.ListContainer>
-      </Tabs>
-      <div className="mt-3 flex flex-col gap-2">
-        {visibles.filter((x) => x.etapa === etapa).length === 0 && <p className="rounded-[22px] bg-white p-4 text-sm text-muted shadow-sm">Nadie en esta etapa.</p>}
-        {visibles.filter((x) => x.etapa === etapa).map((x) => (
-          <button key={x.id} type="button" onClick={() => setAbierto(x.id)} className="flex items-center gap-3 rounded-[22px] bg-white p-3.5 text-left shadow-sm">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-sm font-extrabold text-sky-700">{x.nombre[0]}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{x.nombre}</span>
-              <span className="block text-sm text-muted">{x.grado} · desde el {x.fecha}</span>
-            </span>
-            {x.hermano && <Chip size="sm" variant="soft" color="success">Hermano</Chip>}
-          </button>
-        ))}
-      </div>
-
-      <Modal.Backdrop isOpen={!!p} onOpenChange={(v) => !v && setAbierto(null)}>
-        <Modal.Container placement="bottom">
-          <Modal.Dialog className="rounded-t-[28px]">
-            <Modal.CloseTrigger />
-            {p && (
-              <>
-                <Modal.Header>
-                  <Modal.Heading className="text-xl">{p.nombre}</Modal.Heading>
-                  <p className="text-sm text-muted">{p.grado} · {config.sedes.find((s) => s.id === p.sede)?.nombre ?? 'Sede Central'}</p>
-                </Modal.Header>
-                <Modal.Body>
-                  <ol className="flex flex-col gap-2">
-                    {ETAPAS.map((e, k) => (
-                      <li key={e.id} className="flex items-center gap-3">
-                        <span className={`flex size-7 items-center justify-center rounded-full text-xs font-bold ${k <= idx ? 'bg-accent text-white' : 'bg-lav-50 text-muted'}`}>
-                          {k < idx ? <Check className="size-4" aria-hidden="true" /> : k + 1}
-                        </span>
-                        <span className={k === idx ? 'font-bold' : k < idx ? 'text-muted' : ''}>{e.t.replace(/s$/, '')}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  {p.hermano && <p className="mt-3 rounded-2xl bg-mint-100 p-3 text-sm text-mint-700">Tiene un hermano en el colegio: prioridad según el reglamento de admisión.</p>}
-                </Modal.Body>
-                <Modal.Footer>
-                  {ETAPAS[idx]?.siguiente ? (
-                    <Button fullWidth size="lg" onPress={avanzar}>{ETAPAS[idx].siguiente}</Button>
-                  ) : (
-                    <Button fullWidth size="lg" variant="secondary" slot="close">Cerrar</Button>
-                  )}
-                </Modal.Footer>
-              </>
-            )}
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Pantalla>
-  )
+  return <Asistente titulo="Matrícula 2028" pasos={pasos} volver="inicio" textoFinal="Confirmar" alTerminar={() => { if (hacer((x) => A.ratificar(x, dni, si, c), 'Decisión registrada', (k) => `Código ${k}`)) { setCambiar(false); ir('matricula') } }} />
 }

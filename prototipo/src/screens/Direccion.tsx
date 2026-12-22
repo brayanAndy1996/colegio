@@ -1,312 +1,140 @@
-import {
-  Alert, Button, Checkbox, CheckboxGroup, Chip, Description, Input, Label, Radio, RadioGroup, TextField, toast,
-} from '@heroui/react'
-import {
-  AlertTriangle, BookX, Building2, FileSpreadsheet, GraduationCap, Info, Plus, ShieldAlert, Trash2, UserPlus, Users, Wallet,
-} from 'lucide-react'
-import { useApp } from '../store'
-import { ALERTAS, ASISTENCIA_SEMANA, HOY, KPI_SEDE, NIVEL_NOMBRE, type Nivel, type Sede } from '../data'
+import { useMemo, useState } from 'react'
+import { Alert, Button, Checkbox, CheckboxGroup, Chip, Description, Label, Radio, RadioGroup, toast } from '@heroui/react'
+import { AlertTriangle, BookX, Building2, FileCheck2, GraduationCap, Info, Plus, ShieldAlert, Trash2, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { useApp, type Ruta } from '../store'
+import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, mayus, miles, sumarDias } from '../dominio/base'
+import { NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
+import { alertas, alumnosDe2027, asistenciaGrupo, cobranza, dondeEstudia, gradoDe, nombreCorto, plazo, seccionPor } from '../dominio/reglas'
+import type { Sede } from '../dominio/tipos'
 import { IlusSede } from '../components/Ilustraciones'
-import { AccionTarjeta, Anillo, Encabezado, Pantalla, SelectorSede, Titulo, Interruptor } from '../components/ui'
+import { AccionTarjeta, Anillo, Campo, Encabezado, Fila, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
+import { Nomina } from './Secretaria'
 
-// ---------- Panel de dirección ----------
 export function InicioDireccion() {
-  const { sedeActual, config, esPrivada, multiSede, set, ir } = useApp()
-  const k = KPI_SEDE[multiSede ? sedeActual : 'central'] ?? KPI_SEDE.todas
-  const niveles = (Object.keys(config.niveles) as Nivel[]).filter((n) => config.niveles[n])
-  const porNivel: Record<Nivel, number> = { inicial: 91, primaria: 95, secundaria: 93 }
-  const nombreSede = sedeActual === 'todas' || !multiSede ? (multiSede ? 'Todas las sedes' : config.sedes[0]?.nombre) : config.sedes.find((s) => s.id === sedeActual)?.nombre
-
+  const { d, sede, esPrivada, multiSede, ver, ir, yo, secciones } = useApp()
+  const [nomina, setNomina] = useState(false)
+  const x = useMemo(() => {
+    const todos = alumnosDe2027(d)
+    const mios = todos.filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
+    const dias: string[] = []
+    for (let f = sumarDias(d.hoy, -1); dias.length < 5; f = sumarDias(f, -1)) if (esLectivo(f)) dias.unshift(f)
+    return {
+      mios, hoy: asistenciaGrupo(d, mios, d.hoy), dias: dias.map((f) => ({ f, v: asistenciaGrupo(d, mios, f).pct })),
+      niveles: NIVELES.filter((n) => d.config.niveles[n]).map((n) => ({ n, v: asistenciaGrupo(d, mios.filter((a) => gradoDe(d, a).nivel === n), d.hoy) })),
+      alertas: alertas(d, mios), cob: cobranza(d, mios),
+      sedes: d.config.sedes.map((s) => { const al = todos.filter((a) => seccionPor(d, a.seccion)!.sede === s.id); return { s, n: al.length, v: asistenciaGrupo(d, al, d.hoy).pct } }),
+    }
+  }, [d, sede])
+  const min = Math.min(...x.dias.map((y) => y.v))
+  const inc = d.incidencias.filter((i) => i.estado !== 'cerrada').length
+  const rec = d.reclamos.filter((r) => r.estado === 'pendiente').sort((a, b) => a.limite.localeCompare(b.limite))
+  const perm = d.permisos.filter((p) => p.estado === 'pendiente').length
   return (
     <Pantalla encabezado={<Encabezado />}>
-      <p className="text-sm font-medium text-muted">{HOY.texto}</p>
-      <h1 className="mt-0.5 text-[30px] font-extrabold leading-tight tracking-tight">Hola, Patricia</h1>
-      <div className="mt-3 flex items-center gap-2">
-        {multiSede ? <SelectorSede compacto /> : <Chip variant="soft" color="accent">{nombreSede}</Chip>}
-      </div>
-
-      {/* Asistencia de hoy */}
+      <p className="text-sm font-medium text-muted">{mayus(fechaLarga(d.hoy))}</p>
+      <h1 className="mt-0.5 text-[30px] font-extrabold leading-tight tracking-tight">Hola, {yo.nombres}</h1>
+      <div className="mt-3">{multiSede ? <SelectorSede compacto /> : <Chip variant="soft" color="accent">{d.config.sedes[0].nombre}</Chip>}</div>
       <div className="mt-4 flex items-center gap-4 rounded-[28px] bg-lav-100 p-5">
-        <div className="flex-1">
-          <p className="text-sm font-semibold text-lav-600">Asistencia de hoy</p>
-          <p className="mt-1 text-[40px] font-extrabold leading-none tracking-tight tabular">{k.asistencia}%</p>
-          <p className="mt-1.5 text-sm text-muted">{Math.round((k.alumnos * k.asistencia) / 100).toLocaleString('es-PE')} de {k.alumnos.toLocaleString('es-PE')} alumnos</p>
-        </div>
-        <Anillo valor={k.asistencia} texto={<Users className="size-6 text-lav-600" />} etiqueta="Asistencia de hoy" tam="5rem" />
+        <div className="flex-1"><p className="text-sm font-semibold text-lav-600">Asistencia de hoy</p><p className="mt-1 text-[40px] font-extrabold leading-none tracking-tight tabular">{x.hoy.total ? `${x.hoy.pct}%` : '—'}</p><p className="mt-1.5 text-sm text-muted">{miles(x.hoy.van)} de {miles(x.hoy.total)} alumnos{x.hoy.sin ? ` · ${x.hoy.sin} por registrar` : ''}</p></div>
+        <Anillo valor={x.hoy.pct} texto={<Users className="size-6 text-lav-600" />} etiqueta="Asistencia de hoy" tam="5rem" />
       </div>
-
       <div className="mt-3 grid grid-cols-3 gap-2.5">
-        {[
-          { t: 'Alumnos', v: k.alumnos.toLocaleString('es-PE'), I: GraduationCap, c: 'bg-sky-100 text-sky-700' },
-          { t: 'Docentes', v: k.docentes, I: Users, c: 'bg-mint-100 text-mint-700' },
+        {([
+          { t: 'Alumnos', v: miles(x.mios.length), I: GraduationCap, c: 'bg-sky-100 text-sky-700', r: 'alumnos' },
+          { t: 'Incidencias', v: inc, I: AlertTriangle, c: 'bg-coral-100 text-coral-700', r: 'convivencia' },
           esPrivada
-            ? { t: 'Morosidad', v: `${k.morosidad}%`, I: Wallet, c: 'bg-peach-100 text-peach-700' }
-            : { t: 'Incidencias', v: k.incidencias, I: AlertTriangle, c: 'bg-coral-100 text-coral-700' },
-        ].map(({ t, v, I, c }) => (
-          <div key={t} className="rounded-[22px] bg-white p-3.5 shadow-sm">
-            <span className={`flex size-9 items-center justify-center rounded-xl ${c}`}>
-              <I className="size-4.5" aria-hidden="true" />
-            </span>
-            <p className="mt-2 text-xl font-extrabold tabular">{v}</p>
-            <p className="text-xs font-semibold text-muted">{t}</p>
-          </div>
+            ? { t: 'Con deuda', v: x.cob.morosos.length, I: Wallet, c: 'bg-peach-100 text-peach-700', r: 'cobranza' }
+            : { t: 'Secciones', v: secciones.filter((s) => sede === 'todas' || s.sede === sede).length, I: Building2, c: 'bg-mint-100 text-mint-700', r: 'horarios' },
+        ] as { t: string; v: string | number; I: LucideIcon; c: string; r: Ruta }[]).map(({ t, v, I, c, r }) => (
+          <button key={t} type="button" onClick={() => ir(r)} className="rounded-[22px] bg-white p-3.5 text-left shadow-sm"><span className={`flex size-9 items-center justify-center rounded-xl ${c}`}><I className="size-4.5" aria-hidden="true" /></span><p className="mt-2 text-xl font-extrabold tabular">{v}</p><p className="text-xs font-semibold text-muted">{t}</p></button>
         ))}
       </div>
-
-      {/* Gráfico de la semana */}
+      {(rec.length > 0 && esPrivada) || perm > 0 ? (
+        <><Titulo>Pendientes de dirección</Titulo><div className="flex flex-col gap-2">
+          {esPrivada && rec.slice(0, 2).map((r) => <Fila key={r.codigo} icono={<ShieldAlert className="size-5" />} color="bg-peach-100 text-peach-700" titulo={mayus(`${r.tipo} ${r.codigo}`)} detalle={`Responder: ${plazo(d.hoy, r.limite)}`} onPress={() => ir('cobranza', r.codigo)} />)}
+          {perm > 0 && <Fila icono={perm} titulo="Permisos del personal por aprobar" onPress={() => ir('personal')} />}
+        </div></>
+      ) : null}
       <div className="mt-3 rounded-[28px] bg-white p-5 shadow-sm">
-        <div className="flex items-baseline justify-between">
-          <p className="font-bold">Asistencia de la semana pasada</p>
-          <p className="text-sm text-muted">%</p>
+        <p className="font-bold">Asistencia, últimos 5 días de clase</p>
+        <div className="mt-4 flex h-36 items-end justify-between gap-3" role="img" aria-label={x.dias.map((y) => `${fechaMedia(y.f)} ${y.v}%`).join(', ')}>
+          {x.dias.map((y) => <div key={y.f} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"><span className="text-xs font-bold tabular">{y.v}</span><span className={`w-full max-w-9 rounded-xl ${y.v === min ? 'bg-peach-400' : 'bg-accent'}`} style={{ height: `${Math.max(8, ((y.v - 85) / 15) * 100)}%` }} /><span className="text-xs font-semibold text-muted">{'DLMXJVS'[diaSemana(y.f)]}</span></div>)}
         </div>
-        <div className="mt-4 flex h-36 items-end justify-between gap-3" role="img" aria-label={`Asistencia por día: ${ASISTENCIA_SEMANA.map((d) => `${d.dia} ${d.valor}%`).join(', ')}`}>
-          {ASISTENCIA_SEMANA.map((d) => {
-            const alto = ((d.valor - 80) / 20) * 100
-            const min = d.valor === Math.min(...ASISTENCIA_SEMANA.map((x) => x.valor))
-            return (
-              <div key={d.dia} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-                <span className="text-xs font-bold tabular">{d.valor}</span>
-                <span className={`w-full max-w-9 rounded-xl ${min ? 'bg-peach-400' : 'bg-accent'}`} style={{ height: `${alto}%` }} />
-                <span className="text-xs font-semibold text-muted">{d.dia}</span>
-              </div>
-            )
-          })}
-        </div>
-        <p className="mt-3 text-sm text-muted">El viernes bajó a 89%: 3 secciones de secundaria salieron de paseo.</p>
+        <p className="mt-3 text-sm text-muted">En porcentaje; el eje empieza en 85. El día más bajo fue el {fechaMedia(x.dias.find((y) => y.v === min)!.f)}.</p>
       </div>
-
-      {/* Por nivel */}
-      <Titulo>Por nivel</Titulo>
+      <Titulo>Hoy por nivel</Titulo>
       <div className="flex flex-col gap-2.5 rounded-[24px] bg-white p-4 shadow-sm">
-        {niveles.map((n) => (
-          <div key={n} className="flex items-center gap-3">
-            <span className="w-20 text-sm font-semibold">{NIVEL_NOMBRE[n]}</span>
-            <span className="h-3 flex-1 overflow-hidden rounded-full bg-lav-50">
-              <span className="block h-full rounded-full bg-accent" style={{ width: `${porNivel[n]}%` }} />
-            </span>
-            <span className="w-10 text-right text-sm font-bold tabular">{porNivel[n]}%</span>
-          </div>
-        ))}
+        {x.niveles.map(({ n, v }) => <div key={n} className="flex items-center gap-3"><span className="w-20 text-sm font-semibold">{NIVEL_NOMBRE[n]}</span><span className="h-3 flex-1 overflow-hidden rounded-full bg-lav-50"><span className="block h-full rounded-full bg-accent" style={{ width: `${v.pct}%` }} /></span><span className="w-12 text-right text-sm font-bold tabular">{v.pct}%</span></div>)}
       </div>
-
-      {/* Alertas tempranas */}
-      <Titulo>Alertas tempranas</Titulo>
+      <Titulo>Alertas tempranas ({x.alertas.length})</Titulo>
       <div className="flex flex-col gap-2">
-        {ALERTAS.filter((a) => niveles.some((n) => a.seccion.includes(NIVEL_NOMBRE[n]))).map((a) => (
-          <button
-            key={a.alumno}
-            type="button"
-            onClick={() => toast('Seguimiento', { description: `Se abriría la ficha de ${a.alumno} con su historial.` })}
-            className="flex items-center gap-3 rounded-[22px] bg-white p-3.5 text-left shadow-sm"
-          >
-            <span className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${a.tipo === 'asistencia' ? 'bg-peach-100 text-peach-700' : a.tipo === 'notas' ? 'bg-lav-100 text-lav-600' : 'bg-coral-100 text-coral-700'}`}>
-              {a.tipo === 'notas' ? <BookX className="size-5" aria-hidden="true" /> : <AlertTriangle className="size-5" aria-hidden="true" />}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{a.alumno}</span>
-              <span className="block text-sm text-muted">{a.motivo}</span>
-              <span className="block text-xs text-muted">{a.seccion}</span>
-            </span>
-          </button>
-        ))}
+        {!x.alertas.length && <Vacio>Sin alertas.</Vacio>}
+        {x.alertas.slice(0, 4).map((y) => <Fila key={y.a.id} icono={y.tipo === 'notas' ? <BookX className="size-5" /> : <AlertTriangle className="size-5" />} color={y.tipo === 'notas' ? 'bg-lav-100 text-lav-600' : 'bg-peach-100 text-peach-700'} titulo={nombreCorto(y.a)} detalle={<>{y.motivo}<span className="block text-xs">{dondeEstudia(d, y.a)}</span></>} onPress={() => ir('alumnos', y.a.id)} />)}
       </div>
-
-      {multiSede && sedeActual === 'todas' && (
-        <>
-          <Titulo>Sedes</Titulo>
-          <div className="flex flex-col gap-2">
-            {config.sedes.map((s) => {
-              const ks = KPI_SEDE[s.id] ?? KPI_SEDE.central
-              return (
-                <button key={s.id} type="button" onClick={() => set({ sedeActual: s.id })} className="flex items-center gap-3 rounded-[22px] bg-white p-3 text-left shadow-sm">
-                  <IlusSede color={s.color} className="h-12 w-14 shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{s.nombre}</span>
-                    <span className="block text-sm text-muted">{s.distrito} · {s.alumnos.toLocaleString('es-PE')} alumnos</span>
-                  </span>
-                  <span className="text-right">
-                    <span className="block font-extrabold tabular">{ks.asistencia}%</span>
-                    <span className="block text-xs text-muted">asistencia</span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </>
-      )}
-
+      {multiSede && sede === 'todas' && <><Titulo>Sedes</Titulo><div className="flex flex-col gap-2">{x.sedes.map(({ s, n, v }) => <button key={s.id} type="button" onClick={() => ver({ sede: s.id })} className="flex items-center gap-3 rounded-[22px] bg-white p-3 text-left shadow-sm"><IlusSede color={s.color} className="h-12 w-14 shrink-0" /><span className="min-w-0 flex-1"><span className="block font-semibold">{s.nombre}</span><span className="block text-sm text-muted">{s.distrito} · {miles(n)} alumnos</span></span><span className="text-right"><span className="block font-extrabold tabular">{n ? `${v}%` : '—'}</span><span className="block text-xs text-muted">hoy</span></span></button>)}</div></>}
       <Titulo>Acciones</Titulo>
       <div className="grid grid-cols-2 gap-2.5">
-        <AccionTarjeta icono={FileSpreadsheet} color="text-mint-700" texto="Exportar para SIAGIE" onPress={() => toast.success('Nómina lista', { description: 'Archivo en el formato de carga del SIAGIE (por confirmar con la UGEL).' })} />
-        <AccionTarjeta icono={UserPlus} color="text-sky-700" texto="Admisión 2028" onPress={() => ir('admision')} />
+        <AccionTarjeta icono={FileCheck2} color="text-mint-700" texto="Nómina por sección" onPress={() => setNomina(true)} />
+        <AccionTarjeta icono={UserPlus} color="text-sky-700" texto="Admisión y matrícula" onPress={() => ir('admision')} />
         <AccionTarjeta icono={ShieldAlert} color="text-coral-700" texto="Convivencia" onPress={() => ir('convivencia')} />
         <AccionTarjeta icono={Building2} color="text-lav-600" texto="Configurar colegio" onPress={() => ir('configuracion')} />
       </div>
+      <Nomina abierta={nomina} cerrar={() => setNomina(false)} />
     </Pantalla>
   )
 }
 
-// ---------- Configuración del colegio ----------
-const NUEVAS_SEDES: Omit<Sede, 'id'>[] = [
-  { nombre: 'Sede Este', distrito: 'Ate', alumnos: 0, color: 'sky' },
-  { nombre: 'Sede Oeste', distrito: 'San Miguel', alumnos: 0, color: 'lav' },
-  { nombre: 'Sede Callao', distrito: 'Callao', alumnos: 0, color: 'peach' },
-]
-
+const NUEVAS: Omit<Sede, 'id'>[] = [{ nombre: 'Sede Este', distrito: 'Ate', color: 'sky' }, { nombre: 'Sede Oeste', distrito: 'San Miguel', color: 'lav' }, { nombre: 'Sede Callao', distrito: 'Callao', color: 'peach' }]
 export function Configuracion() {
-  const { config, setConfig, set, sedeActual } = useApp()
-  const niveles = (Object.keys(config.niveles) as Nivel[]).filter((n) => config.niveles[n])
-
-  const agregarSede = () => {
-    const libre = NUEVAS_SEDES.find((s) => !config.sedes.some((x) => x.nombre === s.nombre))
-    if (!libre) return
-    setConfig({ sedes: [...config.sedes, { ...libre, id: libre.nombre.toLowerCase().replace(/\s/g, '-') }] })
-  }
-  const quitarSede = (id: string) => {
-    setConfig({ sedes: config.sedes.filter((s) => s.id !== id) })
-    if (sedeActual === id) set({ sedeActual: 'todas' })
-  }
-
+  const { d, configurar, sede, ver, esPrivada } = useApp()
+  const c = d.config
+  const niveles = NIVELES.filter((n) => c.niveles[n])
+  const [nombre, setNombre] = useState(c.colegio)
+  const [pen, setPen] = useState({ inicial: String(c.pension.inicial), primaria: String(c.pension.primaria), secundaria: String(c.pension.secundaria), ingreso: String(c.cuotaIngreso) })
+  const num = (v: string) => v.replace(/\D/g, '').slice(0, 5)
+  const mal = (v: string) => (Number(v) >= 50 ? '' : 'Desde S/ 50')
+  const agregar = () => { const l = NUEVAS.find((s) => !c.sedes.some((x) => x.nombre === s.nombre)); if (l) configurar({ sedes: [...c.sedes, { ...l, id: l.nombre.toLowerCase().replace(/\s/g, '-') }] }) }
+  const caja = 'mt-3 rounded-[28px] bg-white p-5 shadow-sm'
   return (
     <Pantalla encabezado={<Encabezado titulo="Configuración" />}>
-      <p className="text-[15px] text-muted">Un solo sistema para colegios privados y públicos, con uno o varios niveles y sedes. Los cambios se ven al instante en toda la app.</p>
-
-      <section className="mt-5 rounded-[28px] bg-white p-5 shadow-sm">
-        <TextField fullWidth value={config.colegio} onChange={(v) => setConfig({ colegio: v })} id="conf-nombre">
-          <Label>Nombre del colegio</Label>
-          <Input className="h-12 text-base" />
-        </TextField>
-      </section>
-
-      <section className="mt-3 rounded-[28px] bg-white p-5 shadow-sm">
-        <RadioGroup value={config.gestion} onChange={(v) => setConfig({ gestion: v as typeof config.gestion })}>
+      <p className="text-[15px] text-muted">Un solo sistema para colegios privados y públicos. Los cambios se ven al instante.</p>
+      <section className={caja}><Campo id="conf-n" label="Nombre del colegio" valor={nombre} onChange={(v) => { setNombre(v); if (v.trim().length > 3) configurar({ colegio: v }) }} error={nombre.trim().length > 3 ? '' : 'Escribe el nombre'} /></section>
+      <section className={caja}>
+        <RadioGroup value={c.gestion} onChange={(v) => configurar({ gestion: v as typeof c.gestion })}>
           <Label className="text-base font-bold">Tipo de gestión</Label>
-          <Radio value="privada" className="mt-2">
-            <Radio.Content>
-              <Radio.Control><Radio.Indicator /></Radio.Control>
-              <span>
-                <span className="block font-semibold">Privada</span>
-                <Description>Activa pensiones, boletas electrónicas y Libro de Reclamaciones.</Description>
-              </span>
-            </Radio.Content>
-          </Radio>
-          <Radio value="publica" className="mt-2">
-            <Radio.Content>
-              <Radio.Control><Radio.Indicator /></Radio.Control>
-              <span>
-                <span className="block font-semibold">Pública (nacional)</span>
-                <Description>Sin cobros: se ocultan pensiones y morosidad.</Description>
-              </span>
-            </Radio.Content>
-          </Radio>
+          {([['privada', 'Privada', 'Pensiones, boletas y Libro de Reclamaciones.'], ['publica', 'Pública (nacional)', 'Sin cobros: matrícula gratuita y sin pensiones.']] as const).map(([v, t, x]) => <Radio key={v} value={v} className="mt-2"><Radio.Content><Radio.Control><Radio.Indicator /></Radio.Control><span><span className="block font-semibold">{t}</span><Description>{x}</Description></span></Radio.Content></Radio>)}
         </RadioGroup>
       </section>
-
-      <section className="mt-3 rounded-[28px] bg-white p-5 shadow-sm">
-        <CheckboxGroup
-          value={niveles}
-          onChange={(v) => {
-            if (v.length === 0) {
-              toast.warning('Debe quedar al menos un nivel')
-              return
-            }
-            setConfig({ niveles: { inicial: v.includes('inicial'), primaria: v.includes('primaria'), secundaria: v.includes('secundaria') } })
-          }}
-        >
+      {esPrivada && (
+        <section className={caja}>
+          <p className="text-base font-bold">Costos</p><p className="text-sm text-muted">La matrícula cuesta lo mismo que una pensión: por ley no puede superarla.</p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            {NIVELES.map((n) => <Campo key={n} id={`pen-${n}`} label={`Pensión ${NIVEL_NOMBRE[n].toLowerCase()}`} modo="numeric" valor={pen[n]} onChange={(v) => setPen({ ...pen, [n]: num(v) })} error={mal(pen[n])} />)}
+            <Campo id="pen-i" label="Cuota de ingreso" modo="numeric" valor={pen.ingreso} onChange={(v) => setPen({ ...pen, ingreso: num(v) })} />
+          </div>
+          <Button className="mt-3" variant="secondary" fullWidth isDisabled={NIVELES.some((n) => mal(pen[n]))} onPress={() => { configurar({ pension: { inicial: +pen.inicial, primaria: +pen.primaria, secundaria: +pen.secundaria }, cuotaIngreso: +pen.ingreso }); toast.success('Costos actualizados', { description: 'Se aplican a las cuotas que aún no se pagan.' }) }}>Guardar costos</Button>
+        </section>
+      )}
+      <section className={caja}>
+        <CheckboxGroup value={niveles} onChange={(v) => { if (!v.length) { toast.warning('Debe quedar al menos un nivel'); return } configurar({ niveles: { inicial: v.includes('inicial'), primaria: v.includes('primaria'), secundaria: v.includes('secundaria') } }) }}>
           <Label className="text-base font-bold">Niveles que ofrece</Label>
-          <Description>Por ejemplo, solo primaria, solo secundaria o los tres.</Description>
-          {(['inicial', 'primaria', 'secundaria'] as Nivel[]).map((n) => (
-            <Checkbox key={n} value={n} className="mt-2">
-              <Checkbox.Content>
-                <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
-                {NIVEL_NOMBRE[n]}
-              </Checkbox.Content>
-            </Checkbox>
-          ))}
+          {NIVELES.map((n) => <Checkbox key={n} value={n} className="mt-2"><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>{NIVEL_NOMBRE[n]}</Checkbox.Content></Checkbox>)}
         </CheckboxGroup>
       </section>
-
-      <section className="mt-3 rounded-[28px] bg-white p-5 shadow-sm">
-        <div className="flex items-center justify-between">
-          <p className="text-base font-bold">Sedes</p>
-          <Button size="sm" variant="secondary" onPress={agregarSede} isDisabled={config.sedes.length >= 6}>
-            <Plus className="size-4" /> Agregar
-          </Button>
-        </div>
-        <p className="mt-1 text-sm text-muted">{config.sedes.length === 1 ? 'Con una sola sede no se muestran selectores de sede.' : `${config.sedes.length} sedes: aparece el selector de sede en el panel y el menú.`}</p>
-        <ul className="mt-3 flex flex-col gap-2">
-          {config.sedes.map((s) => (
-            <li key={s.id} className="flex items-center gap-3 rounded-2xl bg-lav-50 p-2 pr-2">
-              <IlusSede color={s.color} className="h-10 w-12 shrink-0" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">{s.nombre}</span>
-                <span className="block text-xs text-muted">{s.distrito}</span>
-              </span>
-              <Button isIconOnly size="sm" variant="ghost" aria-label={`Quitar ${s.nombre}`} isDisabled={config.sedes.length === 1} onPress={() => quitarSede(s.id)}>
-                <Trash2 className="size-4" />
-              </Button>
-            </li>
-          ))}
-        </ul>
+      <section className={caja}>
+        <div className="flex items-center justify-between"><p className="text-base font-bold">Sedes</p><Button size="sm" variant="secondary" onPress={agregar} isDisabled={c.sedes.length >= 6}><Plus className="size-4" /> Agregar</Button></div>
+        <ul className="mt-3 flex flex-col gap-2">{c.sedes.map((s) => <li key={s.id} className="flex items-center gap-3 rounded-2xl bg-lav-50 p-2"><IlusSede color={s.color} className="h-10 w-12 shrink-0" /><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{s.nombre}</span><span className="block text-xs text-muted">{s.distrito}</span></span><Button isIconOnly size="sm" variant="ghost" aria-label={`Quitar ${s.nombre}`} isDisabled={c.sedes.length === 1} onPress={() => { if (sede === s.id) ver({ sede: 'todas' }); configurar({ sedes: c.sedes.filter((y) => y.id !== s.id) }) }}><Trash2 className="size-4" /></Button></li>)}</ul>
+        <p className="mt-2 text-xs text-muted">Quitar una sede oculta sus alumnos en la prueba; no los borra.</p>
       </section>
-
-      <section className="mt-3 rounded-[28px] bg-white p-5 shadow-sm">
-        <RadioGroup value={config.periodo} onChange={(v) => setConfig({ periodo: v as typeof config.periodo })} orientation="horizontal">
+      <section className={caja}>
+        <RadioGroup value={c.periodo} onChange={(v) => configurar({ periodo: v as typeof c.periodo })}>
           <Label className="text-base font-bold">Periodos de evaluación</Label>
-          <div className="mt-2 flex gap-4">
-            <Radio value="bimestre">
-              <Radio.Content>
-                <Radio.Control><Radio.Indicator /></Radio.Control>
-                4 bimestres
-              </Radio.Content>
-            </Radio>
-            <Radio value="trimestre">
-              <Radio.Content>
-                <Radio.Control><Radio.Indicator /></Radio.Control>
-                3 trimestres
-              </Radio.Content>
-            </Radio>
-          </div>
+          <div className="mt-2 flex gap-5">{([['bimestre', '4 bimestres'], ['trimestre', '3 trimestres']] as const).map(([v, t]) => <Radio key={v} value={v}><Radio.Content><Radio.Control><Radio.Indicator /></Radio.Control>{t}</Radio.Content></Radio>)}</div>
         </RadioGroup>
         <p className="mt-5 text-base font-bold">Escala de calificación 2027</p>
-        <div className="mt-2 flex flex-col gap-2">
-          {[
-            { g: 'Inicial y 1.° de primaria', e: 'Literal: AD, A, B, C', on: config.niveles.inicial || config.niveles.primaria },
-            { g: '2.° de primaria a 5.° de secundaria', e: 'Vigesimal: 0 a 20', on: config.niveles.primaria || config.niveles.secundaria },
-          ]
-            .filter((x) => x.on)
-            .map((x) => (
-              <div key={x.g} className="flex items-center justify-between gap-3 rounded-2xl bg-lav-50 p-3">
-                <span className="text-sm font-semibold">{x.g}</span>
-                <Chip size="sm" variant="soft" color="accent">{x.e}</Chip>
-              </div>
-            ))}
-        </div>
-        <Alert status="accent" className="mt-3">
-          <Alert.Indicator><Info className="size-5" /></Alert.Indicator>
-          <Alert.Content>
-            <Alert.Description>El MINEDU anunció la vuelta a la escala de 0 a 20 en 2027. La escala se configura por grado para ajustarla cuando salga la norma final.</Alert.Description>
-          </Alert.Content>
-        </Alert>
+        <div className="mt-2 flex flex-col gap-2">{[['Inicial y 1.° de primaria', 'AD, A, B, C'], ['Desde 2.° de primaria', '0 a 20'], ['Conducta', '0 a 20']].map(([g, e]) => <div key={g} className="flex items-center justify-between gap-3 rounded-2xl bg-lav-50 p-3"><span className="text-sm font-semibold">{g}</span><Chip size="sm" variant="soft" color="accent">{e}</Chip></div>)}</div>
+        <Alert status="accent" className="mt-3"><Alert.Indicator><Info className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>Mínimo aprobatorio: 11. Clases del {fechaCorta('2027-03-08')} al {fechaCorta('2027-12-17')}.</Alert.Description></Alert.Content></Alert>
       </section>
-
-      <section className="mt-3 rounded-[28px] bg-white p-5 shadow-sm">
-        <p className="text-base font-bold">Módulos</p>
-        <div className="mt-3 flex flex-col gap-4">
-          {[
-            { t: 'Pensiones y boletas', d: config.gestion === 'privada' ? 'Cobros, Yape/Plin y boletas SUNAT' : 'No disponible en gestión pública', on: config.gestion === 'privada', dis: true },
-            { t: 'Libro de Reclamaciones virtual', d: 'Obligatorio en colegios privados', on: config.gestion === 'privada', dis: true },
-            { t: 'Convivencia e incidencias', d: 'Libro de Registro de Incidencias', on: true, dis: false },
-            { t: 'Tareas en línea', d: 'Entregas desde la app', on: true, dis: false },
-          ].map((m) => (
-            <Interruptor key={m.t} titulo={m.t} descripcion={m.d} defaultSelected={m.on} isSelected={m.dis ? m.on : undefined} isDisabled={m.dis} />
-          ))}
-        </div>
-      </section>
-
-      <Button fullWidth size="lg" className="mt-5" onPress={() => toast.success('Configuración guardada')}>
-        Guardar cambios
-      </Button>
     </Pantalla>
   )
 }
