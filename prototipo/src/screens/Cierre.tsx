@@ -184,7 +184,7 @@ function CierreDireccion() {
   const pend = rects.filter((x) => x.estado === 'pendiente')
   const docentes = useMemo(() => {
     const m = new Map<string, { n: number; donde: string[]; recordado: boolean }>()
-    for (const x of t.faltan) { const q = quienRegistra(x.s, x.area); const y = m.get(q) ?? { n: 0, donde: [], recordado: true }; y.n++; y.donde.push(`${x.s.nombre} ${x.area === CONDUCTA.nombre ? '(conducta)' : ''}`.trim()); y.recordado &&= !!d.recordatorios[`reg|${per}|${x.s.id}|${x.area}`]; m.set(q, y) }
+    for (const x of t.faltan) { const q = quienRegistra(d, x.s, x.area); const y = m.get(q) ?? { n: 0, donde: [], recordado: true }; y.n++; y.donde.push(`${x.s.nombre} ${x.area === CONDUCTA.nombre ? '(conducta)' : ''}`.trim()); y.recordado &&= !!d.recordatorios[`reg|${per}|${x.s.id}|${x.area}`]; m.set(q, y) }
     return [...m].sort((x, y) => y[1].n - x[1].n)
   }, [t, d, per])
   const porRecordar = docentes.filter(([, x]) => !x.recordado).length
@@ -206,7 +206,7 @@ function CierreDireccion() {
           )}
       {!todo && <Fechas per={per} />}
 
-      {pend.length > 0 && <><Titulo>Rectificaciones por aprobar</Titulo><div className="flex flex-col gap-2">{pend.map((x) => <TarjetaRect key={x.id} x={x}><p className="mt-1 text-xs text-muted">La pide {quienRegistra(seccionPor(d, alumnoPor(d, x.alumno)!.seccion)!, x.area)} · {fechaMedia(x.fecha)}</p><div className="mt-3 flex gap-2"><Button size="sm" variant="secondary" className="flex-1" onPress={() => { setNo(x); setResp('') }}>No aprobar</Button><Button size="sm" className="flex-1" onPress={() => hacer((y) => C.resolverRectificacion(y, x.id, true, ''), 'Nota corregida', 'La libreta se actualizó y se avisó a la familia.')}>Aprobar</Button></div></TarjetaRect>)}</div></>}
+      {pend.length > 0 && <><Titulo>Rectificaciones por aprobar</Titulo><div className="flex flex-col gap-2">{pend.map((x) => <TarjetaRect key={x.id} x={x}><p className="mt-1 text-xs text-muted">La pide {quienRegistra(d, seccionPor(d, alumnoPor(d, x.alumno)!.seccion)!, x.area)} · {fechaMedia(x.fecha)}</p><div className="mt-3 flex gap-2"><Button size="sm" variant="secondary" className="flex-1" onPress={() => { setNo(x); setResp('') }}>No aprobar</Button><Button size="sm" className="flex-1" onPress={() => hacer((y) => C.resolverRectificacion(y, x.id, true, ''), 'Nota corregida', 'La libreta se actualizó y se avisó a la familia.')}>Aprobar</Button></div></TarjetaRect>)}</div></>}
 
       {!antes && docentes.length > 0 && (
         <>
@@ -252,18 +252,18 @@ function DetalleSeccion({ per, id, cerrar, alCerrar, verDoc, puede }: { per: num
   const lista_ = regs.every((x) => x.r.estado === 'entregado')
   if (dev) {
     return (
-      <Hoja abierta cerrar={() => setDev(null)} titulo="Devolver registro" detalle={`${s.nombre} · ${dev} · ${quienRegistra(s, dev)}`} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => C.devolverRegistro(x, per, id, dev, obs), 'Registro devuelto', 'El docente lo puede corregir y volver a entregar.')) setDev(null) }}>Devolver</Button>}>
+      <Hoja abierta cerrar={() => setDev(null)} titulo="Devolver registro" detalle={`${s.nombre} · ${dev} · ${quienRegistra(d, s, dev)}`} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => C.devolverRegistro(x, per, id, dev, obs), 'Registro devuelto', 'El docente lo puede corregir y volver a entregar.')) setDev(null) }}>Devolver</Button>}>
         <Campo id="dv-o" label="Qué debe corregir" area valor={obs} onChange={setObs} placeholder="Ej.: revisar las notas de la competencia 3, hay 9 alumnos por debajo de 11" />
       </Hoja>
     )
   }
   return (
-    <Hoja abierta cerrar={cerrar} titulo={`${s.nombre} · ${nombrePeriodo(d, per)}`} detalle={`${lista(d, id).length} alumnos · tutoría: ${quienRegistra(s, CONDUCTA.nombre)}`}
+    <Hoja abierta cerrar={cerrar} titulo={`${s.nombre} · ${nombrePeriodo(d, per)}`} detalle={`${lista(d, id).length} alumnos · tutoría: ${quienRegistra(d, s, CONDUCTA.nombre)}`}
       pie={<><Button size="lg" variant="secondary" className="flex-1" onPress={() => verDoc({ tipo: 'consolidado', seccion: id, periodo: per })}><FileText className="size-5" /> Consolidado</Button>{!cierre && <Button size="lg" className="flex-1" isDisabled={!lista_ || !puede} onPress={alCerrar}><Lock className="size-5" /> Cerrar</Button>}</>}>
       <ul className="flex flex-col divide-y divide-separator">
         {regs.map(({ ar, r, v }) => (
           <li key={ar.nombre} className="py-2.5">
-            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-sm font-semibold leading-snug">{ar.nombre}</p><p className="text-xs text-muted">{quienRegistra(s, ar.nombre)}{r.fecha ? ` · ${fechaCorta(r.fecha)}` : ''}</p></div>
+            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-sm font-semibold leading-snug">{ar.nombre}</p><p className="text-xs text-muted">{quienRegistra(d, s, ar.nombre)}{r.fecha ? ` · ${fechaCorta(r.fecha)}` : ''}</p></div>
               {r.estado === 'entregado' && !cierre ? <Button size="sm" variant="ghost" onPress={() => { setDev(ar.nombre); setObs('') }}>Devolver</Button> : <Chip size="sm" variant="soft" color={ESTADO[r.estado].c}>{ESTADO[r.estado].t}</Chip>}</div>
             {r.estado === 'entregado' && <p className="mt-0.5 text-xs">{v.promedio !== null && <>Promedio <b>{v.promedio.toFixed(1)}</b> · </>}<span className={v.bajas / (v.evaluados || 1) > 0.25 ? 'font-semibold text-coral-700' : ''}>{v.bajas} {v.promedio !== null ? `por debajo de ${NOTA_MINIMA}` : 'en C'}</span></p>}
             {r.estado === 'observado' && <p className="mt-0.5 text-xs text-peach-700">{r.obs}</p>}

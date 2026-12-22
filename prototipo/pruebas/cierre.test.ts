@@ -77,12 +77,12 @@ test('dirección cierra solo lo completo y después del fin del periodo', () => 
   assert.ok(t.listas.length > 35 && t.listas.length < 60, `listas ${t.listas.length}`)
   assert.throws(() => C.cerrarSecciones(d, 1, [P4A.id], PATRICIA), /falta el registro de/)
   // Los docentes simulados entregan al día siguiente del recordatorio
-  const simulados = t.faltan.filter((x) => !R.cargoDe(x.s, x.area))
+  const simulados = t.faltan.filter((x) => !R.cargoDe(D, x.s, x.area))
   assert.ok(simulados.length > 3 && simulados.length < 30, `atrasados ${simulados.length}`)
   const [r, n] = C.recordarRegistros(d, 1, t.faltan)
   assert.ok(n > 3)
   assert.throws(() => C.recordarRegistros(r, 1, t.faltan), /Ya se les recordó/)
-  assert.ok(C.tablero(A.pasarDia(r), 1).faltan.every((x) => R.cargoDe(x.s, x.area)))
+  assert.ok(C.tablero(A.pasarDia(r), 1).faltan.every((x) => R.cargoDe(D, x.s, x.area)))
 })
 
 test('cerrar entrega la libreta, bloquea las notas y avisa a SIAGIE', () => {

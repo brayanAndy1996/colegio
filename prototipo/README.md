@@ -36,6 +36,16 @@ Para probar dos perfiles a la vez, abre dos pestañas: comparten los datos, pero
 
 La rectificación se puede probar desde el primer día, con el I bimestre ya cerrado.
 
+## Probar el generador de horarios
+
+1. Entra como Patricia, abre **Horarios** y toca **Preparar un cambio**.
+2. Abre a Carlos y marca **Lun**: no podrá dictar los lunes.
+3. Toca **Generar horario**. Con "Cambiar lo menos posible" se mueven unos pocos bloques.
+4. Toca un bloque para moverlo o fijarlo, y publica desde el lunes 24 de mayo.
+5. Rosa y Carlos reciben el aviso y ven el horario nuevo; hasta ese lunes sigue el anterior.
+
+`npm run horario` recalcula el horario con que empieza el año. Solo hace falta si cambian el plan de estudios, las secciones o el reparto de docentes.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -43,7 +53,8 @@ React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
 ```
 src/dominio/     reglas, sin pantallas
   base.ts        calendario 2027, fechas y validaciones
-  catalogo.ts    grados, áreas, secciones, personal y horarios
+  catalogo.ts    grados, áreas, plan de estudios, secciones y reparto de docentes
+  horario.ts     generador y validador de horarios
   poblacion.ts   alumnos y familias ficticios (siempre los mismos)
   inicio.ts      situación inicial: lunes 17 de mayo de 2027
   reglas.ts      lo que se calcula: vacantes, asistencia, notas, cuotas, alertas
@@ -70,8 +81,9 @@ npm run archivo && npx vite preview --port 4173
 npm run test:navegador
 ```
 
-- `reglas.test.ts`: edades, vacantes, pagos, notas y horarios.
+- `reglas.test.ts`: edades, vacantes, pagos y notas.
+- `horario.test.ts`: plan de estudios, reparto de docentes, generador, validador, casos imposibles y publicación.
 - `cierre.test.ts`: fechas, entrega, cierre, rectificación, promoción por grado y recuperación.
 - `recorrido.cjs`: una familia matricula a una alumna y la ven secretaría, docente y dirección.
-- `procesos.cjs`: cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, convivencia, tópico y otros, sobre el archivo único.
+- `procesos.cjs`: horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, convivencia, tópico y otros, sobre el archivo único.
 - `pantallas.cjs`: abre todas las pantallas de cada perfil, en cuatro momentos del año, y busca errores y desbordes.

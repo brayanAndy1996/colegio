@@ -10,7 +10,8 @@
     "test": "node --test pruebas/*.test.ts",
     "test:navegador": "node pruebas/recorrido.cjs && node pruebas/pantallas.cjs && node pruebas/procesos.cjs",
     "lint": "oxlint",
-    "preview": "vite preview --port 4173"
+    "preview": "vite preview --port 4173",
+    "horario": "node herramientas/horario-base.ts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

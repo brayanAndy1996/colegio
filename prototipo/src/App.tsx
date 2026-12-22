@@ -10,7 +10,8 @@ import { hitos } from './dominio/reglas'
 import { DemoCtx, MenuProvider } from './components/ui'
 import { Bienvenida, CUENTAS, Ingreso, Perfil } from './screens/Acceso'
 import { AsistenciaFamilia, InicioFamilia, NotasFamilia } from './screens/Familia'
-import { Avisos, Comunicados, Horario, Pagos, Tareas } from './screens/Gestiones'
+import { Avisos, Comunicados, Pagos, Tareas } from './screens/Gestiones'
+import { Horario, Horarios } from './screens/Horarios'
 import { InicioDocente, RegistroNotas, TomarAsistencia } from './screens/Docente'
 import { Cierre } from './screens/Cierre'
 import { Configuracion, InicioDireccion } from './screens/Direccion'
@@ -20,7 +21,7 @@ import { Directorio, FichaFamilia } from './screens/Alumnos'
 import { Cobranza, Convivencia, Tramites } from './screens/Servicios'
 import { Carne, InicioAlumno } from './screens/Alumno'
 import { Biblioteca, Comedor, Movilidad } from './screens/Vida'
-import { Ambientes, Horarios, Personal, Reportes, Topico } from './screens/Operacion'
+import { Ambientes, Personal, Reportes, Topico } from './screens/Operacion'
 
 function Ruteo() {
   const { ruta, rol, alumno } = useApp()

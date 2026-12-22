@@ -4,9 +4,9 @@ import { FileText, HeartPulse, Pencil, Plus, QrCode, ShieldCheck, Trash2 } from 
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
 import { fechaCorta, fechaDoc, fechaMedia, iso, miles, soles, soloDigitos, titulo, validar, mesEscolar } from '../dominio/base'
-import { GRADO, NIVELES, NIVEL_NOMBRE, SECCIONES_DOCENTE } from '../dominio/catalogo'
+import { GRADO, NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
 import {
-  alertas, alumnosDe2027, apoderadoPor, areasEnRiesgo, buscarAlumnos, cuotas, deuda, dondeEstudia, gradoDe, nombreCorto, nombreLista, periodos, promedio, resumenAsistencia, saludDe, seccionPor, situacionDe, SITUACION, ultimoPeriodo,
+  alertas, alumnosDe2027, apoderadoPor, areasEnRiesgo, buscarAlumnos, cuotas, deuda, dondeEstudia, gradoDe, nombreCorto, nombreLista, periodos, promedio, resumenAsistencia, saludDe, seccionPor, seccionesDocente, situacionDe, SITUACION, ultimoPeriodo,
 } from '../dominio/reglas'
 import type { Alumno, Nivel, Salud } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
@@ -90,7 +90,7 @@ export function Directorio() {
   const [tope, setTope] = useState(30)
   const [id, setId] = useState(param)
   const docente = rol === 'docente'
-  const mias = (SECCIONES_DOCENTE[dni] ?? []).map((x) => x.seccion)
+  const mias = seccionesDocente(d, dni).map((x) => x.id)
   const base = useMemo(() => alumnosDe2027(d).filter((a) => { const s = seccionPor(d, a.seccion)!; return docente ? mias.includes(s.id) : sede === 'todas' || s.sede === sede }), [d, sede, docente, mias.join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const enAlerta = useMemo(() => new Map(alertas(d, base).map((x) => [x.a.id, x.motivo])), [d, base])
   const lista = useMemo(() => buscarAlumnos(base, q).filter((a) => (nivel === 'todos' ? true : nivel === 'alerta' ? enAlerta.has(a.id) : gradoDe(d, a).nivel === nivel) && (sec === 'todas' || a.seccion === sec)).sort((x, y) => nombreLista(x).localeCompare(nombreLista(y), 'es')), [d, base, q, nivel, sec, enAlerta])

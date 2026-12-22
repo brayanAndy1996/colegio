@@ -4,8 +4,8 @@ import { BookOpenCheck, CalendarDays, FileBadge, FileText, Info, LogOut, Noteboo
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
 import { fechaMedia, mayus, relativa, semilla, soles, soloDigitos, sumarHabiles, mesEscolar } from '../dominio/base'
-import { NIVEL_NOMBRE, NIVELES, SECCIONES_DOCENTE, empleado } from '../dominio/catalogo'
-import { alumnoPor, alumnosDe2027, cobranza, cuotas, dondeEstudia, gradoDe, nombreCorto, plazo, seccionPor } from '../dominio/reglas'
+import { NIVEL_NOMBRE, NIVELES, empleado } from '../dominio/catalogo'
+import { alumnoPor, alumnosDe2027, cobranza, cuotas, dondeEstudia, gradoDe, nombreCorto, plazo, seccionPor, seccionesDocente } from '../dominio/reglas'
 import type { EstadoTramite, Incidencia, Reclamo, Tramite } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
 import { IlusAlcancia } from '../components/Ilustraciones'
@@ -123,7 +123,7 @@ export function Convivencia() {
   const { d, rol, dni, yo, hacer, secciones } = useApp()
   const quien = nombreCorto(yo)
   const docente = rol === 'docente'
-  const misSec = (SECCIONES_DOCENTE[dni] ?? []).map((x) => x.seccion)
+  const misSec = seccionesDocente(d, dni).map((x) => x.id)
   const visibles = d.incidencias.filter((i) => seccionPor(d, i.seccion) && (!docente || misSec.includes(i.seccion) || i.registra === quien))
   const [filtro, setFiltro] = useState<'abiertas' | 'cerradas'>('abiertas')
   const [nueva, setNueva] = useState(false)

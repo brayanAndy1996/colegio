@@ -9,7 +9,7 @@ import type { Apoderado, Datos, GradoId, Postulacion, Tarea } from './tipos.ts'
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 6
+export const VERSION = 7
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}` })
@@ -65,6 +65,8 @@ export function datosIniciales(): Datos {
     rectificaciones: [],
     siagieNotas: {},
     recuperacion: {},
+    horarios: [],
+    borradores: {},
     tareas: [
       t('t1', 'P4-A', 'Matemática', '99200001', 'Fracciones homogéneas', 'Resolver los ejercicios 1 al 12 de la página 48 del cuaderno de trabajo y explicar el ejercicio 12 con un dibujo.', '14', '18'),
       t('t2', 'P4-A', 'Comunicación', '99200003', 'Leyenda de mi región', 'Escribir una leyenda corta (una página) sobre la región de un familiar. Puede llevar ilustración.', '13', '20'),

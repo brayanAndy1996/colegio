@@ -9,19 +9,22 @@ import {
   LETRA_TEXTO, NE, SITUACION, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, lista, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
   periodos, promedio, resumenAsistencia, saludDe, seccionPor, siguienteDe, situacionDe, versionLibreta,
 } from '../dominio/reglas'
+import type { Clase } from '../dominio/reglas'
 import type { Reclamo } from '../dominio/tipos'
+import { Leyenda, Semana } from './Semana'
 import { Hoja, Nota } from './ui'
 
 export type Doc =
   | { tipo: 'constancia-matricula' | 'constancia-estudios' | 'certificado' | 'ficha-matricula'; alumno: string; codigo?: string }
   | { tipo: 'libreta'; alumno: string; periodo: number }
   | { tipo: 'consolidado'; seccion: string; periodo: number }
+  | { tipo: 'horario'; titulo: string; detalle: string; dias: Clase[][]; de: 'seccion' | 'docente' }
   | { tipo: 'boleta'; alumno: string; cuota: string }
   | { tipo: 'reclamo'; reclamo: Reclamo }
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', boleta: 'Boleta de venta electrónica', reclamo: 'Hoja de reclamación',
+  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', boleta: 'Boleta de venta electrónica', reclamo: 'Hoja de reclamación',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="text-muted">{k}</span><span className="text-right font-semibold">{v || '—'}</span></p>
 
@@ -69,6 +72,7 @@ function Contenido({ doc }: { doc: Doc }) {
     const r = doc.reclamo
     return <>{cab('Libro de Reclamaciones virtual')}<Linea k="Código" v={r.codigo} /><Linea k="Tipo" v={r.tipo} /><Linea k="Fecha" v={fechaDoc(r.fecha)} /><Linea k="Presenta" v={`${r.nombre} · DNI ${r.dni}`} />{r.monto && <Linea k="Monto reclamado" v={soles(Number(r.monto))} />}<p className="mt-2"><b>Detalle:</b> {r.detalle}</p><p className="mt-1"><b>Pedido:</b> {r.pedido}</p><Linea k="Responder hasta" v={fechaDoc(r.limite)} />{r.respuesta && <p className="mt-2"><b>Respuesta ({fechaDoc(r.respondido!)}):</b> {r.respuesta}</p>}</>
   }
+  if (doc.tipo === 'horario') return <>{cab(doc.detalle)}<p className="mb-2 text-base font-bold">{doc.titulo}</p><Semana dias={doc.dias} de={doc.de} /><Leyenda dias={doc.dias} />{firma('99300002')}</>
   if (doc.tipo === 'consolidado') {
     const s = seccionPor(d, doc.seccion)!
     const cols = areasCierre(s)

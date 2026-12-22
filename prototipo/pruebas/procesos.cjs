@@ -81,6 +81,26 @@ const casos = {
     await entrar('98100001'); await ve(/Libreta del II bimestre/); await foto('familia-inicio'); await boton(/^Libreta del II/).click(); await foto('familia-notas'); await boton('Ver libreta').click(); await ve('Informe de progreso'); await foto('libreta'); await p.getByRole('dialog').getByRole('button', { name: /Close|Cerrar/ }).first().click(); await boton('Ya la revisé').click(); await ve(/La revisaste/)
     await entrar('99300001'); await ve('Notas por registrar en SIAGIE'); await ir('cierre'); await foto('secretaria'); await boton('Ya está en SIAGIE').click(); await ve(/registrada en SIAGIE/)
   },
+  async 'horario: dirección limita a un docente, genera, ajusta y publica; todos ven el cambio desde su lunes'({ entrar, ir, boton, ve, p, foto, noVe }) {
+    await entrar('99300002'); await ir('horarios'); await ve('Sin cruces'); await foto('horario-vigente'); await boton('Preparar un cambio').click()
+    await boton(/^22h Carlos Mendoza/).click(); await ve('Cuándo no puede dictar'); await p.getByRole('button', { name: 'Lunes completo' }).click(); await foto('horario-docente'); await boton('Listo').click(); await ve('7 h sin dictar'); await foto('horario-docentes')
+    await p.getByRole('tab', { name: 'Reglas' }).click(); await ve('Siempre se cumple'); await foto('horario-reglas'); await p.getByRole('tab', { name: 'Docentes' }).click()
+    await boton('Generar horario').click(); await ve('Armando el horario'); await foto('horario-generando'); await p.getByText('Sin cruces: se puede publicar').waitFor({ timeout: 25000 }); await foto('horario-resultado')
+    // Mueve un bloque que choca: se fija ahí y se reacomoda el resto
+    await p.getByRole('button', { name: /^Mar .*Matemática|^Mié .*Matemática|^Jue .*Matemática/ }).first().click(); await ve('Mover a'); await foto('horario-mover'); await p.getByRole('dialog').getByRole('button', { name: /se reacomoda el resto/ }).first().click()
+    await p.getByText('Bloque movido y fijado').first().waitFor({ timeout: 25000 }); await ve('Sin cruces: se puede publicar'); await foto('horario-movido')
+    await boton('Publicar').click(); await ve('Empieza a regir el'); await foto('horario-publicar'); await p.getByRole('dialog').getByRole('button', { name: 'Publicar' }).click(); await ve('Horario publicado desde el lun 24 may'); await ve('Cambio publicado.')
+    await entrar('99200001'); await ve('Hoy tienes'); await ir('avisos'); await ve(/Tu horario cambia desde el lun 24 may/); await ir('horario'); await ve('El horario cambia el lun 24 may'); await boton('Ver el nuevo').click(); await ve('No tienes clases este día'); await p.getByRole('radio', { name: 'Semana completa' }).click(); await foto('horario-docente-nuevo')
+    await entrar('98100001'); await ir('avisos'); await ve(/Nuevo horario desde el lun 24 may/); await ir('horario'); await boton('Ver el nuevo').click(); await p.getByRole('radio', { name: 'Semana completa' }).click(); await foto('horario-familia'); await boton('Copiar o imprimir').click(); await ve('Horario semanal'); await foto('horario-imprimir')
+    await saltar(p, '2027-05-24'); await entrar('99200001'); await ve(/Hoy solo tienes tutoría|Hoy no tienes clases/); await entrar('98100001'); await ir('horario'); await noVe('Ver el nuevo')
+  },
+  async 'horario: reasignar una sección y detectar lo imposible'({ entrar, ir, boton, ve, p, foto }) {
+    await entrar('99300002'); await ir('horarios'); await boton('Preparar un cambio').click(); await boton(/^22h Carlos Mendoza/).click()
+    const fila = p.getByRole('dialog').getByRole('listitem').filter({ hasText: '4.° B' }); await fila.getByRole('button', { name: 'Cambiar' }).click(); await p.getByRole('dialog').getByRole('button', { name: /Pasa a/ }).click(); await p.getByRole('option').first().click(); await ve('Sección reasignada'); await boton('Listo').click()
+    await ve(/tiene 27 horas: el máximo es 26/); await foto('horario-imposible'); if (await boton('Generar horario').isEnabled()) throw new Error('no debía dejar generar')
+    await p.getByRole('tab', { name: 'Reglas' }).click(); await boton('Más: Máximo de horas por docente').click(); await p.getByText(/tiene 27 horas/).waitFor({ state: 'detached' }); await boton('Generar horario').click(); await p.getByText('Sin cruces: se puede publicar').waitFor({ timeout: 25000 })
+    await boton('Descartar borrador').click(); await ve('Preparar un cambio')
+  },
   async 'rectificación después del cierre'({ entrar, ir, boton, ve, campo, p, foto }) {
     await entrar('99200001'); await ir('cierre'); await boton('Pedir rectificación').click(); await p.getByRole('dialog').getByPlaceholder(/Nombre, apellido/).fill('mateo huaman'); await p.getByRole('dialog').getByRole('button', { name: /Mateo Huamán/ }).click()
     await p.getByRole('dialog').getByRole('button', { name: /Competencia/ }).click(); await p.getByRole('option', { name: 'Resuelve problemas de cantidad' }).click(); await campo('rc-n', '19'); await boton('Enviar a dirección').click(); await ve('Explica el motivo con más detalle'); await campo('rc-m', 'No se sumó la práctica 3, que rindió después'); await foto('pedir-rectificacion'); await boton('Enviar a dirección').click(); await ve('Pedido enviado')

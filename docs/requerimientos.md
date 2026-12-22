@@ -18,7 +18,7 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, usa el carné, la biblioteca y el comedor |
 | Docente | Toma asistencia, registra y entrega notas, crea tareas, envía comunicados, registra incidencias |
 | Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra en caja, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, cierra periodos, aprueba rectificaciones, responde reclamos, cierra casos de convivencia, aprueba permisos, configura |
+| Dirección | Ve indicadores, genera horarios, cierra periodos, aprueba rectificaciones, responde reclamos, cierra casos de convivencia, aprueba permisos, configura |
 
 ## 2. Matrícula de un alumno nuevo
 
@@ -98,6 +98,48 @@ Un **registro** es un área en una sección. La conducta es un registro más, a 
 
 Las condiciones de promoción vigentes están escritas en letras. Mientras el MINEDU no publique cómo se aplican con notas de 0 a 20, la situación final que calcula la prueba es una estimación.
 
+### 3.4. Horarios
+
+Pasos: dirección revisa quién dicta qué → marca cuándo no puede cada docente → ajusta las reglas → genera → mueve o fija bloques → publica desde un lunes → familias, alumnos y docentes lo ven.
+
+**Horas por semana** (de 45 minutos)
+
+| | 1.° y 2.° prim. | 3.° a 6.° prim. | Secundaria |
+| --- | --- | --- | --- |
+| Matemática | 5 | 4 | 4 |
+| Comunicación | 5 | 4 | 4 |
+| Inglés | 2 | 3 | 3 |
+| Personal Social | 3 | 4 | – |
+| Ciencias Sociales | – | – | 3 |
+| Desarrollo Personal, Ciudadanía y Cívica | – | – | 3 |
+| Ciencia y Tecnología | 3 | 4 | 4 |
+| Arte y Cultura | 3 | 3 | 3 |
+| Educación Física | 3 | 3 | 3 |
+| Educación Religiosa | 1 | 1 | 2 |
+| Educación para el Trabajo | – | – | 2 |
+| Tutoría | 2 | 2 | 2 |
+| Libre disponibilidad | 3 | 2 | 2 |
+| **Total** | **30** | **30** | **35** |
+
+Primaria: tabla 6 del Currículo Nacional [14]. Secundaria: cuadro 06 de la RVM 184-2026-MINEDU [15], que rige a los colegios públicos de jornada regular; el privado puede partir de ahí.
+
+| Regla | Origen |
+| --- | --- |
+| Inicial: 6 horas pedagógicas al día con momentos (juego libre, unidad, lonchera, aire libre, cuento, taller) | Oficial, orientaciones del MINEDU [16] |
+| En secundaria, de preferencia, bloques de al menos 2 horas seguidas, salvo en áreas de horas impares | Oficial [15], numeral 5.5.11 |
+| Educación Física: 2 horas seguidas y 1 aparte, con el mismo docente | Oficial [15], numeral 5.5.18; en primaria se aplica por decisión del colegio |
+| Las horas de libre disponibilidad refuerzan las áreas que elija el colegio; en secundaria se prioriza 1 hora de Comunicación | Oficial [14] y [15] |
+| Docente de secundaria pública: 24 a 26 horas de clase dentro de una jornada de 30 | Oficial [15], cuadro 21 |
+| Tope de horas por docente configurable, de 24 a 30 | Colegio |
+| Un docente no puede tener dos clases a la vez ni dictar en una hora que marcó como no disponible | Colegio |
+| Un área no se repite el mismo día en una sección | Colegio |
+| Cupo de la losa: 2 secciones a la vez (configurable) | Colegio |
+| De 1.° a 3.° de primaria la tutora dicta Matemática, Comunicación, Personal Social, Ciencia y Religión | Colegio |
+| Matemática y Comunicación temprano, Educación Física lejos del mediodía y pocas horas libres entre clases | Colegio, como preferencia |
+| Un horario nuevo rige desde un lunes; hasta entonces sigue el anterior | Colegio |
+
+El generador siempre evita los cruces y luego mejora las preferencias. Si no hay solución, dice por qué: horas por encima del tope, poca disponibilidad o falta de losa. Un validador aparte revisa el resultado antes de publicarlo.
+
 ## 4. Pagos y reclamos (solo gestión privada)
 
 | Regla | Origen |
@@ -117,7 +159,8 @@ Las condiciones de promoción vigentes están escritas en letras. Mientras el MI
 
 - **Funciona:** los datos se guardan en el navegador, se comparten entre perfiles y pestañas, y las reglas de este documento se aplican de verdad.
 - **Simulado:** pagos, boletas ante SUNAT, correos, códigos QR, ubicación de la movilidad y registro en SIAGIE. El archivo de notas que descarga secretaría es una tabla propia, no el formato oficial. De los archivos adjuntos solo se guarda el nombre.
-- **Fijo, sin edición:** horarios (se revisan los cruces, pero no se generan), inventario, menú y catálogo de biblioteca.
+- **Fijo, sin edición:** inventario, menú y catálogo de biblioteca.
+- **Límites del generador:** prepara el horario del año en curso, una sede a la vez. No contrata docentes nuevos ni cambia de tutor, y no arma aún el horario 2028.
 
 ## 7. Requisitos para el sistema real
 
@@ -149,3 +192,6 @@ Las condiciones de promoción vigentes están escritas en letras. Mientras el MI
 11. [Aula Creactiva: las notas pueden bajar o subir en los periodos](https://aulacreactiva.pe/normativa/las-notas-pueden-bajar-o-subir-en-los-periodos-que-dice-las-normas/)
 12. [Micole: recuperación pedagógica](https://www.micole.net/pe/articulos/escolarizacion-y-eleccion-de-centro/guia-para-elegir-colegio/recuperacion-pedagogica-en-peru-quien-la-lleva-y-como-funciona)
 13. [Colegio Esclavas, Arequipa: condiciones del servicio 2026](https://esclavasaqp.edu.pe/wp-content/uploads/2026/01/CONDICIONES-DEL-SERVICIO-EDUCATIVO-2026.pdf) (reproduce los cuadros de promoción)
+14. [Currículo Nacional de la Educación Básica, MINEDU](https://www.minedu.gob.pe/curriculo/pdf/curriculo-nacional-2016-2.pdf), páginas 92 y 93
+15. [RVM 184-2026-MINEDU: cuadros de distribución de horas pedagógicas](https://www.minedu.gob.pe/reforma-magisterial/pdf/cuadro-de-horas/2027/rvm_184_2026.pdf)
+16. [MINEDU: orientaciones sobre la jornada diaria en inicial](https://cdn.www.gob.pe/uploads/document/file/7866245/6629448-nivel-inicial-orientaciones-sobre-la-jornada-diaria-de-atencion-ciclos-i-y-ii.pdf) (2025)

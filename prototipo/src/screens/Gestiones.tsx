@@ -3,10 +3,10 @@ import { Alert, Button, Chip, ProgressBar, Label, Tabs } from '@heroui/react'
 import { CalendarDays, CheckCheck, CircleCheck, FileText, Mail, Megaphone, Paperclip, Plus, ShieldCheck } from 'lucide-react'
 import { useApp, type Ruta } from '../store'
 import * as A from '../dominio/acciones'
-import { diaSemana, fechaCorta, fechaLarga, fechaMedia, partes, relativa, semilla, soles, sumarDias, sumarHabiles } from '../dominio/base'
-import { AREAS, GRADO, NIVELES, SECCIONES_DOCENTE, empleado, horarioDe, type Bloque } from '../dominio/catalogo'
+import { fechaCorta, fechaLarga, fechaMedia, relativa, semilla, soles, sumarDias, sumarHabiles } from '../dominio/base'
+import { AREAS, GRADO, NIVELES, empleado } from '../dominio/catalogo'
 import {
-  audienciaTexto, cuotas, destinatarios, entregaDe, estadoTarea, gradoDe, hijosDe, leyo, lista, meLlega, nombreCorto, nombreLista, respuestaDe, seccionPor, tareasDe, type EstadoTarea,
+  audienciaTexto, cuotas, destinatarios, entregaDe, estadoTarea, gradoDe, hijosDe, leyo, lista, meLlega, nombreCorto, nombreLista, respuestaDe, seccionPor, seccionesDocente, tareasDe, type EstadoTarea,
 } from '../dominio/reglas'
 import type { Audiencia, Comunicado, Tarea } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
@@ -88,7 +88,7 @@ function TareasFamilia() {
 
 function TareasDocente() {
   const { d, dni, hacer } = useApp()
-  const secs = (SECCIONES_DOCENTE[dni] ?? []).map((x) => seccionPor(d, x.seccion)).filter((x) => !!x)
+  const secs = seccionesDocente(d, dni)
   const area = empleado(dni)?.area
   const mias = d.tareas.filter((t) => t.docente === dni && secs.some((s) => s.id === t.seccion)).sort((a, b) => b.vence.localeCompare(a.vence))
   const [nueva, setNueva] = useState(false)
@@ -212,7 +212,7 @@ export function Comunicados() {
   const [filtro, setFiltro] = useState<'todos' | 'sinleer' | 'autorizacion'>('todos')
   const [id, setId] = useState(param)
   const [nuevo, setNuevo] = useState(false)
-  const mias = rol === 'docente' ? secciones.filter((s) => (SECCIONES_DOCENTE[dni] ?? []).some((x) => x.seccion === s.id)) : secciones
+  const mias = rol === 'docente' ? seccionesDocente(d, dni) : secciones
   const [f, setF] = useState({ para: rol === 'docente' ? `s:${mias[0]?.id}` : 'colegio', tipo: 'general' as Comunicado['tipo'], titulo: '', cuerpo: '', limite: '' })
   const todos = d.comunicados.filter((c) => meLlega(d, c, dni, rol))
   const sinLeer = (c: Comunicado) => !envia && !leyo(d, c, dni)
@@ -298,43 +298,6 @@ export function Avisos() {
         {avisos.map((a) => (
           <Fila key={a.id} icono={a.canal === 'correo' ? <Mail className="size-5" /> : <Megaphone className="size-5" />} color={a.leido ? 'bg-lav-50 text-muted' : 'bg-lav-100 text-lav-600'} titulo={<span className={a.leido ? '' : 'font-extrabold'}>{a.titulo}</span>} detalle={<>{a.detalle}<span className="block text-xs">{relativa(a.fecha, d.hoy)}, {a.hora}</span></>}
             onPress={a.ruta ? () => { if (a.alumno) ver({ hijo: a.alumno }); ir(a.ruta as Ruta) } : undefined} derecha={!a.leido && <span className="size-2.5 shrink-0 rounded-full bg-accent" role="img" aria-label="Sin leer" />} />
-        ))}
-      </div>
-    </Pantalla>
-  )
-}
-
-// ---------- Horario ----------
-export function Horario() {
-  const { d, rol, dni, alumno } = useApp()
-  const hoy = diaSemana(d.hoy)
-  const [dia, setDia] = useState(String(hoy >= 1 && hoy <= 5 ? hoy : 1))
-  const lunes = sumarDias(d.hoy, 1 - (hoy || 7))
-  const n = Number(dia)
-  let bloques: (Bloque & { extra?: string })[]
-  if (rol === 'docente') {
-    const secs = SECCIONES_DOCENTE[dni] ?? []
-    const yo = nombreCorto(empleado(dni)!)
-    bloques = secs.flatMap(({ seccion }) => { const s = seccionPor(d, seccion); return s ? horarioDe(s, n).filter((b) => b.docente === yo).map((b) => ({ ...b, area: `${b.area} · ${s.nombre}`, docente: `${lista(d, s.id).length} alumnos` })) : [] }).sort((x, y) => Number(x.inicio.replace(':', '')) - Number(y.inicio.replace(':', '')))
-  } else bloques = horarioDe(seccionPor(d, alumno!.seccion)!, n)
-  return (
-    <Pantalla encabezado={<Encabezado titulo={rol === 'docente' ? 'Mi horario' : 'Horario'} />}>
-      <SelectorHijo />
-      <div className="mt-3 grid grid-cols-5 gap-2" role="radiogroup" aria-label="Día">
-        {['Lun', 'Mar', 'Mié', 'Jue', 'Vie'].map((t, i) => {
-          const on = n === i + 1
-          return <button key={t} type="button" role="radio" aria-checked={on} onClick={() => setDia(String(i + 1))} className={`flex flex-col items-center gap-1 rounded-[20px] py-3 ${on ? 'bg-accent text-white' : 'bg-white shadow-sm'}`}><span className={`text-xs font-semibold ${on ? 'text-white/80' : 'text-muted'}`}>{t}</span><span className="text-lg font-extrabold tabular">{partes(sumarDias(lunes, i)).d}</span></button>
-        })}
-      </div>
-      <div className="mt-5 flex flex-col gap-2.5">
-        {!bloques.length && <Vacio>No tienes clases este día.</Vacio>}
-        {bloques.map((b) => (
-          <div key={b.inicio + b.area} className="flex gap-3">
-            <div className="w-12 shrink-0 pt-3 text-right text-sm font-semibold tabular text-muted">{b.inicio}</div>
-            {b.color === 'gris' ? <div className="flex flex-1 items-center rounded-[18px] border-2 border-dashed border-border px-4 py-2.5 text-sm font-semibold text-muted">{b.area}</div> : (
-              <div className={`flex-1 rounded-[20px] ${TONO[b.color].suave} p-4`}><p className={`font-bold ${TONO[b.color].texto}`}>{b.area}</p><p className="mt-0.5 text-sm text-foreground/75">{b.inicio} – {b.fin} · {b.aula}</p><p className="text-sm text-foreground/75">{b.docente}</p></div>
-            )}
-          </div>
         ))}
       </div>
     </Pantalla>

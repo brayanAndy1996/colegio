@@ -104,6 +104,23 @@ export interface Reserva { id: string; ambiente: string; fecha: string; bloque: 
 export interface Prestamo { id: string; libro: string; alumno: string; vence: string; renovado?: boolean; estado: 'reservado' | 'prestado' }
 export interface Movimiento { id: string; alumno: string; detalle: string; fecha: string; hora: string; monto: number }
 
+// ---------- Horarios ----------
+export interface VersionHorario {
+  id: string; sede: string; desde: string; publicado: string; por: string
+  celdas: Record<string, string> // seccion → códigos de área, hora por hora
+  docentes: Record<string, string> // seccion|area → DNI, solo lo que cambió
+  libre: Record<'primaria' | 'secundaria', string[]>
+  cambios: number
+}
+export interface BorradorHorario {
+  docentes: Record<string, string>
+  libre: Record<'primaria' | 'secundaria', string[]>
+  noDisponible: Record<string, number[]> // DNI → horas de la semana
+  reglas: { temprano: boolean; sol: boolean; huecos: boolean; conservar: boolean; losa: number; maxHoras: number }
+  fijas: string[]
+  celdas?: Record<string, string>
+}
+
 export interface Config {
   colegio: string
   gestion: Gestion
@@ -139,6 +156,8 @@ export interface Datos {
   rectificaciones: Rectificacion[]
   siagieNotas: Record<string, string> // periodo|seccion
   recuperacion: Record<string, { fecha: string; por: string; notas: Record<string, number | string> }> // alumno → area|competencia
+  horarios: VersionHorario[]
+  borradores: Record<string, BorradorHorario> // por sede
   tareas: Tarea[]
   entregas: Record<string, Entrega> // tarea|alumno
   pagos: Record<string, PagoHecho> // alumno|cuota

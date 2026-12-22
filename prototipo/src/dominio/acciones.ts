@@ -1,13 +1,14 @@
 // Acciones: reciben los datos, aplican la regla y devuelven los datos nuevos.
 // Ninguna modifica lo recibido. Si algo no se puede hacer, lanzan un Error con el motivo.
-import { fechaMedia, relativa, sumarDias, sumarHabiles, titulo } from './base.ts'
-import { CONDUCTA, GRADO, empleado } from './catalogo.ts'
+import { diaSemana, esLectivo, fechaMedia, relativa, sumarDias, sumarHabiles, titulo } from './base.ts'
+import { AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, LIBRE_BASE, empleado } from './catalogo.ts'
+import { REGLAS_BASE, conHorario, revisarCuadro, validar } from './horario.ts'
 import {
   NE, alumnoPor, apoderadoPor, cierreDe, cuotas, destinatarios, dniOcupado, documentosPara, dondeEstudia, entregaDe, esBaja, escalaDe, hayVacante, lista, marcaDe, nombrePeriodo, periodos, registroDe,
-  nombreCorto, perfilesDe, puedeEvaluarse, revisarGrado, seccionPor, vacantesSeccion,
+  nombreCorto, perfilesDe, problemaDe, puedeEvaluarse, revisarGrado, seccionPor, vacantesSeccion, versionHorario,
 } from './reglas.ts'
 import type {
-  Alumno, Apoderado, Atencion, Audiencia, Comunicado, Datos, EstadoDoc, Incidencia, Marca, NotaReg, Postulacion, Reclamo, Tarea, Tramite,
+  Alumno, Apoderado, Atencion, Audiencia, BorradorHorario, Comunicado, Datos, EstadoDoc, Incidencia, Marca, NotaReg, Postulacion, Reclamo, Tarea, Tramite, VersionHorario,
 } from './tipos.ts'
 
 export function horaActual() {
@@ -217,6 +218,41 @@ export function guardarNotas(d: Datos, seccion: string, per: number, area: strin
     if (publicar) r = avisar(r, a.apoderado, `Nueva nota de ${a.nombres}`, `${area}: ${n.v === NE ? 'no evaluado' : n.v}`, { ruta: 'notas', alumno: id })
   }
   return r
+}
+
+// ---------- Horarios ----------
+/** Empieza a preparar un cambio a partir del horario que rige. */
+export const prepararHorario = (d: Datos, sede: string): Datos => {
+  const v = versionHorario(d, sede, '2099-01-01')
+  return { ...d, borradores: { ...d.borradores, [sede]: { docentes: { ...v?.docentes }, libre: structuredClone(v?.libre ?? LIBRE_BASE), noDisponible: {}, reglas: { ...REGLAS_BASE, conservar: true }, fijas: [] } } }
+}
+export const editarBorrador = (d: Datos, sede: string, x: Partial<BorradorHorario>): Datos => ({ ...d, borradores: { ...d.borradores, [sede]: { ...d.borradores[sede], ...x } } })
+export const descartarHorario = (d: Datos, sede: string): Datos => { const borradores = { ...d.borradores }; delete borradores[sede]; return { ...d, borradores } }
+/** Próximos lunes con clases, desde los que puede empezar a regir un horario. */
+export function lunesDisponibles(hoy: string): string[] {
+  const r: string[] = []
+  for (let f = sumarDias(hoy, 1); f <= '2027-12-10' && r.length < 3; f = sumarDias(f, 1)) if (diaSemana(f) === 1 && [0, 1, 2, 3, 4].some((n) => esLectivo(sumarDias(f, n)))) r.push(f)
+  return r
+}
+export function publicarHorario(d: Datos, sede: string, desde: string, dni: string): [Datos, { secciones: number; docentes: number }] {
+  const b = d.borradores[sede] ?? falla('No hay un horario en preparación')
+  if (!b.celdas) falla('Primero genera el horario')
+  if (!lunesDisponibles(d.hoy).includes(desde)) falla('Elige desde qué lunes empieza')
+  const p = problemaDe(d, sede, b)
+  const v = validar(p, b.celdas!)
+  v.problemas.push(...revisarCuadro(p))
+  if (v.problemas.length) falla(`No se puede publicar: ${v.problemas[0]}`)
+  const antes = problemaDe(d, sede)
+  const cambio = conHorario(p.secciones).filter((s) => p.actual![s.id] !== b.celdas![s.id] || AREAS[GRADO[s.grado].nivel].some((x) => p.docente(s, x.nombre) !== antes.docente(s, x.nombre)))
+  if (!cambio.length) falla('El horario es igual al actual')
+  const e = empleado(dni)!
+  const version: VersionHorario = { id: nuevoId('h'), sede, desde, publicado: d.hoy, por: nombreCorto(e), celdas: b.celdas!, docentes: b.docentes, libre: b.libre, cambios: v.cambios }
+  // Reemplaza a otro cambio publicado que aún no empezaba
+  let r: Datos = descartarHorario({ ...d, horarios: [...d.horarios.filter((x) => x.sede !== sede || x.desde <= d.hoy), version] }, sede)
+  for (const s of cambio) r = avisar(r, `sec:${s.id}`, `Nuevo horario desde el ${fechaMedia(desde)}`, `${s.nombre}: revisa los cambios en Horario.`, { ruta: 'horario' })
+  const docentes = new Set(cambio.flatMap((s) => [...AREAS[GRADO[s.grado].nivel].map((x) => x.nombre), 'Tutoría'].flatMap((x) => [p.docente(s, x), antes.docente(s, x)])))
+  for (const x of docentes) if (CUENTAS_DOCENTE.includes(x)) r = avisar(r, x, `Tu horario cambia desde el ${fechaMedia(desde)}`, 'Revísalo en Mi horario.', { ruta: 'horario' })
+  return [r, { secciones: cambio.length, docentes: docentes.size }]
 }
 
 // ---------- Tareas ----------

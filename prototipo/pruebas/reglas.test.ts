@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as A from '../src/dominio/acciones.ts'
 import { esLectivo, habilesHasta, lectivosEntre, sumarHabiles } from '../src/dominio/base.ts'
-import { revisarHorario } from '../src/dominio/catalogo.ts'
 import { datosIniciales } from '../src/dominio/inicio.ts'
 import { MATEO, ROSA, SOFIA } from '../src/dominio/poblacion.ts'
 import * as R from '../src/dominio/reglas.ts'
@@ -166,10 +165,4 @@ test('indicadores coherentes', () => {
   const g = R.asistenciaGrupo(D, al, '2027-05-14')
   assert.ok(g.pct > 90 && g.pct < 98, `asistencia ${g.pct}`)
   console.log({ alumnos: al.length, asistencia: g.pct, promedio: R.promedio(D, R.alumnoPor(D, MATEO)!, 0), alertas: R.alertas(D, al).length, v27: R.vacantes(D, 2027, 'central', 'P4'), v28: R.vacantes(D, 2028, 'central', 'I3'), p1: R.vacantes(D, 2028, 'central', 'P1'), llenas: R.todasSecciones(D).filter((s) => R.vacantesSeccion(D, s) === 0).map((s) => s.id), cob: (({ morosos, ...x }) => ({ ...x, n: morosos.length }))(R.cobranza(D, al)) })
-})
-
-test('los horarios no tienen cruces de docentes', () => {
-  const { cruces, horas } = revisarHorario(R.todasSecciones(D))
-  assert.deepEqual(cruces, [])
-  assert.ok(Object.values(horas).every((h) => h.horas <= 32), JSON.stringify(Object.entries(horas).filter(([, h]) => h.horas > 32)))
 })

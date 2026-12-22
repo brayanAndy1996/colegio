@@ -43,7 +43,7 @@ export function resumenFaltas(f: Falta[]) {
   return [n && `${n} ${n === 1 ? 'nota' : 'notas'}`, t && `${t} ${t === 1 ? 'recomendación' : 'recomendaciones'}`].filter(Boolean).join(' y ')
 }
 /** Registros a cargo de una cuenta de prueba. */
-export const registrosDe = (d: Datos, dni: string) => todasSecciones(d).flatMap((s) => areasCierre(s).filter((ar) => cargoDe(s, ar.nombre) === dni).map((ar) => ({ s, ar })))
+export const registrosDe = (d: Datos, dni: string) => todasSecciones(d).flatMap((s) => areasCierre(s).filter((ar) => cargoDe(d, s, ar.nombre) === dni).map((ar) => ({ s, ar })))
 
 // ---------- Entrega ----------
 const clave = (per: number, s: string, area: string) => `${per}|${s}|${area}`
@@ -69,7 +69,7 @@ export function devolverRegistro(d: Datos, per: number, seccion: string, area: s
   if (registroDe(d, per, s, area).estado !== 'entregado') falla('Ese registro aún no se entrega')
   if (obs.trim().length < 10) falla('Explica qué debe corregirse')
   const r: Datos = { ...d, registros: { ...d.registros, [clave(per, seccion, area)]: { estado: 'observado', fecha: d.hoy, obs: obs.trim() } } }
-  const dni = cargoDe(s, area)
+  const dni = cargoDe(d, s, area)
   return dni ? avisar(r, dni, 'Dirección te devolvió un registro', `${s.nombre} · ${area}: ${obs.trim()}`, { ruta: 'cierre' }) : r
 }
 /** Recuerda a los docentes los registros que faltan. Devuelve cuántos recibieron el aviso. */
@@ -81,8 +81,8 @@ export function recordarRegistros(d: Datos, per: number, faltan: { s: Seccion; a
     const k = `reg|${clave(per, s.id, area)}`
     if (r.recordatorios[k]) continue
     r.recordatorios[k] = d.hoy
-    quienes.add(quienRegistra(s, area))
-    const dni = cargoDe(s, area)
+    quienes.add(quienRegistra(d, s, area))
+    const dni = cargoDe(d, s, area)
     if (dni) (cuentas[dni] ??= []).push(`${s.nombre} (${area})`)
   }
   if (!quienes.size) falla('Ya se les recordó')

@@ -2,14 +2,68 @@
 import {
   PERIODOS, azar, diaSemana, elegir, esLectivo, fechaCorta, fechaMedia, habilesHasta, iso, lectivosEntre, mesEscolar, nombreMes, partes, semilla, sinTildes, sumarDias, sumarHabiles, ultimoDia,
 } from './base.ts'
-import { AREAS, CONDUCTA, GRADO, GRADOS, SECCIONES_DOCENTE, docenteDe, empleado, secciones, siguienteGrado, type Area } from './catalogo.ts'
+import { AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, GRADOS, LIBRE_BASE, areaPor, docenteBase, empleado, secciones, siguienteGrado, type Area } from './catalogo.ts'
+import { HORAS_DIA, JORNADA_INICIAL, RECREO, REGLAS_BASE, TALLERES_INICIAL, bloquesDe, horarioBase, lugar, type Celdas, type Problema } from './horario.ts'
 import { EJEMPLO, MATEO, ROSA, SOFIA, VALENTINA, saludEjemplo } from './poblacion.ts'
 import type {
-  Alumno, Anio, Apoderado, Aviso, Cierre, Comunicado, Cuota, Datos, DocPost, Escala, GradoId, Marca, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tarea, Entrega,
+  Alumno, Anio, Apoderado, Aviso, BorradorHorario, Cierre, Comunicado, Cuota, Datos, DocPost, Escala, GradoId, Marca, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tarea, Tono, Entrega, VersionHorario,
 } from './tipos.ts'
 
-// ---------- Personas ----------
 const cache = new WeakMap<object, Map<string, unknown>>()
+
+// ---------- Horario vigente ----------
+/** Versión del horario de una sede que rige en una fecha; null si sigue el del inicio del año. */
+export const versionHorario = (d: Datos, sede: string, fecha = d.hoy): VersionHorario | null =>
+  d.horarios.filter((v) => v.sede === sede && v.desde <= fecha).sort((x, y) => x.desde.localeCompare(y.desde)).at(-1) ?? null
+/** Cambio de horario ya publicado que todavía no empieza. */
+export const proximoHorario = (d: Datos, sede: string) => d.horarios.find((v) => v.sede === sede && v.desde > d.hoy) ?? null
+export const celdasVigentes = (d: Datos, sede: string, fecha = d.hoy): Celdas => versionHorario(d, sede, fecha)?.celdas ?? horarioBase(sede)
+/** DNI del docente de un área en una sección. */
+export const docenteId = (d: Datos, s: Seccion, area: string, fecha = d.hoy): string => (d.horarios.length && versionHorario(d, s.sede, fecha)?.docentes[`${s.id}|${area}`]) || docenteBase(s, area)
+/** Secciones en las que un docente dicta clases o es tutor. Primero, su tutoría. */
+export const seccionesDocente = (d: Datos, dni: string): Seccion[] => memo(d, `sd${dni}`, () =>
+  todasSecciones(d).filter((s) => s.tutor === dni || AREAS[GRADO[s.grado].nivel].some((x) => docenteId(d, s, x.nombre) === dni)).sort((x, y) => Number(y.tutor === dni) - Number(x.tutor === dni)))
+
+export interface Clase { inicio: string; fin: string; area: string; corto: string; docente: string; dni: string; aula: string; color: Tono; seccion: string; dia: number; hora: number; largo: number }
+const nombreDe = (dni: string) => { const e = empleado(dni); return e ? nombreCorto(e) : '' }
+/** Clases de una sección, de lunes (0) a viernes (4), con el recreo incluido. */
+export function clasesDe(s: Seccion, celdas: Celdas, docente: (s: Seccion, area: string) => string, dia: number): Clase[] {
+  const nivel = GRADO[s.grado].nivel
+  if (nivel === 'inicial') {
+    const [un, ta] = [AREAS.inicial[dia % 5], TALLERES_INICIAL[dia]]
+    return JORNADA_INICIAL.map((x, hora) => ({
+      inicio: x.inicio, fin: x.fin, area: x.t === 'Unidad didáctica' ? un.nombre : x.t === 'Taller' ? `Taller: ${ta.toLowerCase()}` : x.t, corto: x.t === 'Unidad didáctica' ? un.corto : x.t === 'Taller' ? ta.split(' ')[0] : x.t === 'Hora del cuento' ? 'Cuento' : x.t === 'Juego al aire libre' ? 'Patio' : x.t.split(' ')[0],
+      docente: x.c === 'gris' ? '' : nombreDe(s.tutor), dni: s.tutor, aula: x.t === 'Juego al aire libre' ? 'Patio' : s.aula, color: x.c, seccion: s.id, dia, hora, largo: 1,
+    }))
+  }
+  const r = bloquesDe(celdas[s.id] ?? '', nivel).filter((b) => b.dia === dia).map((b): Clase => {
+    const ar = AREAS[nivel].find((x) => x.nombre === b.area) ?? areaPor(nivel, 'Tu')!
+    const dni = docente(s, b.area)
+    return { inicio: HORAS_DIA[b.hora][0], fin: HORAS_DIA[b.hora + b.largo - 1][1], area: b.area, corto: ar.corto, docente: nombreDe(dni), dni, aula: b.area === 'Educación Física' ? 'Losa deportiva' : s.aula, color: ar.color, seccion: s.id, dia, hora: b.hora, largo: b.largo }
+  })
+  const k = r.findIndex((b) => b.hora >= RECREO.tras)
+  return [...r.slice(0, k), { inicio: RECREO.inicio, fin: RECREO.fin, area: 'Recreo', corto: '', docente: '', dni: '', aula: '', color: 'gris', seccion: s.id, dia, hora: -1, largo: 0 }, ...r.slice(k)]
+}
+/** Clases de una sección en una fecha. Los fines de semana no hay. */
+export const horarioDe = (d: Datos, s: Seccion, fecha: string): Clase[] => {
+  const n = diaSemana(fecha)
+  return n < 1 || n > 5 ? [] : clasesDe(s, celdasVigentes(d, s.sede, fecha), (x, area) => docenteId(d, x, area, fecha), n - 1)
+}
+/** Clases de un docente en una fecha, en orden. */
+export const clasesDocente = (d: Datos, dni: string, fecha: string): Clase[] =>
+  todasSecciones(d).flatMap((s) => horarioDe(d, s, fecha).filter((c) => c.dni === dni && c.color !== 'gris')).sort((x, y) => x.hora - y.hora)
+/** Problema que resuelve el generador para una sede, con lo que dirección va decidiendo en el borrador. */
+export function problemaDe(d: Datos, sede: string, b?: BorradorHorario): Problema {
+  const v = versionHorario(d, sede, '2099-01-01')
+  const docentes = { ...v?.docentes, ...b?.docentes }
+  return {
+    secciones: todasSecciones(d).filter((s) => s.sede === sede), docente: (s, area) => docentes[`${s.id}|${area}`] ?? docenteBase(s, area),
+    libre: b?.libre ?? v?.libre ?? LIBRE_BASE, noDisponible: b?.noDisponible ?? {}, reglas: b?.reglas ?? REGLAS_BASE, fijas: b?.fijas ?? [], actual: v?.celdas ?? horarioBase(sede),
+  }
+}
+export { lugar }
+
+// ---------- Personas ----------
 /** Recuerda un cálculo mientras los datos no cambien. */
 export function memo<T>(d: Datos, clave: string, f: () => T): T {
   let m = cache.get(d)
@@ -166,7 +220,7 @@ function marcaEjemplo(a: Alumno, f: string): Marca {
   return { e: 'presente' }
 }
 /** Secciones cuya asistencia de hoy espera a un docente de la prueba. */
-const LA_TOMA_LA_PRUEBA = new Set(Object.values(SECCIONES_DOCENTE).map((x) => x[0].seccion))
+const LA_TOMA_LA_PRUEBA = new Set(['central-P4-A', 'central-I5-A'])
 export const asistenciaPendiente = (d: Datos, seccion: string) => esLectivo(d.hoy) && LA_TOMA_LA_PRUEBA.has(seccion) && !d.tomas[`${d.hoy}|${seccion}`]
 
 export function marcaDe(d: Datos, a: Alumno, f: string): Marca | null {
@@ -246,9 +300,9 @@ export function cierreDe(d: Datos, per: number, seccion: string): Cierre | null 
 export const ultimoCerrado = (d: Datos, seccion: string) => periodos(d).reduce((r, _, per) => (cierreDe(d, per, seccion) ? per : r), -1)
 export const areasCierre = (s: Seccion): Area[] => [...AREAS[GRADO[s.grado].nivel], CONDUCTA]
 /** Cuenta de prueba a cargo de ese registro; null si lo lleva un docente simulado. */
-export const cargoDe = (s: Seccion, area: string): string | null =>
-  Object.entries(SECCIONES_DOCENTE).find(([dni, xs]) => xs.some((x) => x.seccion === s.id) && (area === CONDUCTA.nombre ? s.tutor === dni : (empleado(dni)?.area ?? area) === area))?.[0] ?? null
-export const quienRegistra = (s: Seccion, area: string) => (area === CONDUCTA.nombre ? nombreCorto(empleado(s.tutor)!) : docenteDe(s, area))
+export const cargoDe = (d: Datos, s: Seccion, area: string): string | null =>
+  memo(d, 'cargos', () => new Map(todasSecciones(d).flatMap((x) => areasCierre(x).map((ar) => [`${x.id}|${ar.nombre}`, ar === CONDUCTA ? x.tutor : docenteId(d, x, ar.nombre)] as const)).filter(([, dni]) => CUENTAS_DOCENTE.includes(dni)))).get(`${s.id}|${area}`) ?? null
+export const quienRegistra = (d: Datos, s: Seccion, area: string, fecha = d.hoy) => nombreCorto(empleado(area === CONDUCTA.nombre ? s.tutor : docenteId(d, s, area, fecha))!)
 
 /** Registros que las cuentas de prueba ya entregaron al empezar el cierre. */
 const YA_ENTREGADOS = new Set(['central-P5-A|Matemática', 'central-I5-A|Personal Social'])
@@ -256,12 +310,12 @@ export const registroDe = (d: Datos, per: number, s: Seccion, area: string): Reg
   const k = `${per}|${s.id}|${area}`
   const g = d.registros[k]
   const f = fechasCierre(d, per)
-  if (cierreDe(d, per, s.id)) return g?.estado === 'entregado' ? g : { estado: 'entregado', fecha: f.entrega, por: quienRegistra(s, area) }
-  const demo = cargoDe(s, area)
+  if (cierreDe(d, per, s.id)) return g?.estado === 'entregado' ? g : { estado: 'entregado', fecha: f.entrega, por: quienRegistra(d, s, area, f.entrega) }
+  const demo = cargoDe(d, s, area)
   // Un docente simulado corrige lo observado al día siguiente
-  if (g) return g.estado === 'observado' && !demo && d.hoy > g.fecha! ? { estado: 'entregado', fecha: sumarHabiles(g.fecha!, 1), por: quienRegistra(s, area) } : g
+  if (g) return g.estado === 'observado' && !demo && d.hoy > g.fecha! ? { estado: 'entregado', fecha: sumarHabiles(g.fecha!, 1), por: quienRegistra(d, s, area) } : g
   if (d.hoy < f.abre) return { estado: 'abierto' }
-  const listo = (fecha: string): Registro => (d.hoy >= fecha ? { estado: 'entregado', fecha, por: quienRegistra(s, area) } : { estado: 'abierto' })
+  const listo = (fecha: string): Registro => (d.hoy >= fecha ? { estado: 'entregado', fecha, por: quienRegistra(d, s, area) } : { estado: 'abierto' })
   if (demo) return YA_ENTREGADOS.has(`${s.id}|${area}`) ? listo(f.abre) : { estado: 'abierto' }
   const x = azar(`rg${k}`)
   // Unos pocos se atrasan: entregan al día siguiente del recordatorio o cuatro días tarde
@@ -311,7 +365,7 @@ export function notaDe(d: Datos, a: Alumno, per: number, area: string, comp: num
   const p = periodos(d)[per]
   if (!p || d.hoy < p.desde || a.ingreso > p.hasta) return null
   const s = seccionPor(d, a.seccion)!
-  const demo = cargoDe(s, area)
+  const demo = cargoDe(d, s, area)
   const cerrado = !!cierreDe(d, per, s.id)
   const entregado = cerrado || registroDe(d, per, s, area).estado !== 'abierto'
   if (!a.ejemplo) {
@@ -536,7 +590,7 @@ export function audienciaTexto(d: Datos, c: Comunicado) {
 export function meLlega(d: Datos, c: Comunicado, dni: string, rol: Rol) {
   if (rol === 'secretaria' || rol === 'direccion') return true
   const p = c.para
-  if (rol === 'docente') return c.de === dni || p.tipo === 'docentes' || p.tipo === 'colegio' || (p.tipo === 'seccion' && (SECCIONES_DOCENTE[dni] ?? []).some((x) => x.seccion === p.id))
+  if (rol === 'docente') return c.de === dni || p.tipo === 'docentes' || p.tipo === 'colegio' || (p.tipo === 'seccion' && seccionesDocente(d, dni).some((x) => x.id === p.id))
   const mios = rol === 'alumno' ? [alumnoPor(d, dni)!] : hijosDe(d, dni)
   return mios.some((a) => a && (p.tipo === 'colegio' || (p.tipo === 'nivel' ? gradoDe(d, a).nivel === p.id : p.tipo === 'seccion' && a.seccion === p.id)))
 }

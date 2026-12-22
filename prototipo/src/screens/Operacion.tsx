@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Chip, Label, ProgressBar, Tabs, toast } from '@heroui/react'
-import { CalendarClock, Clock3, Copy, Fingerprint, HeartPulse, Plus, TriangleAlert, Wrench } from 'lucide-react'
+import { Clock3, Copy, Fingerprint, HeartPulse, Plus, TriangleAlert, Wrench } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
 import { fechaLarga, fechaMedia, iso, lectivosEntre, mayus, miles, nombreMes, partes, relativa, sumarDias, sumarHabiles, ultimoDia, esHabil, mesEscolar } from '../dominio/base'
-import { AREAS, GRADO, NIVELES, NIVEL_NOMBRE, SECCIONES_DOCENTE, horarioDe, revisarHorario } from '../dominio/catalogo'
-import { alumnoPor, alumnosDe2027, apoderadoPor, areasEnRiesgo, asistenciaGrupo, dondeEstudia, gradoDe, nombreCorto, notaArea, periodos, saludDe, seccionPor, ultimoPeriodo } from '../dominio/reglas'
+import { AREAS, NIVELES, NIVEL_NOMBRE, plantelDe } from '../dominio/catalogo'
+import { alumnoPor, alumnosDe2027, apoderadoPor, areasEnRiesgo, asistenciaGrupo, dondeEstudia, gradoDe, nombreCorto, notaArea, periodos, saludDe, seccionPor, seccionesDocente, ultimoPeriodo } from '../dominio/reglas'
 import { AMBIENTES, BLOQUES_DIA, INVENTARIO } from '../dominio/servicios'
 import type { Nivel } from '../dominio/tipos'
 import { IlusSede } from '../components/Ilustraciones'
-import { BuscarAlumno, Campo, Elegir, Encabezado, Fila, Hoja, Interruptor, Pantalla, SelectorSede, TONO, Titulo, Vacio } from '../components/ui'
+import { BuscarAlumno, Campo, Elegir, Encabezado, Fila, Hoja, Interruptor, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
 
 // ---------- Tópico ----------
 const MOTIVOS = ['Dolor de cabeza', 'Golpe o caída', 'Malestar estomacal', 'Fiebre', 'Dificultad para respirar', 'Otro']
@@ -89,7 +89,7 @@ function MiAsistencia() {
 }
 function PersonalDireccion() {
   const { d, hacer, secciones } = useApp()
-  const total = useMemo(() => new Set(secciones.flatMap((s) => [1, 2, 3, 4, 5].flatMap((x) => horarioDe(s, x).map((b) => `${s.sede}${b.docente}`)).filter((x) => x !== s.sede))).size, [secciones])
+  const total = d.config.sedes.reduce((n, s) => n + plantelDe(s.id).filter((x) => secciones.some((y) => y.tutor === x.dni) || seccionesDocente(d, x.dni).length).length, 0)
   const pend = d.permisos.filter((p) => p.estado === 'pendiente')
   const hoy = d.permisos.filter((p) => p.estado === 'aprobado' && p.fecha === d.hoy)
   const marcaron = Object.entries(d.marcaciones).filter(([k, v]) => k.endsWith(d.hoy) && v.entrada)
@@ -117,7 +117,7 @@ export function Ambientes() {
   const dias = [0, 1, 2, 3, 4].map((n) => (n ? sumarHabiles(d.hoy, n) : d.hoy))
   const [dia, setDia] = useState(dias[1])
   const [pide, setPide] = useState('')
-  const [sec, setSec] = useState(SECCIONES_DOCENTE[dni]?.[0]?.seccion ?? '')
+  const [sec, setSec] = useState(seccionesDocente(d, dni)[0]?.id ?? '')
   const a = AMBIENTES.find((x) => x.id === amb)!
   const actual = dias.includes(dia) ? dia : dias[1]
   return (
@@ -134,31 +134,8 @@ export function Ambientes() {
         </>
       )}
       <Hoja abierta={!!pide} cerrar={() => setPide('')} titulo={`Reservar ${a.nombre.toLowerCase()}`} detalle={`${mayus(fechaMedia(actual))}, ${pide}`} pie={<Button fullWidth size="lg" onPress={() => { hacer((x) => ({ ...x, reservas: [...x.reservas, { id: A.nuevoId('rv'), ambiente: amb, fecha: actual, bloque: pide, dni, quien: `${nombreCorto(yo)} · ${seccionPor(x, sec)?.nombre ?? ''}` }] }), 'Ambiente reservado', `${a.nombre} · ${fechaMedia(actual)}, ${pide}`); setPide('') }}>Reservar</Button>}>
-        <Elegir label="Para la sección" valor={sec} onChange={setSec} opciones={(SECCIONES_DOCENTE[dni] ?? []).flatMap((x) => { const s = seccionPor(d, x.seccion); return s ? [{ id: s.id, t: s.nombre }] : [] })} />
+        <Elegir label="Para la sección" valor={sec} onChange={setSec} opciones={seccionesDocente(d, dni).map((s) => ({ id: s.id, t: s.nombre }))} />
       </Hoja>
-    </Pantalla>
-  )
-}
-
-// ---------- Horarios ----------
-export function Horarios() {
-  const { d, secciones, sede, multiSede } = useApp()
-  const secs = secciones.filter((s) => sede === 'todas' || s.sede === sede)
-  const [sid, setSid] = useState('central-P4-A')
-  const s = secs.find((x) => x.id === sid) ?? secs[0]
-  const [dia, setDia] = useState(1)
-  const r = useMemo(() => revisarHorario(secciones.filter((x) => sede === 'todas' || x.sede === sede)), [secciones, sede])
-  const carga = Object.entries(r.horas).filter(([, h]) => h.secciones.has(s?.id ?? '')).sort((a, b) => b[1].horas - a[1].horas)
-  if (!s) return <Pantalla encabezado={<Encabezado titulo="Horarios" />}><Vacio>No hay secciones en esta sede.</Vacio></Pantalla>
-  return (
-    <Pantalla encabezado={<Encabezado titulo="Horarios" />}>
-      {multiSede && <div className="mb-3"><SelectorSede compacto /></div>}
-      <div className="flex items-start gap-3 rounded-[28px] bg-lav-100 p-5"><div className="flex-1"><p className="text-sm font-semibold text-lav-600">Horario vigente 2027</p><p className="mt-1 text-[24px] font-extrabold leading-tight">{r.cruces.length ? `${r.cruces.length} cruces de docentes` : 'Sin cruces de docentes'}</p><p className="mt-1 text-sm text-muted">{secs.length} secciones · {Object.keys(r.horas).length} docentes revisados</p></div><span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-lav-600"><CalendarClock className="size-7" aria-hidden="true" /></span></div>
-      <div className="mt-4"><Elegir label="Sección" valor={s.id} onChange={setSid} opciones={secs.map((x) => ({ id: x.id, t: `${x.nombre} · ${GRADO[x.grado].nivel}`, d: d.config.sedes.find((y) => y.id === x.sede)?.nombre }))} /></div>
-      <div className="mt-3 grid grid-cols-5 gap-2" role="radiogroup" aria-label="Día">{['Lun', 'Mar', 'Mié', 'Jue', 'Vie'].map((x, i) => <button key={x} type="button" role="radio" aria-checked={dia === i + 1} onClick={() => setDia(i + 1)} className={`h-11 rounded-2xl text-sm font-bold ${dia === i + 1 ? 'bg-accent text-white' : 'bg-white shadow-sm'}`}>{x}</button>)}</div>
-      <div className="mt-3 flex flex-col gap-1.5">{horarioDe(s, dia).map((b) => <div key={b.inicio} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${b.color === 'gris' ? 'border-2 border-dashed border-border' : TONO[b.color].suave}`}><span className="w-11 text-xs font-bold tabular text-muted">{b.inicio}</span><span className={`min-w-0 flex-1 text-sm font-semibold ${TONO[b.color].texto}`}>{b.area}</span><span className="text-right text-xs text-muted">{b.docente}</span></div>)}</div>
-      <Titulo>Carga de sus docentes</Titulo>
-      <div className="flex flex-col gap-3 rounded-[24px] bg-white p-4 shadow-sm">{carga.map(([n, h]) => <ProgressBar key={n} aria-label={`Horas de ${n}`} value={h.horas} maxValue={30} size="sm" color={h.horas > 30 ? 'warning' : 'accent'}><Label className="text-sm font-semibold">{n} <span className="font-normal text-muted">· {h.secciones.size} {h.secciones.size === 1 ? 'sección' : 'secciones'}</span></Label><ProgressBar.Output>{Math.round(h.horas)} h</ProgressBar.Output><ProgressBar.Track><ProgressBar.Fill /></ProgressBar.Track></ProgressBar>)}<p className="text-xs text-muted">Horas pedagógicas de 45 minutos por semana, sobre 30.</p></div>
     </Pantalla>
   )
 }

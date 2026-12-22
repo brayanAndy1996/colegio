@@ -51,13 +51,11 @@ export const PERSONAL: Empleado[] = [
   e('99300001', 'Nelly', 'Cáceres Ponce', 'secretaria', 'Secretaria académica'),
   e('99300002', 'Patricia', 'Salazar Vega', 'direccion', 'Directora general'),
 ]
-/** Tutores de las demás secciones (nombres generados, sin cuenta en la prueba). */
-const TUTORES = new Map<string, Empleado>()
-export const empleado = (dni: string) => PERSONAL.find((x) => x.dni === dni) ?? TUTORES.get(dni)
-const NOMBRE_AREA: Record<string, string> = Object.fromEntries(PERSONAL.filter((x) => x.area).map((x) => [x.area!, x.dni]))
-NOMBRE_AREA['Personal Social'] = '99200009'
-NOMBRE_AREA['Desarrollo Personal, Ciudadanía y Cívica'] = '99200009'
-NOMBRE_AREA['Educación para el Trabajo'] = '99200004'
+/** Docentes sin cuenta en la prueba: nombres generados, siempre los mismos. */
+const PLANTEL = new Map<string, Empleado>()
+export const empleado = (dni: string) => PERSONAL.find((x) => x.dni === dni) ?? PLANTEL.get(dni)
+/** Cuentas de docente que se manejan a mano en la prueba; a los demás los simula el sistema. */
+export const CUENTAS_DOCENTE = ['99200001', '99200002']
 
 // ---------- Áreas y competencias ----------
 export interface Area { nombre: string; corto: string; color: Tono; competencias: string[] }
@@ -107,6 +105,31 @@ export const AREAS: Record<Nivel, Area[]> = {
 /** La conducta se califica aparte de las áreas, de 0 a 20, con 11 como mínimo. */
 export const CONDUCTA: Area = a('Conducta', 'Cn', 'mint', ['Conducta del periodo'])
 
+/** Tutoría y orientación educativa: tiene horas en el horario, pero no nota. */
+export const TUTORIA: Area = a('Tutoría', 'Tu', 'sky', [])
+export const areaPor = (nivel: Nivel, corto: string) => (corto === TUTORIA.corto ? TUTORIA : AREAS[nivel].find((x) => x.corto === corto))
+
+// ---------- Plan de estudios ----------
+/**
+ * Horas pedagógicas de 45 minutos por semana.
+ * Primaria: tabla 6 del Currículo Nacional (30 horas). Secundaria: cuadro 06 de la RVM 184-2026 (35 horas).
+ */
+const HORAS: Record<'P1' | 'P3' | 'S', { areas: Record<string, number>; libres: number }> = {
+  P1: { areas: { 'Matemática': 5, 'Comunicación': 5, 'Inglés': 2, 'Personal Social': 3, 'Arte y Cultura': 3, 'Ciencia y Tecnología': 3, 'Educación Física': 3, 'Educación Religiosa': 1, 'Tutoría': 2 }, libres: 3 },
+  P3: { areas: { 'Matemática': 4, 'Comunicación': 4, 'Inglés': 3, 'Personal Social': 4, 'Arte y Cultura': 3, 'Ciencia y Tecnología': 4, 'Educación Física': 3, 'Educación Religiosa': 1, 'Tutoría': 2 }, libres: 2 },
+  S: { areas: { 'Matemática': 4, 'Comunicación': 4, 'Inglés': 3, 'Arte y Cultura': 3, 'Ciencias Sociales': 3, 'Desarrollo Personal, Ciudadanía y Cívica': 3, 'Educación Física': 3, 'Educación Religiosa': 2, 'Ciencia y Tecnología': 4, 'Educación para el Trabajo': 2, 'Tutoría': 2 }, libres: 2 },
+}
+export const planDe = (g: GradoId) => HORAS[g[0] === 'S' ? 'S' : g === 'P1' || g === 'P2' ? 'P1' : 'P3']
+/** Áreas que reciben las horas de libre disponibilidad. En 1.° y 2.° de primaria son 3; en los demás grados, 2. */
+export type Libre = Record<'primaria' | 'secundaria', string[]>
+export const LIBRE_BASE: Libre = { primaria: ['Comunicación', 'Matemática', 'Comunicación'], secundaria: ['Comunicación', 'Matemática'] }
+export function horasDe(g: GradoId, libre: Libre = LIBRE_BASE): Record<string, number> {
+  const { areas, libres } = planDe(g)
+  const r = { ...areas }
+  for (const x of libre[g[0] === 'S' ? 'secundaria' : 'primaria'].slice(0, libres)) r[x]++
+  return r
+}
+
 // ---------- Secciones ----------
 const LETRAS: Record<string, Record<Nivel, number>> = {
   central: { inicial: 2, primaria: 2, secundaria: 2 },
@@ -119,12 +142,8 @@ const yaHechas = new Map<string, Seccion[]>()
 export function seccionesDe(sede: string): Seccion[] {
   if (!yaHechas.has(sede)) {
     const nuevas = crearSecciones(sede)
+    asignarDocentes(sede, nuevas)
     yaHechas.set(sede, nuevas)
-    nuevas.forEach((s, i) => {
-      if (PERSONAL.some((x) => x.dni === s.tutor)) return
-      const [nombres, ...ap] = GRADO[s.grado].nivel === 'inicial' ? `${DOCENTES[(i + semilla(sede)) % 30].split(' ')[0]} ${DOCENTES[(i * 7 + semilla(sede) + 13) % 30].split(' ')[1]}`.split(' ') : docenteDe(s, 'Comunicación').split(' ')
-      TUTORES.set(s.tutor, e(s.tutor, nombres, ap.join(' '), 'docente', `Tutoría de ${s.nombre}`))
-    })
   }
   return yaHechas.get(sede)!
 }
@@ -134,9 +153,8 @@ function crearSecciones(sede: string): Seccion[] {
     return Array.from({ length: n }, (_, i): Seccion => {
       const letra = 'AB'[i]
       const id = `${sede}-${gr.id}-${letra}`
-      const tutor = id === 'central-P4-A' ? '99200001' : id === 'central-I5-A' ? '99200002' : `991${String(semilla(id) % 100000).padStart(5, '0')}`
       return {
-        id, sede, grado: gr.id, letra, aforo: AFORO[gr.nivel], tutor,
+        id, sede, grado: gr.id, letra, aforo: AFORO[gr.nivel], tutor: '',
         nombre: gr.nivel === 'inicial' ? `${gr.nombre} ${AULA_INICIAL[i]}` : `${gr.corto} ${letra}`,
         aula: gr.nivel === 'inicial' ? `Aula ${AULA_INICIAL[i]}` : `Aula ${gr.nivel === 'primaria' ? 2 : 3}0${(+gr.id[1] - 1) * n + i + 1}`,
       }
@@ -151,95 +169,89 @@ export const ocupacionInicial = (s: Seccion) =>
   !SEDES_BASE.some((x) => x.id === s.sede) ? 0 : s.id === 'central-P4-A' ? 27 : s.id === 'central-S2-B' ? 30 : s.aforo - Math.floor(azar(`oc${s.id}`) * 7)
 
 const DOCENTES = ['Ana Bravo', 'Luis Tello', 'Karina Soto', 'Percy Vilca', 'Silvia Luna', 'Hugo Reyes', 'Norma Pinto', 'Edwin Poma', 'Pilar Núñez', 'Walter Lazo', 'Flor Aguilar', 'César Palomino', 'Julia Yupanqui', 'Freddy Bravo', 'Roxana Díaz', 'Óscar Medina', 'Maribel Cruz', 'Rubén Ayala', 'Gladys Neyra', 'Marco Huerta', 'Verónica Salas', 'Julio Coronado', 'Yesenia Poma', 'Víctor Lozano', 'Carmen Ochoa', 'Raúl Abanto', 'Elizabeth Ríos', 'Wilmer Zapata', 'Jessica Campos', 'José Villanueva']
-const nombreDocente = (n: number) => `${DOCENTES[n % DOCENTES.length]}${n >= DOCENTES.length ? ` ${'ABCDEFGHJLMNPRSTVWYZIKOQUX'[Math.floor(n / DOCENTES.length) % 26]}.` : ''}`
-const DE_LA_PRUEBA = ['central-P4-A', 'central-P4-B', 'central-S2-B', 'central-P5-A']
-/** Lugar de la sección en su grupo de 4: cada grupo comparte docentes y rota sus horas para que no se crucen. */
-function turno(s: Seccion) {
-  const k = DE_LA_PRUEBA.indexOf(s.id)
-  if (k >= 0) return { grupo: -1, k }
-  const nivel = GRADO[s.grado].nivel
-  const i = seccionesDe(s.sede).filter((x) => GRADO[x.grado].nivel === nivel && !DE_LA_PRUEBA.includes(x.id)).findIndex((x) => x.id === s.id)
-  return { grupo: Math.floor(i / 4), k: i % 4 }
-}
-export function docenteDe(s: Seccion, area: string): string {
-  const nivel = GRADO[s.grado].nivel
-  const nombre = (dni: string) => { const x = empleado(dni)!; return `${x.nombres} ${x.apellidos.split(' ')[0]}` }
-  if (nivel === 'inicial') return nombre(s.tutor)
-  const { grupo } = turno(s)
-  if (grupo < 0 && (nivel === 'primaria' || ['Matemática', 'Inglés', 'Ciencias Sociales'].includes(area))) return nombre(NOMBRE_AREA[area] ?? s.tutor)
-  // Un docente distinto por sede, nivel, grupo y área
-  const orden = SEDES_BASE.findIndex((x) => x.id === s.sede) * 97 + (nivel === 'primaria' ? 0 : 41) + (grupo + 1) * 11 + AREAS[nivel].findIndex((x) => x.nombre === area)
-  return nombreDocente(orden)
-}
-/** Secciones a cargo de un docente en la prueba. */
-export const SECCIONES_DOCENTE: Record<string, { seccion: string; inicio: string; fin: string }[]> = {
-  '99200001': [
-    { seccion: 'central-P4-A', inicio: '8:00', fin: '9:30' },
-    { seccion: 'central-P4-B', inicio: '9:30', fin: '10:15' },
-    { seccion: 'central-S2-B', inicio: '10:35', fin: '12:05' },
-    { seccion: 'central-P5-A', inicio: '12:05', fin: '13:35' },
-  ],
-  '99200002': [{ seccion: 'central-I5-A', inicio: '8:00', fin: '12:30' }],
-}
 
-// ---------- Horarios ----------
-export interface Bloque { inicio: string; fin: string; area: string; docente: string; aula: string; color: Tono }
-const BLOQUES = [['8:00', '9:30'], ['9:30', '10:15'], ['10:35', '12:05'], ['12:05', '13:35']]
-const PLAN: Record<'primaria' | 'secundaria', string[][]> = {
-  primaria: [
-    ['Matemática', 'Comunicación', 'Ciencia y Tecnología', 'Inglés'],
-    ['Comunicación', 'Personal Social', 'Matemática', 'Educación Física'],
-    ['Ciencia y Tecnología', 'Inglés', 'Personal Social', 'Arte y Cultura'],
-    ['Comunicación', 'Matemática', 'Educación Religiosa', 'Educación Física'],
-    ['Matemática', 'Inglés', 'Comunicación', 'Arte y Cultura'],
-  ],
-  secundaria: [
-    ['Comunicación', 'Inglés', 'Matemática', 'Ciencias Sociales'],
-    ['Ciencia y Tecnología', 'Educación Religiosa', 'Comunicación', 'Matemática'],
-    ['Desarrollo Personal, Ciudadanía y Cívica', 'Inglés', 'Educación Física', 'Arte y Cultura'],
-    ['Matemática', 'Comunicación', 'Ciencia y Tecnología', 'Educación para el Trabajo'],
-    ['Ciencias Sociales', 'Matemática', 'Educación para el Trabajo', 'Desarrollo Personal, Ciudadanía y Cívica'],
-  ],
-}
-/** Horario de una sección para el día 1 (lunes) a 5 (viernes). */
-export function horarioDe(s: Seccion, dia: number): Bloque[] {
-  const nivel = GRADO[s.grado].nivel
-  const recreo: Bloque = { inicio: '10:15', fin: '10:35', area: 'Recreo', docente: '', aula: '', color: 'gris' }
-  if (nivel === 'inicial') {
-    const t = docenteDe(s, '')
-    const ar = (n: number) => AREAS.inicial[n % 5]
-    return [
-      { inicio: '8:00', fin: '8:45', area: 'Juego libre en sectores', docente: t, aula: s.aula, color: 'mint' },
-      { inicio: '8:45', fin: '10:15', area: ar(dia).nombre, docente: t, aula: s.aula, color: ar(dia).color },
-      { ...recreo, area: 'Lonchera y recreo' },
-      { inicio: '10:35', fin: '12:30', area: ar(dia + 2).nombre, docente: t, aula: s.aula, color: ar(dia + 2).color },
-    ]
+// ---------- Cuadro de horas: quién dicta qué ----------
+/** Tope de horas de clase por docente. La norma pública va de 24 a 26, dentro de una jornada de 30. */
+export const MAX_HORAS = 26
+/** Áreas que puede dictar un mismo docente. El DNI es quien las lleva en la sede central de la prueba. */
+const ESPECIALIDADES: { areas: string[]; dni?: string }[] = [
+  { areas: ['Matemática'], dni: '99200001' },
+  { areas: ['Comunicación'], dni: '99200003' },
+  { areas: ['Personal Social', 'Ciencias Sociales', 'Desarrollo Personal, Ciudadanía y Cívica'], dni: '99200009' },
+  { areas: ['Ciencia y Tecnología'], dni: '99200004' },
+  { areas: ['Inglés'], dni: '99200005' },
+  { areas: ['Arte y Cultura'], dni: '99200006' },
+  { areas: ['Educación Física'], dni: '99200007' },
+  { areas: ['Educación Religiosa'], dni: '99200008' },
+  { areas: ['Educación para el Trabajo'] },
+]
+export const areasAfines = (area: string) => ESPECIALIDADES.find((x) => x.areas.includes(area))?.areas ?? []
+/** En 1.° a 3.° de primaria la tutora o el tutor dicta estas áreas. */
+const DE_AULA = ['Matemática', 'Comunicación', 'Personal Social', 'Ciencia y Tecnología', 'Educación Religiosa']
+const conTutor = (g: GradoId) => g === 'P1' || g === 'P2' || g === 'P3'
+/** Secciones que ya tenían docente cuando empieza la prueba. */
+const FIJAS_PRUEBA = new Set([
+  ...['central-P4-A', 'central-P4-B', 'central-P5-A'].flatMap((s) => AREAS.primaria.map((x) => `${s}|${x.nombre}`)),
+  ...['Matemática', 'Inglés', 'Ciencias Sociales'].map((x) => `central-S2-B|${x}`),
+])
+const CUADRO = new Map<string, string>() // seccion|area → DNI
+const POR_SEDE = new Map<string, string[]>()
+
+function asignarDocentes(sede: string, secs: Seccion[]) {
+  const orden = Math.max(0, SEDES_BASE.findIndex((x) => x.id === sede) >= 0 ? SEDES_BASE.findIndex((x) => x.id === sede) : 3 + (semilla(sede) % 9))
+  const aqui: string[] = []
+  const carga: Record<string, number> = {}
+  const nuevo = (cargo: string, area?: string) => {
+    const i = aqui.length
+    const nombres = DOCENTES[i % 30].split(' ')[0]
+    const apellidos = DOCENTES[(i * 7 + orden * 11 + Math.floor(i / 30) + 3) % 30].split(' ')[1]
+    const dni = `991${String(orden * 1000 + i).padStart(5, '0')}`
+    PLANTEL.set(dni, e(dni, nombres, apellidos, 'docente', cargo, area))
+    aqui.push(dni)
+    return dni
   }
-  const { k } = turno(s)
-  const plan = PLAN[nivel][dia - 1]
-  const mate = plan.indexOf('Matemática')
-  // La rotación deja la misma área en horas distintas dentro de cada grupo de secciones
-  const giro = (k + (mate >= 0 ? dia - 1 - mate : 0) + 8) % 4
-  const r = BLOQUES.map(([inicio, fin], i): Bloque => {
-    const ar = AREAS[nivel].find((x) => x.nombre === plan[(i - giro + 4) % 4])!
-    return { inicio, fin, area: ar.nombre, docente: docenteDe(s, ar.nombre), aula: ar.nombre === 'Educación Física' ? 'Losa deportiva' : s.aula, color: ar.color }
-  })
-  return [...r.slice(0, 2), recreo, ...r.slice(2)]
-}
-/** Revisa que ningún docente tenga dos secciones a la misma hora y suma sus horas de clase. */
-export function revisarHorario(secs: Seccion[]) {
-  const usados = new Map<string, string>()
-  const horas: Record<string, { horas: number; area: string; secciones: Set<string> }> = {}
-  const cruces: string[] = []
-  for (const s of secs) for (let d = 1; d <= 5; d++) for (const b of horarioDe(s, d)) {
-    if (!b.docente) continue
-    const k = `${s.sede}|${b.docente}|${d}|${b.inicio}`
-    if (usados.has(k)) cruces.push(`${b.docente}: ${usados.get(k)} y ${s.nombre}, día ${d}, ${b.inicio}`)
-    usados.set(k, s.nombre)
-    const h = (horas[`${b.docente}`] ??= { horas: 0, area: b.area, secciones: new Set() })
-    const [x, y] = [b.inicio, b.fin].map((t) => Number(t.split(':')[0]) * 60 + Number(t.split(':')[1]))
-    h.horas += (y - x) / 45
-    h.secciones.add(s.id)
+  const dar = (dni: string, s: Seccion, area: string) => { CUADRO.set(`${s.id}|${area}`, dni); carga[dni] = (carga[dni] ?? 0) + horasDe(s.grado)[area] }
+
+  for (const s of secs) {
+    if (GRADO[s.grado].nivel === 'inicial') { s.tutor = s.id === 'central-I5-A' ? '99200002' : nuevo(`Docente de ${s.nombre}`); if (s.tutor === '99200002') aqui.push(s.tutor) }
+    else if (conTutor(s.grado)) { s.tutor = nuevo(`Docente y tutoría de ${s.nombre} de primaria`); for (const x of [...DE_AULA, TUTORIA.nombre]) dar(s.tutor, s, x) }
   }
-  return { cruces, horas }
+  for (const { areas, dni } of ESPECIALIDADES) {
+    const items = secs.filter((s) => GRADO[s.grado].nivel !== 'inicial').flatMap((s) => areas.filter((x) => horasDe(s.grado)[x] && !CUADRO.has(`${s.id}|${x}`)).map((area) => ({ s, area, h: horasDe(s.grado)[area] })))
+    let resto = items
+    if (sede === 'central' && dni) {
+      aqui.push(dni)
+      const suyas = items.filter((x) => FIJAS_PRUEBA.has(`${x.s.id}|${x.area}`))
+      suyas.forEach((x) => dar(dni, x.s, x.area))
+      resto = items.filter((x) => !suyas.includes(x))
+      // Las cuentas de prueba conservan solo sus secciones; las demás completan sus horas
+      if (!CUENTAS_DOCENTE.includes(dni)) resto = resto.filter((x) => (carga[dni] ?? 0) + x.h > 24 || (dar(dni, x.s, x.area), false))
+    }
+    const total = resto.reduce((n, x) => n + x.h, 0)
+    if (!total) continue
+    // Reparte en el menor número de docentes, con cargas parejas
+    const n = Math.ceil(total / 24)
+    for (let tope = Math.ceil(total / n); ; tope++) {
+      const grupos: (typeof resto)[] = [[]]
+      let suma = 0
+      for (const x of resto) { if (suma + x.h > tope) { grupos.push([]); suma = 0 } grupos.at(-1)!.push(x); suma += x.h }
+      if (grupos.length > n && tope < 24) continue
+      for (const g of grupos) { const d = nuevo(`Docente de ${areas.find((x) => g.some((y) => y.area === x))}`, g[0].area); g.forEach((x) => dar(d, x.s, x.area)) }
+      break
+    }
+  }
+  // Tutorías: una por docente cuando se puede, entre quienes ya enseñan en la sección
+  const tutorias: Record<string, number> = {}
+  const pendientes = secs.filter((s) => !s.tutor).sort((x, y) => Number(y.id === 'central-P4-A') - Number(x.id === 'central-P4-A'))
+  for (const s of pendientes) {
+    const suyos = [...new Set(AREAS[GRADO[s.grado].nivel].map((x) => CUADRO.get(`${s.id}|${x.nombre}`)!))]
+    const libres = suyos.filter((x) => carga[x] + 2 <= MAX_HORAS && !CUENTAS_DOCENTE.includes(x)).sort((x, y) => (tutorias[x] ?? 0) - (tutorias[y] ?? 0) || carga[x] - carga[y])
+    s.tutor = s.id === 'central-P4-A' ? '99200001' : libres[0] ?? suyos[0]
+    tutorias[s.tutor] = (tutorias[s.tutor] ?? 0) + 1
+    dar(s.tutor, s, TUTORIA.nombre)
+  }
+  POR_SEDE.set(sede, aqui)
 }
+/** Docente de un área al empezar el año. En inicial, la docente del aula. */
+export const docenteBase = (s: Seccion, area: string): string => CUADRO.get(`${s.id}|${area}`) ?? s.tutor
+export const plantelDe = (sede: string): Empleado[] => (seccionesDe(sede), POR_SEDE.get(sede)!.map((x) => empleado(x)!))

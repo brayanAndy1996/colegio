@@ -3,11 +3,11 @@ import { Button, Chip, Input, ToggleButton, ToggleButtonGroup } from '@heroui/re
 import { BookOpen, CheckCheck, ClipboardCheck, FileCheck2, Lock, Megaphone, MessageSquareText, PenLine, ShieldAlert } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { diaSemana, esLectivo, fechaLarga, fechaMedia, mayus } from '../dominio/base'
-import { AREAS, CONDUCTA, GRADO, NIVEL_NOMBRE, SECCIONES_DOCENTE, empleado, horarioDe } from '../dominio/catalogo'
+import { esLectivo, fechaLarga, fechaMedia, mayus } from '../dominio/base'
+import { AREAS, CONDUCTA, GRADO, NIVEL_NOMBRE, empleado } from '../dominio/catalogo'
 import { guardarComentario, registrosDe } from '../dominio/cierre'
 import {
-  NE, NOTA_MINIMA, alumnoPor, asistenciaPendiente, cierreDe, comentarioDe, entregaDe, esBaja, fechasCierre, lista, marcaDe, nombreCorto, nombrePeriodo, notaDe, periodoActual, periodoEnCierre, periodos, registroDe, seccionPor,
+  NE, NOTA_MINIMA, alumnoPor, asistenciaPendiente, cierreDe, clasesDocente, comentarioDe, entregaDe, esBaja, fechasCierre, lista, marcaDe, nombreCorto, nombrePeriodo, notaDe, periodoActual, periodoEnCierre, periodos, registroDe, seccionPor, seccionesDocente,
 } from '../dominio/reglas'
 import type { EstadoAsistencia, Marca, NotaReg, Seccion } from '../dominio/tipos'
 import { IlusDocente } from '../components/Ilustraciones'
@@ -15,7 +15,7 @@ import { Botonera, Campo, Cara, Elegir, Encabezado, Fila, Hoja, Interruptor, Pan
 
 function useMisSecciones(): Seccion[] {
   const { d, dni } = useApp()
-  return (SECCIONES_DOCENTE[dni] ?? []).map((x) => seccionPor(d, x.seccion)).filter((x): x is Seccion => !!x)
+  return seccionesDocente(d, dni)
 }
 const SinSecciones = ({ titulo }: { titulo: string }) => <Pantalla encabezado={<Encabezado titulo={titulo} />}><Vacio dibujo>Tus secciones no están activas con la configuración actual del colegio.</Vacio></Pantalla>
 
@@ -23,9 +23,7 @@ const SinSecciones = ({ titulo }: { titulo: string }) => <Pantalla encabezado={<
 export function InicioDocente() {
   const { d, dni, yo, ir } = useApp()
   const secs = useMisSecciones()
-  const nombre = nombreCorto(empleado(dni)!)
-  const dia = diaSemana(d.hoy)
-  const clases = esLectivo(d.hoy) ? secs.flatMap((s) => horarioDe(s, dia).filter((b) => b.docente === nombre).map((b) => ({ s, b }))).sort((x, y) => Number(x.b.inicio.replace(':', '')) - Number(y.b.inicio.replace(':', ''))) : []
+  const clases = esLectivo(d.hoy) ? clasesDocente(d, dni, d.hoy).map((b) => ({ s: seccionPor(d, b.seccion)!, b })) : []
   const falta = secs.find((s) => asistenciaPendiente(d, s.id))
   const just = d.justificaciones.filter((j) => j.estado === 'enviada' && secs.some((s) => s.tutor === dni && s.id === alumnoPor(d, j.alumno)?.seccion)).length
   const revisar = d.tareas.filter((t) => t.docente === dni).reduce((n, t) => n + lista(d, t.seccion).filter((a) => { const e = entregaDe(d, t, a); return e && e.nota === undefined }).length, 0)
