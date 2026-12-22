@@ -4,13 +4,14 @@ import { Button, toast } from '@heroui/react'
 import { Copy, Printer } from 'lucide-react'
 import { useApp } from '../store'
 import { fechaDoc, soles } from '../dominio/base'
-import { CONDUCTA, GRADO, empleado } from '../dominio/catalogo'
+import { CONDUCTA, GRADO, GRADOS, NIVELES, NIVEL_NOMBRE, empleado } from '../dominio/catalogo'
+import { historico } from '../dominio/plan'
 import {
-  LETRA_TEXTO, NE, SITUACION, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, lista, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
-  periodos, promedio, resumenAsistencia, saludDe, seccionPor, siguienteDe, situacionDe, versionLibreta,
+  FECHAS_2028, LETRA_TEXTO, NE, SITUACION, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, lista, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
+  periodos, promedio, resumenAsistencia, saludDe, seccionPor, secciones2028, siguienteDe, situacionDe, vacantes, versionLibreta,
 } from '../dominio/reglas'
 import type { Clase } from '../dominio/reglas'
-import type { Reclamo } from '../dominio/tipos'
+import type { Nivel, Reclamo } from '../dominio/tipos'
 import { Leyenda, Semana } from './Semana'
 import { Hoja, Nota } from './ui'
 
@@ -18,13 +19,14 @@ export type Doc =
   | { tipo: 'constancia-matricula' | 'constancia-estudios' | 'certificado' | 'ficha-matricula'; alumno: string; codigo?: string }
   | { tipo: 'libreta'; alumno: string; periodo: number }
   | { tipo: 'consolidado'; seccion: string; periodo: number }
+  | { tipo: 'informacion-2028' }
   | { tipo: 'horario'; titulo: string; detalle: string; dias: Clase[][]; de: 'seccion' | 'docente' }
   | { tipo: 'boleta'; alumno: string; cuota: string }
   | { tipo: 'reclamo'; reclamo: Reclamo }
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', boleta: 'Boleta de venta electrónica', reclamo: 'Hoja de reclamación',
+  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Boleta de venta electrónica', reclamo: 'Hoja de reclamación',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="text-muted">{k}</span><span className="text-right font-semibold">{v || '—'}</span></p>
 
@@ -71,6 +73,38 @@ function Contenido({ doc }: { doc: Doc }) {
   if (doc.tipo === 'reclamo') {
     const r = doc.reclamo
     return <>{cab('Libro de Reclamaciones virtual')}<Linea k="Código" v={r.codigo} /><Linea k="Tipo" v={r.tipo} /><Linea k="Fecha" v={fechaDoc(r.fecha)} /><Linea k="Presenta" v={`${r.nombre} · DNI ${r.dni}`} />{r.monto && <Linea k="Monto reclamado" v={soles(Number(r.monto))} />}<p className="mt-2"><b>Detalle:</b> {r.detalle}</p><p className="mt-1"><b>Pedido:</b> {r.pedido}</p><Linea k="Responder hasta" v={fechaDoc(r.limite)} />{r.respuesta && <p className="mt-2"><b>Respuesta ({fechaDoc(r.respondido!)}):</b> {r.respuesta}</p>}</>
+  }
+  if (doc.tipo === 'informacion-2028') {
+    const p = d.plan
+    const privada = d.config.gestion === 'privada'
+    const niveles = NIVELES.filter((n) => d.config.niveles[n])
+    const secs = secciones2028(d)
+    const aforos = (n: Nivel) => [...new Set(secs.filter((s) => GRADO[s.grado].nivel === n).map((s) => s.aforo))].sort((x, y) => x - y).join(' o ')
+    const Parte = ({ t, children }: { t: string; children: ReactNode }) => <section className="mt-3"><p className="font-bold">{t}</p>{children}</section>
+    return (
+      <>
+        {cab('Año escolar 2028')}
+        <p className="text-muted">{p.informado ? `Entregada a las familias el ${fechaDoc(p.informado)}` : 'Borrador: aún no se entrega a las familias'}</p>
+        <Parte t="Reglamento interno"><p>{p.reglamento || 'Por adjuntar'}</p></Parte>
+        {privada && (
+          <>
+            <Parte t="Costos"><table className="w-full"><thead><tr className="text-left text-xs text-muted"><th>Nivel</th><th className="text-right">Matrícula</th><th className="text-right">Pensión</th></tr></thead><tbody>{niveles.map((n) => <tr key={n} className="border-t border-dashed border-separator"><td className="py-0.5">{NIVEL_NOMBRE[n]}</td><td className="text-right font-semibold tabular">{soles(p.costos.matricula[n])}</td><td className="text-right font-semibold tabular">{soles(p.costos.pension[n])}</td></tr>)}</tbody></table><Linea k="Cuota de ingreso" v={soles(p.costos.ingreso)} /><p className="mt-1 text-xs">La matrícula se paga al matricularse. Son 10 pensiones, de marzo a diciembre, y cada una vence el último día de su mes; la de diciembre, el último día de clases. La cuota de ingreso se paga una sola vez; su devolución sigue el reglamento de la Ley 26549. {p.costosInformados ? `Montos informados el ${fechaDoc(p.costosInformados)}.` : 'Montos por informar.'}</p></Parte>
+            <Parte t="Costos de los últimos cinco años"><table className="w-full text-xs"><thead><tr className="text-left text-muted"><th>Año</th>{niveles.map((n) => <th key={n} className="text-right">{NIVEL_NOMBRE[n]}</th>)}<th className="text-right">Ingreso</th></tr></thead><tbody>{historico(d, niveles[0]).map((h, i) => <tr key={h.anio} className="border-t border-dashed border-separator"><td>{h.anio}</td>{niveles.map((n) => <td key={n} className="text-right tabular">{historico(d, n)[i].pension}</td>)}<td className="text-right tabular">{h.ingreso}</td></tr>)}</tbody></table><p className="mt-1 text-xs text-muted">En soles. La matrícula costó lo mismo que una pensión.</p></Parte>
+            <Parte t="Certificados de estudios"><p>{p.retiene ? 'El colegio retiene los certificados de los periodos no pagados.' : 'El colegio no retiene certificados por deuda.'}</p></Parte>
+          </>
+        )}
+        <Parte t="Vacantes"><table className="w-full text-xs"><thead><tr className="text-left text-muted"><th>Grado</th>{d.config.sedes.map((s) => <th key={s.id} className="text-right">{s.nombre.replace('Sede ', '')}</th>)}</tr></thead><tbody>{GRADOS.filter((g) => d.config.niveles[g.nivel]).map((g) => <tr key={g.id} className="border-t border-dashed border-separator"><td>{g.nivel === 'inicial' ? g.nombre : g.nombre.replace(' de ', ' ')}</td>{d.config.sedes.map((s) => { const v = vacantes(d, 2028, s.id, g.id); return <td key={s.id} className="text-right tabular">{v.libres + v.inclusion}</td> })}</tr>)}</tbody></table><p className="mt-1 text-xs">Incluye 2 por aula reservadas para estudiantes con discapacidad. Se postula en la web o en secretaría con el DNI del alumno y del apoderado.</p></Parte>
+        <Parte t="Matrícula"><p>Desde el {fechaDoc(privada ? p.matricula : FECHAS_2028.matriculaPublica)}.</p></Parte>
+        <Parte t="Plan curricular"><p>Currículo Nacional: 30 horas semanales en inicial y primaria, y 35 en secundaria, con tutoría y horas de refuerzo.</p></Parte>
+        <Parte t="Evaluación y asistencia"><p>Inicial y 1.° de primaria con AD, A, B y C; desde 2.° de primaria, de 0 a 20. La libreta se entrega al cerrar cada {d.config.periodo}. La asistencia se toma a diario y se avisa a la familia.</p></Parte>
+        <Parte t="Calendario y horario"><p>Inicio el {fechaDoc(FECHAS_2028.inicio)} (provisional, hasta que salga la norma del año escolar 2028). Clases de lunes a viernes, de 8:00 a 12:50 en inicial y primaria y hasta la 1:35 p. m. en secundaria.</p></Parte>
+        <Parte t="Máximo de estudiantes por aula">{niveles.map((n) => <Linea key={n} k={NIVEL_NOMBRE[n]} v={aforos(n)} />)}</Parte>
+        <Parte t="Servicios de apoyo"><p>{p.servicios}</p></Parte>
+        <Parte t="Autorización"><p>{p.resolucion}</p></Parte>
+        {privada && <Parte t="Promotor"><p>{p.promotor}</p></Parte>}
+        {firma('99300002')}
+      </>
+    )
   }
   if (doc.tipo === 'horario') return <>{cab(doc.detalle)}<p className="mb-2 text-base font-bold">{doc.titulo}</p><Semana dias={doc.dias} de={doc.de} /><Leyenda dias={doc.dias} />{firma('99300002')}</>
   if (doc.tipo === 'consolidado') {

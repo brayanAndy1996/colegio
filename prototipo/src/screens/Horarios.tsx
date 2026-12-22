@@ -1,15 +1,16 @@
 // Horarios: el de cada familia, alumno y docente, y el generador que usa dirección.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Chip, Label, ProgressBar, Radio, RadioGroup, Tabs, toast } from '@heroui/react'
-import { CalendarClock, ChevronRight, CircleAlert, CircleCheck, Lock, LockOpen, Minus, Plus, Printer, RefreshCw, Send, Trash2, Wand2 } from 'lucide-react'
+import { CalendarClock, Check, ChevronRight, CircleAlert, CircleCheck, Lock, LockOpen, Minus, Plus, Printer, RefreshCw, Send, Trash2, Wand2 } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
 import { FERIADOS, diaSemana, esLectivo, fechaMedia, partes, sumarDias } from '../dominio/base'
-import { GRADO, LIBRE_BASE, NIVEL_NOMBRE, areasAfines, empleado, horasDe, plantelDe } from '../dominio/catalogo'
+import { GRADO, LIBRE_BASE, NIVEL_NOMBRE, areasAfines, empleado, horasDe } from '../dominio/catalogo'
 import { DIAS_CLASE, HORAS_DIA, bloquesDe, cambiosPosibles, cargas, conHorario, crearTrabajo, lugar, revisarCuadro, textoLugar, trabajoMover, validar, type Bloque, type Cambio, type Celdas } from '../dominio/horario'
 import {
-  clasesDe, clasesDocente, docenteId, horarioDe, lista, nombreCorto, problemaDe, proximoHorario, seccionPor, versionHorario, type Clase,
+  FECHAS_2028, clasesDe, clasesDocente, docenteId, horarioDe, lista, nombreCorto, problemaDe, proximoHorario, seccionPor, versionHorario, type Clase,
 } from '../dominio/reglas'
+import { clases2028, equipoPara, es2028, estadoHorario2028, guardarHorario2028, problemaPara, seccion2028De, sedeDe, semanaDocente2028 } from '../dominio/plan'
 import type { BorradorHorario, Seccion } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
 import { Leyenda, Semana } from '../components/Semana'
@@ -26,7 +27,10 @@ export function Horario() {
   const docente = rol === 'docente'
   const s = docente ? undefined : seccionPor(d, alumno!.seccion)!
   const cambio = d.config.sedes.map((x) => proximoHorario(d, x.id)).find((v) => v && (docente ? CINCO.some((n) => clasesDocente(d, dni, sumarDias(v.desde, n)).length) : v.sede === s!.sede)) ?? null
-  const [cual, setCual] = useState<'actual' | 'nuevo'>('actual')
+  const [cual, setCual] = useState<'actual' | 'nuevo' | '2028'>('actual')
+  // El horario 2028 se ve cuando el colegio entrega la información del año
+  const s28 = docente ? undefined : seccion2028De(d, alumno!.id)
+  const hay28 = !!d.plan.informado && (docente ? d.config.sedes.some((x) => estadoHorario2028(d, x.id) === 'listo') && semanaDocente2028(d, dni).flat().length > 0 : !!s28)
   const [vista, setVista] = useState<'dia' | 'semana'>('dia')
   const hoy = diaSemana(d.hoy)
   const [dia, setDia] = useState(hoy >= 1 && hoy <= 5 ? hoy - 1 : 0)
@@ -34,13 +38,16 @@ export function Horario() {
   const lunes = cual === 'nuevo' && cambio ? cambio.desde : lunesDe(d.hoy)
   const fechas = CINCO.map((i) => sumarDias(lunes, i))
   const de = (f: string) => (docente ? clasesDocente(d, dni, f) : horarioDe(d, s!, f))
-  const clases = de(fechas[dia])
-  const semana = fechas.map(de)
+  const futuro = cual === '2028' && hay28
+  const semana = futuro ? (docente ? semanaDocente2028(d, dni) : CINCO.map((n) => clases2028(d, s28!, n))) : fechas.map(de)
+  const clases = semana[dia]
   const horas = semana.flat().reduce((n, c) => n + c.largo, 0)
   return (
     <Pantalla encabezado={<Encabezado titulo={docente ? 'Mi horario' : 'Horario'} />}>
       <SelectorHijo />
-      {cambio && (
+      {hay28 && <div className="mt-3"><Pastillas etiqueta="Año" valor={futuro ? '2028' : 'actual'} onChange={(x) => setCual(x as typeof cual)} opciones={[{ id: 'actual', t: '2027' }, { id: '2028', t: '2028' }]} /></div>}
+      {futuro && <p className="mt-3 text-sm text-muted">{docente ? 'Tus clases del próximo año.' : `${alumno!.nombres} estará en ${s28!.nombre}.`} El inicio, el {fechaMedia(FECHAS_2028.inicio)}, es provisional.</p>}
+      {cambio && !futuro && (
         <div className="mt-3 rounded-[24px] bg-peach-100 p-4">
           <p className="font-bold">El horario cambia el {fechaMedia(cambio.desde)}</p><p className="text-sm text-peach-700">Hasta ese día sigue el actual.</p>
           <Button size="sm" variant="secondary" className="mt-3 bg-white" onPress={() => setCual(cual === 'actual' ? 'nuevo' : 'actual')}>{cual === 'actual' ? 'Ver el nuevo' : 'Ver el actual'}</Button>
@@ -52,20 +59,20 @@ export function Horario() {
           {docente && <p className="mb-2 px-1 text-sm text-muted">{horas} horas de clase por semana</p>}
           <Semana dias={semana} de={docente ? 'docente' : 'seccion'} />
           <Leyenda dias={semana} />
-          <Button fullWidth variant="secondary" className="mt-4" onPress={() => setDoc({ tipo: 'horario', titulo: docente ? nombreDni(dni) : seccionTexto(s!), detalle: `Desde el ${fechaMedia(lunes)}${multiSede && s ? ` · ${d.config.sedes.find((x) => x.id === s.sede)?.nombre}` : ''}`, dias: semana, de: docente ? 'docente' : 'seccion' })}><Printer className="size-4" /> Copiar o imprimir</Button>
+          <Button fullWidth variant="secondary" className="mt-4" onPress={() => setDoc({ tipo: 'horario', titulo: docente ? nombreDni(dni) : seccionTexto(futuro ? s28! : s!), detalle: `${futuro ? 'Año 2028' : `Desde el ${fechaMedia(lunes)}`}${multiSede && s ? ` · ${d.config.sedes.find((x) => x.id === s.sede)?.nombre}` : ''}`, dias: semana, de: docente ? 'docente' : 'seccion' })}><Printer className="size-4" /> Copiar o imprimir</Button>
         </div>
       ) : (
         <>
           <div className="mt-3 grid grid-cols-5 gap-2" role="radiogroup" aria-label="Día">
-            {fechas.map((f, i) => <button key={f} type="button" role="radio" aria-checked={dia === i} onClick={() => setDia(i)} className={`flex flex-col items-center gap-1 rounded-[20px] py-3 ${dia === i ? 'bg-accent text-white' : 'bg-white shadow-sm'}`}><span className={`text-xs font-semibold ${dia === i ? 'text-white/80' : 'text-muted'}`}>{DIAS_CLASE[i].slice(0, 3)}</span><span className="text-lg font-extrabold tabular">{partes(f).d}</span></button>)}
+            {fechas.map((f, i) => <button key={f} type="button" role="radio" aria-checked={dia === i} onClick={() => setDia(i)} className={`flex flex-col items-center gap-1 rounded-[20px] py-3 ${dia === i ? 'bg-accent text-white' : 'bg-white shadow-sm'}`}><span className={`text-xs font-semibold ${dia === i ? 'text-white/80' : 'text-muted'}`}>{DIAS_CLASE[i].slice(0, 3)}</span>{!futuro && <span className="text-lg font-extrabold tabular">{partes(f).d}</span>}</button>)}
           </div>
           <div className="mt-5 flex flex-col gap-2.5">
-            {!esLectivo(fechas[dia]) ? <Vacio dibujo>{FERIADOS[fechas[dia]] ? `Feriado: ${FERIADOS[fechas[dia]]}.` : 'Ese día no hay clases.'}</Vacio> : !clases.length && <Vacio>No tienes clases este día.</Vacio>}
-            {esLectivo(fechas[dia]) && clases.map((b) => (
+            {!futuro && !esLectivo(fechas[dia]) ? <Vacio dibujo>{FERIADOS[fechas[dia]] ? `Feriado: ${FERIADOS[fechas[dia]]}.` : 'Ese día no hay clases.'}</Vacio> : !clases.length && <Vacio>No tienes clases este día.</Vacio>}
+            {(futuro || esLectivo(fechas[dia])) && clases.map((b) => (
               <div key={b.inicio + b.seccion} className="flex gap-3">
                 <div className="w-12 shrink-0 pt-3 text-right text-sm font-semibold tabular text-muted">{b.inicio}</div>
                 {b.color === 'gris' ? <div className="flex flex-1 items-center rounded-[18px] border-2 border-dashed border-border px-4 py-2.5 text-sm font-semibold text-muted">{b.area}</div> : (
-                  <div className={`flex-1 rounded-[20px] ${TONO[b.color].suave} p-4`}><p className={`font-bold ${TONO[b.color].texto}`}>{b.area}{docente && ` · ${seccionPor(d, b.seccion)?.nombre}`}</p><p className="mt-0.5 text-sm text-foreground/75">{b.inicio} – {b.fin} · {b.aula}</p><p className="text-sm text-foreground/75">{docente ? `${lista(d, b.seccion).length} alumnos` : b.docente}</p></div>
+                  <div className={`flex-1 rounded-[20px] ${TONO[b.color].suave} p-4`}><p className={`font-bold ${TONO[b.color].texto}`}>{b.area}{docente && ` · ${seccionPor(d, b.seccion)?.nombre}`}</p><p className="mt-0.5 text-sm text-foreground/75">{b.inicio} – {b.fin} · {b.aula}</p><p className="text-sm text-foreground/75">{!docente ? b.docente : futuro ? '' : `${lista(d, b.seccion).length} alumnos`}</p></div>
                 )}
               </div>
             ))}
@@ -79,10 +86,10 @@ export function Horario() {
 
 // ---------- Dirección ----------
 export function Horarios() {
-  const { d, param, sede, secciones } = useApp()
+  const { d, param, sede, secciones, ir } = useApp()
   const cual = d.config.sedes.some((x) => x.id === sede) ? sede : d.config.sedes[0].id
   const hay = conHorario(secciones.filter((s) => s.sede === cual)).length > 0
-  return param === 'preparar' && d.borradores[cual] && hay ? <Preparar key={cual} sede={cual} /> : <Vigente key={cual} sede={cual} />
+  return param === 'preparar' && d.borradores[cual] && hay ? <Preparar key={cual} clave={cual} volver={() => ir('horarios')} /> : <Vigente key={cual} sede={cual} />
 }
 
 /** Elige una sección o un docente y arma su semana. */
@@ -103,11 +110,11 @@ function useQuien(celdas: Celdas, docente: (s: Seccion, area: string) => string,
   return { por, s, doc, dias, control, titulo: por === 'seccion' ? seccionTexto(s) : nombreDni(doc) }
 }
 
-function SelectorDeSede({ sede }: { sede: string }) {
+export function SelectorDeSede({ sede }: { sede: string }) {
   const { d, ver, multiSede } = useApp()
   return multiSede ? <Elegir label="Sede" valor={sede} onChange={(v) => ver({ sede: v })} opciones={d.config.sedes.map((x) => ({ id: x.id, t: x.nombre }))} /> : null
 }
-const Dato = ({ v, t, antes, mal }: { v: string; t: string; antes?: string; mal?: boolean }) => <div className="rounded-[20px] bg-white p-3.5 shadow-sm"><p className={`text-xl font-extrabold tabular ${mal ? 'text-coral-700' : ''}`}>{v}</p><p className="text-xs font-semibold leading-snug text-muted">{t}</p>{antes && <p className="mt-0.5 text-xs text-muted">Ahora: {antes}</p>}</div>
+export const Dato = ({ v, t, antes, mal }: { v: string; t: string; antes?: string; mal?: boolean }) => <div className="rounded-[20px] bg-white p-3.5 shadow-sm"><p className={`text-xl font-extrabold tabular ${mal ? 'text-coral-700' : ''}`}>{v}</p><p className="text-xs font-semibold leading-snug text-muted">{t}</p>{antes && <p className="mt-0.5 text-xs text-muted">Ahora: {antes}</p>}</div>
 
 function Vigente({ sede }: { sede: string }) {
   const { d, hacer, ir, secciones } = useApp()
@@ -147,17 +154,20 @@ function Vigente({ sede }: { sede: string }) {
 
 // ---------- Generador ----------
 type Trabajo = ReturnType<typeof crearTrabajo>
-function Preparar({ sede }: { sede: string }) {
-  const { d, dni, hacer, ir, secciones } = useApp()
-  const b = d.borradores[sede]
-  const secs = useMemo(() => conHorario(secciones.filter((s) => s.sede === sede)), [secciones, sede])
-  const p = useMemo(() => problemaDe(d, sede, b), [d, sede, b])
+/** Sirve para el horario de este año y para el de 2028, que se guarda dentro del plan. */
+export function Preparar({ clave, volver }: { clave: string; volver: () => void }) {
+  const { d, dni, hacer } = useApp()
+  const b = d.borradores[clave]
+  const sede = sedeDe(clave)
+  const futuro = es2028(clave)
+  const p = useMemo(() => problemaPara(d, clave, b), [d, clave, b])
+  const secs = useMemo(() => conHorario(p.secciones), [p])
   const [tab, setTab] = useState<string>(b.celdas ? 'resultado' : 'docentes')
   const [avance, setAvance] = useState<{ progreso: number; intento: number } | null>(null)
   const [publica, setPublica] = useState(false)
   const reloj = useRef(0)
   useEffect(() => () => clearTimeout(reloj.current), [])
-  const editar = (x: Partial<BorradorHorario>, ok?: string, det?: string) => hacer((y) => A.editarBorrador(y, sede, x), ok, det)
+  const editar = (x: Partial<BorradorHorario>, ok?: string, det?: string) => hacer((y) => A.editarBorrador(y, clave, x), ok, det)
   const impide = useMemo(() => revisarCuadro(p), [p])
   /** Trabaja por partes para que la pantalla siga respondiendo. */
   const correr = (t: Trabajo, alTerminar: (c: Celdas) => void) => {
@@ -174,36 +184,36 @@ function Preparar({ sede }: { sede: string }) {
     setTab('resultado')
   })
   return (
-    <Pantalla encabezado={<Encabezado titulo="Preparar horario" atras={() => ir('horarios')} />}>
-      <p className="text-sm text-muted">{d.config.sedes.find((x) => x.id === sede)?.nombre} · nadie lo ve hasta que lo publiques.</p>
+    <Pantalla encabezado={<Encabezado titulo={futuro ? 'Horario 2028' : 'Preparar horario'} atras={volver} />}>
+      <p className="text-sm text-muted">{d.config.sedes.find((x) => x.id === sede)?.nombre} · {futuro ? 'las familias lo verán con la información del año.' : 'nadie lo ve hasta que lo publiques.'}</p>
       <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(String(k))} className="mt-3">
         <Tabs.ListContainer><Tabs.List aria-label="Pasos" className="w-full">{[['docentes', 'Docentes'], ['reglas', 'Reglas'], ['resultado', 'Resultado']].map(([k, t]) => <Tabs.Tab key={k} id={k} className="flex-1 px-2">{t}<Tabs.Indicator /></Tabs.Tab>)}</Tabs.List></Tabs.ListContainer>
       </Tabs>
-      {tab === 'docentes' && <PasoDocentes sede={sede} b={b} p={p} editar={editar} />}
+      {tab === 'docentes' && <PasoDocentes clave={clave} b={b} p={p} editar={editar} />}
       {tab === 'reglas' && <PasoReglas b={b} editar={editar} />}
-      {tab === 'resultado' && (b.celdas ? <Resultado sede={sede} b={b} p={p} secs={secs} editar={editar} correr={correr} /> : <div className="mt-4"><Vacio dibujo>Revisa docentes y reglas, y genera el horario.</Vacio></div>)}
+      {tab === 'resultado' && (b.celdas ? <Resultado clave={clave} b={b} p={p} secs={secs} editar={editar} correr={correr} /> : <div className="mt-4"><Vacio dibujo>Revisa docentes y reglas, y genera el horario.</Vacio></div>)}
 
       <div className="mt-5 rounded-[24px] bg-lav-100 p-4">
         {impide.length > 0 && <ul className="mb-3 flex flex-col gap-1.5">{impide.slice(0, 4).map((x) => <li key={x} className="flex gap-2 text-sm font-semibold text-coral-700"><CircleAlert className="mt-0.5 size-4" aria-hidden="true" /> <span className="min-w-0 flex-1">{x}</span></li>)}</ul>}
-        <RadioGroup aria-label="Cómo generar" value={b.reglas.conservar ? 'poco' : 'cero'} onChange={(v) => editar({ reglas: { ...b.reglas, conservar: v === 'poco' } })}>
+        {p.actual && <RadioGroup aria-label="Cómo generar" value={b.reglas.conservar ? 'poco' : 'cero'} onChange={(v) => editar({ reglas: { ...b.reglas, conservar: v === 'poco' } })}>
           <div className="flex flex-col gap-2">{([['poco', 'Cambiar lo menos posible'], ['cero', 'Armar desde cero']] as const).map(([v, t]) => <Radio key={v} value={v} className="rounded-2xl bg-white px-3.5 py-3"><Radio.Content><Radio.Control><Radio.Indicator /></Radio.Control><span className="font-semibold">{t}</span></Radio.Content></Radio>)}</div>
-        </RadioGroup>
-        <Button fullWidth size="lg" className="mt-4" variant={b.celdas ? 'secondary' : 'primary'} isDisabled={impide.length > 0 || !!avance} onPress={generar}>{b.celdas ? <RefreshCw className="size-5" /> : <Wand2 className="size-5" />} {b.celdas ? 'Volver a generar' : 'Generar horario'}</Button>
-        {b.celdas && <Button fullWidth size="lg" className="mt-2" isDisabled={!!avance} onPress={() => setPublica(true)}><Send className="size-5" /> Publicar</Button>}
-        <button type="button" onClick={() => { hacer((x) => A.descartarHorario(x, sede), 'Borrador descartado'); ir('horarios') }} className="mt-3 flex h-10 w-full items-center justify-center gap-2 text-sm font-semibold text-coral-700"><Trash2 className="size-4" aria-hidden="true" /> Descartar borrador</button>
+        </RadioGroup>}
+        <Button fullWidth size="lg" className={p.actual ? 'mt-4' : ''} variant={b.celdas ? 'secondary' : 'primary'} isDisabled={impide.length > 0 || !!avance} onPress={generar}>{b.celdas ? <RefreshCw className="size-5" /> : <Wand2 className="size-5" />} {b.celdas ? 'Volver a generar' : 'Generar horario'}</Button>
+        {b.celdas && <Button fullWidth size="lg" className="mt-2" isDisabled={!!avance} onPress={() => (futuro ? hacer((x) => guardarHorario2028(x, sede, dni), 'Horario 2028 guardado', 'Se publica con la información del año.') && volver() : setPublica(true))}>{futuro ? <><Check className="size-5" /> Guardar en el plan</> : <><Send className="size-5" /> Publicar</>}</Button>}
+        <button type="button" onClick={() => { hacer((x) => A.descartarHorario(x, clave), 'Borrador descartado'); volver() }} className="mt-3 flex h-10 w-full items-center justify-center gap-2 text-sm font-semibold text-coral-700"><Trash2 className="size-4" aria-hidden="true" /> Descartar borrador</button>
       </div>
 
       <Hoja abierta={!!avance} cerrar={() => { clearTimeout(reloj.current); setAvance(null) }} titulo="Armando el horario" detalle={`${secs.length} secciones, ${Object.keys(cargas(p)).length} docentes`} pie={<Button fullWidth size="lg" variant="secondary" onPress={() => { clearTimeout(reloj.current); setAvance(null) }}>Cancelar</Button>}>
         <ProgressBar aria-label="Avance" value={(avance?.progreso ?? 0) * 100} maxValue={100}><Label className="text-sm">{(avance?.intento ?? 1) > 1 ? `Intento ${avance?.intento}: probando con más cambios` : 'Buscando combinaciones sin cruces'}</Label><ProgressBar.Track><ProgressBar.Fill /></ProgressBar.Track></ProgressBar>
       </Hoja>
-      {publica && <Publicar sede={sede} p={p} celdas={b.celdas!} cerrar={() => setPublica(false)} publicar={(desde) => { if (hacer((x) => A.publicarHorario(x, sede, desde, dni), `Horario publicado desde el ${fechaMedia(desde)}`, (r) => `Se avisó a ${r.secciones} ${r.secciones === 1 ? 'sección' : 'secciones'} y a sus docentes.`)) ir('horarios') }} />}
+      {publica && <Publicar sede={sede} p={p} celdas={b.celdas!} cerrar={() => setPublica(false)} publicar={(desde) => { if (hacer((x) => A.publicarHorario(x, sede, desde, dni), `Horario publicado desde el ${fechaMedia(desde)}`, (r) => `Se avisó a ${r.secciones} ${r.secciones === 1 ? 'sección' : 'secciones'} y a sus docentes.`)) volver() }} />}
     </Pantalla>
   )
 }
 type Editar = (x: Partial<BorradorHorario>, ok?: string, det?: string) => unknown
 type P = ReturnType<typeof problemaDe>
 
-function PasoDocentes({ sede, b, p, editar }: { sede: string; b: BorradorHorario; p: P; editar: Editar }) {
+function PasoDocentes({ clave, b, p, editar }: { clave: string; b: BorradorHorario; p: P; editar: Editar }) {
   const c = useMemo(() => cargas(p), [p])
   const [id, setId] = useState<string | null>(null)
   const [todos, setTodos] = useState(false)
@@ -218,16 +228,17 @@ function PasoDocentes({ sede, b, p, editar }: { sede: string; b: BorradorHorario
         ))}
         {!todos && l.length > 10 && <Button fullWidth variant="secondary" className="bg-white shadow-sm" onPress={() => setTodos(true)}>Ver los {l.length} docentes</Button>}
       </div>
-      {id && c[id] && <FichaDocente dni={id} sede={sede} b={b} p={p} c={c} editar={editar} cerrar={() => setId(null)} />}
+      {id && c[id] && <FichaDocente dni={id} clave={clave} b={b} p={p} c={c} editar={editar} cerrar={() => setId(null)} />}
     </>
   )
 }
-function FichaDocente({ dni, sede, b, p, c, editar, cerrar }: { dni: string; sede: string; b: BorradorHorario; p: P; c: ReturnType<typeof cargas>; editar: Editar; cerrar: () => void }) {
+function FichaDocente({ dni, clave, b, p, c, editar, cerrar }: { dni: string; clave: string; b: BorradorHorario; p: P; c: ReturnType<typeof cargas>; editar: Editar; cerrar: () => void }) {
+  const { d } = useApp()
   const [cambia, setCambia] = useState<string | null>(null)
   const no = b.noDisponible[dni] ?? []
   const horas = c[dni].secciones.some((s) => GRADO[s.grado].nivel === 'secundaria') ? 7 : 6
   const poner = (x: number[]) => editar({ noDisponible: { ...b.noDisponible, [dni]: x } })
-  const colegas = (area: string) => plantelDe(sede).filter((x) => x.dni !== dni && x.area && areasAfines(area).includes(x.area)).map((x) => ({ ...x, h: c[x.dni]?.total ?? 0 })).sort((x, y) => x.h - y.h)
+  const colegas = (area: string) => equipoPara(d, clave).filter((x) => x.dni !== dni && x.area && areasAfines(area).includes(x.area)).map((x) => ({ ...x, h: c[x.dni]?.total ?? 0 })).sort((x, y) => x.h - y.h)
   return (
     <Hoja abierta cerrar={cerrar} titulo={nombreDni(dni)} detalle={`${c[dni].total} horas de clase por semana, máximo ${p.reglas.maxHoras}`} pie={<Button fullWidth size="lg" onPress={cerrar}>Listo</Button>}>
       <div>
@@ -260,7 +271,7 @@ function FichaDocente({ dni, sede, b, p, c, editar, cerrar }: { dni: string; sed
   )
 }
 
-const Contador = ({ t, d, v, min, max, onChange }: { t: string; d: string; v: number; min: number; max: number; onChange: (n: number) => void }) => (
+export const Contador = ({ t, d, v, min, max, onChange }: { t: string; d: string; v: number; min: number; max: number; onChange: (n: number) => void }) => (
   <div className="flex items-center gap-3"><span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold leading-snug">{t}</span><span className="block text-sm text-muted">{d}</span></span>
     <span className="flex items-center gap-2"><Button isIconOnly size="sm" variant="secondary" aria-label={`Menos: ${t}`} isDisabled={v <= min} onPress={() => onChange(v - 1)}><Minus className="size-4" /></Button><b className="w-6 text-center tabular">{v}</b><Button isIconOnly size="sm" variant="secondary" aria-label={`Más: ${t}`} isDisabled={v >= max} onPress={() => onChange(v + 1)}><Plus className="size-4" /></Button></span></div>
 )
@@ -294,17 +305,19 @@ function PasoReglas({ b, editar }: { b: BorradorHorario; editar: Editar }) {
   )
 }
 
-function Resultado({ sede, b, p, secs, editar, correr }: { sede: string; b: BorradorHorario; p: P; secs: Seccion[]; editar: Editar; correr: (t: Trabajo, f: (c: Celdas) => void) => void }) {
+function Resultado({ clave: sedeClave, b, p, secs, editar, correr }: { clave: string; b: BorradorHorario; p: P; secs: Seccion[]; editar: Editar; correr: (t: Trabajo, f: (c: Celdas) => void) => void }) {
   const { d } = useApp()
   const c = b.celdas!
   const r = useMemo(() => validar(p, c), [p, c])
-  const antes = useMemo(() => { const q = problemaDe(d, sede); return validar(q, q.actual!) }, [d, sede])
+  // En 2028 solo hay con qué comparar si ya se guardó una versión
+  const antes = useMemo(() => { const q = problemaPara(d, sedeClave); return q.actual ? validar(q, q.actual) : null }, [d, sedeClave])
   const q = useQuien(c, p.docente, secs)
   const [sel, setSel] = useState<Clase | null>(null)
   const nivel = GRADO[q.s.grado].nivel
   const cambiadas = useMemo(() => {
     const k = (x: Bloque) => `${x.area}|${x.dia}|${x.hora}|${x.largo}`
-    const a = new Set(bloquesDe(p.actual![q.s.id] ?? '', nivel).map(k))
+    if (!p.actual) return undefined
+    const a = new Set(bloquesDe(p.actual[q.s.id] ?? '', nivel).map(k))
     return new Set(bloquesDe(c[q.s.id], nivel).filter((x) => !a.has(k(x))).map((x) => `${q.s.id}|${lugar(x.dia, x.hora)}`))
   }, [p, c, q.s, nivel])
   const bloque = sel ? { area: sel.area, dia: sel.dia, hora: sel.hora, largo: sel.largo } : null
@@ -327,18 +340,18 @@ function Resultado({ sede, b, p, secs, editar, correr }: { sede: string; b: Borr
     <>
       {r.problemas.length > 0 ? (
         <Alert status="danger" className="mt-4"><Alert.Indicator><CircleAlert className="size-5" /></Alert.Indicator><Alert.Content><Alert.Title>{r.problemas.length} {r.problemas.length === 1 ? 'problema' : 'problemas'}: vuelve a generar</Alert.Title><Alert.Description><span className="block">{r.problemas.slice(0, 3).map((x) => <span key={x} className="block">{x}</span>)}</span></Alert.Description></Alert.Content></Alert>
-      ) : <div className="mt-4 flex items-center gap-3 rounded-[24px] bg-mint-100 p-4"><CircleCheck className="size-6 text-mint-700" aria-hidden="true" /><p className="font-bold">Sin cruces: se puede publicar</p></div>}
+      ) : <div className="mt-4 flex items-center gap-3 rounded-[24px] bg-mint-100 p-4"><CircleCheck className="size-6 text-mint-700" aria-hidden="true" /><p className="font-bold">Horario válido, sin cruces</p></div>}
       <div className="mt-3 grid grid-cols-2 gap-2.5">
-        <Dato v={`${r.cambios} de ${r.bloques}`} t="bloques cambian de lugar" />
-        <Dato v={`${r.temprano}%`} t="de Matemática y Comunicación temprano" antes={`${antes.temprano}%`} />
-        <Dato v={r.huecos.toFixed(1)} t="horas libres entre clases por docente" antes={antes.huecos.toFixed(1)} />
-        <Dato v={String(r.sol)} t="horas de Educación Física cerca del mediodía" antes={String(antes.sol)} />
+        {p.actual ? <Dato v={`${r.cambios} de ${r.bloques}`} t="bloques cambian de lugar" /> : <Dato v={String(r.bloques)} t="bloques de clase por semana" />}
+        <Dato v={`${r.temprano}%`} t="de Matemática y Comunicación temprano" antes={antes ? `${antes.temprano}%` : undefined} />
+        <Dato v={r.huecos.toFixed(1)} t="horas libres entre clases por docente" antes={antes?.huecos.toFixed(1)} />
+        <Dato v={String(r.sol)} t="horas de Educación Física cerca del mediodía" antes={antes ? String(antes.sol) : undefined} />
       </div>
       <Titulo>Revisar</Titulo>
       {q.control}
       <div className="mt-3 rounded-[24px] bg-white p-3 shadow-sm">
         <Semana dias={q.dias} de={q.por} elegir={q.por === 'seccion' ? (x) => x.color !== 'gris' && setSel(x) : undefined} elegida={clave} fijas={b.fijas} cambiadas={q.por === 'seccion' ? cambiadas : undefined} />
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">{q.por === 'seccion' ? <><span className="size-1.5 rounded-full bg-coral-400" aria-hidden="true" /> Cambia de lugar. Toca un bloque para moverlo o fijarlo.</> : 'Para mover un bloque, mira el horario por sección.'}</p>
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">{q.por === 'seccion' ? <>{p.actual && <><span className="size-1.5 rounded-full bg-coral-400" aria-hidden="true" /> Cambia de lugar.</>} Toca un bloque para moverlo o fijarlo.</> : 'Para mover un bloque, mira el horario por sección.'}</p>
         <Leyenda dias={q.dias} />
       </div>
       <Hoja abierta={!!sel} cerrar={() => setSel(null)} titulo={sel?.area} detalle={sel ? `${q.s.nombre} · ${DIAS_CLASE[sel.dia].toLowerCase()}, ${sel.inicio} a ${sel.fin} · ${sel.docente}` : ''}

@@ -121,6 +121,28 @@ export interface BorradorHorario {
   celdas?: Record<string, string>
 }
 
+// ---------- Planificación 2028 ----------
+export interface Costos { pension: Record<Nivel, number>; matricula: Record<Nivel, number>; ingreso: number }
+export interface Contratado { dni: string; nombres: string; apellidos: string; celular: string; correo: string; area: string; sede: string }
+export interface Plan2028 {
+  secciones: Record<string, { n: number; aforo: number }> // sede|grado, solo lo que cambia respecto de 2027
+  nuevos: Record<string, number> // sede|grado → ingresantes que se esperan
+  confirmado?: string // fecha en que se confirmaron las secciones
+  modo: 'mantener' | 'equilibrar'
+  mover: Record<string, string> // alumno → sección elegida a mano
+  bajas: string[] // docentes que no siguen
+  contratados: Contratado[]
+  costos: Costos
+  retiene: boolean // retiene certificados por deuda
+  reglamento: string
+  servicios: string
+  resolucion: string
+  promotor: string
+  matricula: string // desde cuándo se matricula
+  costosInformados?: string
+  informado?: string
+}
+
 export interface Config {
   colegio: string
   gestion: Gestion
@@ -157,7 +179,8 @@ export interface Datos {
   siagieNotas: Record<string, string> // periodo|seccion
   recuperacion: Record<string, { fecha: string; por: string; notas: Record<string, number | string> }> // alumno → area|competencia
   horarios: VersionHorario[]
-  borradores: Record<string, BorradorHorario> // por sede
+  borradores: Record<string, BorradorHorario> // por sede; las de 2028 llevan @2028
+  plan: Plan2028
   tareas: Tarea[]
   entregas: Record<string, Entrega> // tarea|alumno
   pagos: Record<string, PagoHecho> // alumno|cuota

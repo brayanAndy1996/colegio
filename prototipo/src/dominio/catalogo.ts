@@ -54,6 +54,8 @@ export const PERSONAL: Empleado[] = [
 /** Docentes sin cuenta en la prueba: nombres generados, siempre los mismos. */
 const PLANTEL = new Map<string, Empleado>()
 export const empleado = (dni: string) => PERSONAL.find((x) => x.dni === dni) ?? PLANTEL.get(dni)
+/** Agrega al personal a alguien contratado durante la prueba, o una plaza por cubrir. */
+export const registrarPersonal = (x: Empleado) => { PLANTEL.set(x.dni, x) }
 /** Cuentas de docente que se manejan a mano en la prueba; a los demás los simula el sistema. */
 export const CUENTAS_DOCENTE = ['99200001', '99200002']
 
@@ -136,31 +138,38 @@ const LETRAS: Record<string, Record<Nivel, number>> = {
   norte: { inicial: 1, primaria: 2, secundaria: 1 },
 }
 const AFORO: Record<Nivel, number> = { inicial: 24, primaria: 30, secundaria: 32 }
-const AULA_INICIAL = ['Girasoles', 'Margaritas']
+const AULA_INICIAL = ['Girasoles', 'Margaritas', 'Tulipanes', 'Claveles']
 
 const yaHechas = new Map<string, Seccion[]>()
 export function seccionesDe(sede: string): Seccion[] {
   if (!yaHechas.has(sede)) {
-    const nuevas = crearSecciones(sede)
+    const nuevas = armarSecciones(sede, (g) => medidaBase(sede, g))
     asignarDocentes(sede, nuevas)
     yaHechas.set(sede, nuevas)
   }
   return yaHechas.get(sede)!
 }
-function crearSecciones(sede: string): Seccion[] {
+/** Cuántas secciones hay por grado y cuántos alumnos caben en cada una. */
+export interface Medida { n: number; aforo: number }
+export const medidaBase = (sede: string, g: GradoId): Medida => ({ n: LETRAS[sede]?.[GRADO[g].nivel] ?? 1, aforo: AFORO[GRADO[g].nivel] })
+export const LETRAS_SECCION = 'ABCD'
+export function armarSecciones(sede: string, medida: (g: GradoId) => Medida): Seccion[] {
+  const aulas: Record<Nivel, number> = { inicial: 0, primaria: 0, secundaria: 0 }
   return GRADOS.flatMap((gr) => {
-    const n = LETRAS[sede]?.[gr.nivel] ?? 1
+    const { n, aforo } = medida(gr.id)
     return Array.from({ length: n }, (_, i): Seccion => {
-      const letra = 'AB'[i]
-      const id = `${sede}-${gr.id}-${letra}`
+      const letra = LETRAS_SECCION[i]
+      aulas[gr.nivel]++
       return {
-        id, sede, grado: gr.id, letra, aforo: AFORO[gr.nivel], tutor: '',
+        id: `${sede}-${gr.id}-${letra}`, sede, grado: gr.id, letra, aforo, tutor: '',
         nombre: gr.nivel === 'inicial' ? `${gr.nombre} ${AULA_INICIAL[i]}` : `${gr.corto} ${letra}`,
-        aula: gr.nivel === 'inicial' ? `Aula ${AULA_INICIAL[i]}` : `Aula ${gr.nivel === 'primaria' ? 2 : 3}0${(+gr.id[1] - 1) * n + i + 1}`,
+        aula: gr.nivel === 'inicial' ? `Aula ${AULA_INICIAL[i]}` : `Aula ${(gr.nivel === 'primaria' ? 200 : 300) + aulas[gr.nivel]}`,
       }
     })
   })
 }
+/** Aulas que tiene el local: las que se usan en 2027 y las que están libres. */
+export const aulasDe = (sede: string) => seccionesDe(sede).length + (sede === 'central' ? 2 : 1)
 export function secciones(c: Config): Seccion[] {
   return c.sedes.flatMap((s) => seccionesDe(s.id)).filter((s) => c.niveles[GRADO[s.grado].nivel])
 }
@@ -174,7 +183,7 @@ const DOCENTES = ['Ana Bravo', 'Luis Tello', 'Karina Soto', 'Percy Vilca', 'Silv
 /** Tope de horas de clase por docente. La norma pública va de 24 a 26, dentro de una jornada de 30. */
 export const MAX_HORAS = 26
 /** Áreas que puede dictar un mismo docente. El DNI es quien las lleva en la sede central de la prueba. */
-const ESPECIALIDADES: { areas: string[]; dni?: string }[] = [
+export const ESPECIALIDADES: { areas: string[]; dni?: string }[] = [
   { areas: ['Matemática'], dni: '99200001' },
   { areas: ['Comunicación'], dni: '99200003' },
   { areas: ['Personal Social', 'Ciencias Sociales', 'Desarrollo Personal, Ciudadanía y Cívica'], dni: '99200009' },
@@ -187,8 +196,8 @@ const ESPECIALIDADES: { areas: string[]; dni?: string }[] = [
 ]
 export const areasAfines = (area: string) => ESPECIALIDADES.find((x) => x.areas.includes(area))?.areas ?? []
 /** En 1.° a 3.° de primaria la tutora o el tutor dicta estas áreas. */
-const DE_AULA = ['Matemática', 'Comunicación', 'Personal Social', 'Ciencia y Tecnología', 'Educación Religiosa']
-const conTutor = (g: GradoId) => g === 'P1' || g === 'P2' || g === 'P3'
+export const DE_AULA = ['Matemática', 'Comunicación', 'Personal Social', 'Ciencia y Tecnología', 'Educación Religiosa']
+export const conTutor = (g: GradoId) => g === 'P1' || g === 'P2' || g === 'P3'
 /** Secciones que ya tenían docente cuando empieza la prueba. */
 const FIJAS_PRUEBA = new Set([
   ...['central-P4-A', 'central-P4-B', 'central-P5-A'].flatMap((s) => AREAS.primaria.map((x) => `${s}|${x.nombre}`)),

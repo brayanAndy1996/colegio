@@ -46,6 +46,14 @@ La rectificación se puede probar desde el primer día, con el I bimestre ya cer
 
 `npm run horario` recalcula el horario con que empieza el año. Solo hace falta si cambian el plan de estudios, las secciones o el reparto de docentes.
 
+## Probar la planificación 2028
+
+1. En el panel de la prueba, toca **Planificación 2028** para ir al 18 de octubre y entra como Patricia.
+2. Abre **Planificación 2028** en el menú. En la Sede Norte pasan 55 alumnos a 1.° de secundaria y solo hay una sección: agrega otra y confirma.
+3. Marca que un docente no sigue y contrata a su reemplazo.
+4. Arma el horario de cada sede, informa los costos y entrega la información completa.
+5. Rosa ve los costos, la sección y el horario 2028 de sus hijos. La matrícula abre 30 días después.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -54,6 +62,7 @@ React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
 src/dominio/     reglas, sin pantallas
   base.ts        calendario 2027, fechas y validaciones
   catalogo.ts    grados, áreas, plan de estudios, secciones y reparto de docentes
+  plan.ts        planificación 2028: secciones, nómina, docentes, horario y costos
   horario.ts     generador y validador de horarios
   poblacion.ts   alumnos y familias ficticios (siempre los mismos)
   inicio.ts      situación inicial: lunes 17 de mayo de 2027
@@ -83,7 +92,8 @@ npm run test:navegador
 
 - `reglas.test.ts`: edades, vacantes, pagos y notas.
 - `horario.test.ts`: plan de estudios, reparto de docentes, generador, validador, casos imposibles y publicación.
+- `plan.test.ts`: proyección, secciones, nómina, plazas, horario 2028, plazos y apertura de la matrícula.
 - `cierre.test.ts`: fechas, entrega, cierre, rectificación, promoción por grado y recuperación.
 - `recorrido.cjs`: una familia matricula a una alumna y la ven secretaría, docente y dirección.
-- `procesos.cjs`: horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, convivencia, tópico y otros, sobre el archivo único.
+- `procesos.cjs`: planificación 2028, horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, convivencia, tópico y otros, sobre el archivo único.
 - `pantallas.cjs`: abre todas las pantallas de cada perfil, en cuatro momentos del año, y busca errores y desbordes.

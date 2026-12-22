@@ -25,7 +25,7 @@ const PERMISOS = {
   alumnos: ['docente', 'secretaria', 'direccion'], convivencia: ['docente', 'direccion'],
   admision: ['secretaria', 'direccion'], cobranza: ['secretaria', 'direccion'],
   topico: ['secretaria', 'direccion'], personal: ['docente', 'direccion'], ambientes: ['docente', 'direccion'],
-  horarios: ['direccion'], reportes: ['direccion'], configuracion: ['direccion'],
+  horarios: ['direccion'], plan: ['direccion'], reportes: ['direccion'], configuracion: ['direccion'],
 } satisfies Record<string, Rol[] | null>
 export type Ruta = keyof typeof PERMISOS
 const esRuta = (x: string): x is Ruta => x in PERMISOS

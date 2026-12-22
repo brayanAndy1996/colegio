@@ -1,5 +1,5 @@
 import {
-  BookOpen, Bus, CalendarCheck, CalendarClock, ChartColumn, ClipboardCheck, ClipboardSignature, DoorOpen, FileCheck2, FileText, Fingerprint, GraduationCap, HeartPulse, House, IdCard,
+  BookOpen, CalendarRange, Bus, CalendarCheck, CalendarClock, ChartColumn, ClipboardCheck, ClipboardSignature, DoorOpen, FileCheck2, FileText, Fingerprint, GraduationCap, HeartPulse, House, IdCard,
   LayoutDashboard, Library, Megaphone, PenLine, Settings, ShieldAlert, UserPlus, Users, UtensilsCrossed, Wallet, type LucideIcon,
 } from 'lucide-react'
 import type { Ruta } from '../store'
@@ -44,7 +44,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, conHijos = true): { nav: 
       nav: [panel, i('alumnos', 'Alumnos', Users), privada ? i('cobranza', 'Cobranza', Wallet) : conv, i('reportes', 'Reportes', ChartColumn)],
       menu: [
         ...g('Alumnos y familias', [panel, i('alumnos', 'Alumnos', Users), i('admision', 'Admisión y matrícula', UserPlus), privada && i('cobranza', 'Cobranza y reclamos', Wallet), conv, i('topico', 'Tópico', HeartPulse), i('tramites', 'Trámites', FileText), comunicados]),
-        ...g('Gestión', [i('cierre', 'Cierre de notas', FileCheck2), i('personal', 'Personal', Fingerprint), i('horarios', 'Horarios', CalendarClock), i('ambientes', 'Ambientes e inventario', DoorOpen), i('reportes', 'Reportes', ChartColumn), i('configuracion', 'Configuración', Settings)]),
+        ...g('Gestión', [i('plan', 'Planificación 2028', CalendarRange), i('cierre', 'Cierre de notas', FileCheck2), i('personal', 'Personal', Fingerprint), i('horarios', 'Horarios', CalendarClock), i('ambientes', 'Ambientes e inventario', DoorOpen), i('reportes', 'Reportes', ChartColumn), i('configuracion', 'Configuración', Settings)]),
       ],
     }
   }

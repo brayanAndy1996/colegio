@@ -18,7 +18,7 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, usa el carné, la biblioteca y el comedor |
 | Docente | Toma asistencia, registra y entrega notas, crea tareas, envía comunicados, registra incidencias |
 | Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra en caja, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, genera horarios, cierra periodos, aprueba rectificaciones, responde reclamos, cierra casos de convivencia, aprueba permisos, configura |
+| Dirección | Ve indicadores, planifica el año siguiente, genera horarios, cierra periodos, aprueba rectificaciones, responde reclamos, cierra casos de convivencia, aprueba permisos, configura |
 
 ## 2. Matrícula de un alumno nuevo
 
@@ -34,7 +34,8 @@ Pasos: postulación → revisión de documentos → cita → admisión (separa v
 | Quien no es padre o madre acredita que representa al alumno | Guía [2] |
 | Cada aula reserva 2 vacantes para estudiantes con discapacidad | Guía [2] |
 | Traslado durante el año: el colegio nuevo lo registra en SIAGIE en 72 horas | Guía [2] |
-| La matrícula no cuesta más que una pensión; la cuota de ingreso se cobra una sola vez | Guía [2] |
+| La matrícula no cuesta más que una pensión | Oficial, Ley 32562 [17] |
+| La cuota de ingreso se cobra una sola vez y solo a alumnos nuevos | Oficial, Indecopi [20] |
 | En el colegio público la matrícula es gratuita | Guía [2] |
 | Un DNI no puede tener dos matrículas ni dos postulaciones en curso | Colegio |
 | La reunión con la familia es opcional: secretaría puede admitir sin cita | Colegio |
@@ -140,6 +141,28 @@ Primaria: tabla 6 del Currículo Nacional [14]. Secundaria: cuadro 06 de la RVM 
 
 El generador siempre evita los cruces y luego mejora las preferencias. Si no hay solución, dice por qué: horas por encima del tope, poca disponibilidad o falta de losa. Un validador aparte revisa el resultado antes de publicarlo.
 
+### 3.5. Planificación del año siguiente
+
+Pasos: secciones y vacantes → alumnos por sección → docentes → horario → costos e información a las familias. Cada paso usa lo que se decidió en los anteriores y avisa si algo quedó desactualizado.
+
+| Regla | Origen |
+| --- | --- |
+| Los montos de matrícula y pensiones 2028 se informan por escrito 30 días calendario antes de terminar el año: hasta el 17 de noviembre de 2027 | Oficial, Ley 32562, art. 14.2 [17] |
+| La información completa se entrega al menos 30 días calendario antes de iniciar la matrícula | Oficial, art. 14.1 [17] |
+| Esa información incluye reglamento, costos, cinco años de costos anteriores, retención de certificados, vacantes, plan curricular, evaluación, calendario y horario, máximo por aula, servicios de apoyo, autorización y datos del promotor | Oficial, art. 14.1, literales a) a n) [17] |
+| La matrícula no supera una pensión; hay una pensión por mes de estudios | Oficial, art. 14.1 b) y c) [17] |
+| El colegio no cobra ni registra la matrícula 2028 antes de que se abra | Se deduce de [17] |
+| Alumnos por aula, referencia pública: 25 en inicial y 30 en primaria y secundaria; el privado fija e informa el suyo | Guía oficial de 2020 [18]; falta confirmar la cifra vigente |
+| Cada aula reserva 2 vacantes para estudiantes con discapacidad | Oficial [18] |
+| En el colegio público las solicitudes abren en enero (se usa el calendario 2027 de Lima) | Oficial para 2027 [19]; el de 2028 no existe todavía |
+| Un grado no se puede confirmar si no caben quienes ya estudian en el colegio, ni si faltan aulas | Colegio |
+| El alumno sigue con su grupo, o se mezclan los grupos por sexo y promedio | Colegio |
+| El docente que sigue conserva sus secciones; las horas sin docente quedan como plaza por cubrir | Colegio |
+| Para contratar se confirma la revisión de título y antecedentes | Colegio, en línea con la Ley 29988 |
+| Si se cambia algo ya informado, se vuelve a informar y el plazo empieza de nuevo | Colegio |
+
+En la prueba, las familias simuladas responden de a poco desde que se informan los costos: cerca del 5% dice que no continúa. Ese porcentaje es inventado y no sirve para estimar un caso real.
+
 ## 4. Pagos y reclamos (solo gestión privada)
 
 | Regla | Origen |
@@ -160,7 +183,7 @@ El generador siempre evita los cruces y luego mejora las preferencias. Si no hay
 - **Funciona:** los datos se guardan en el navegador, se comparten entre perfiles y pestañas, y las reglas de este documento se aplican de verdad.
 - **Simulado:** pagos, boletas ante SUNAT, correos, códigos QR, ubicación de la movilidad y registro en SIAGIE. El archivo de notas que descarga secretaría es una tabla propia, no el formato oficial. De los archivos adjuntos solo se guarda el nombre.
 - **Fijo, sin edición:** inventario, menú y catálogo de biblioteca.
-- **Límites del generador:** prepara el horario del año en curso, una sede a la vez. No contrata docentes nuevos ni cambia de tutor, y no arma aún el horario 2028.
+- **Límites:** la prueba termina en febrero de 2028; el plan se prepara y se informa, pero el año 2028 no llega a empezar. El generador trabaja una sede a la vez y no cambia tutores.
 
 ## 7. Requisitos para el sistema real
 
@@ -174,8 +197,9 @@ El generador siempre evita los cruces y luego mejora las preferencias. Si no hay
 ## 8. Por confirmar antes de construir
 
 1. Norma de evaluación con notas de 0 a 20: cálculo de la nota del área, redondeo, nota anual y condiciones de promoción.
-2. Reglamento de colegios privados: el DS 005-2021-MINEDU dejó de regir en marzo de 2026 y el nuevo seguía pendiente en las fuentes consultadas.
-3. Fórmula de devolución de la cuota de ingreso (Ley 32562).
+2. Nuevo reglamento de la Ley 26549: la Ley 32562 dejó sin efecto el DS 005-2021-MINEDU y ordenó aprobar otro.
+3. Fórmula de devolución de la cuota de ingreso: la fijará ese reglamento.
+4. Norma del año escolar 2028: fecha de inicio (se usa el 13 de marzo), semanas y calendario de matrícula.
 
 ## Fuentes
 
@@ -195,3 +219,7 @@ El generador siempre evita los cruces y luego mejora las preferencias. Si no hay
 14. [Currículo Nacional de la Educación Básica, MINEDU](https://www.minedu.gob.pe/curriculo/pdf/curriculo-nacional-2016-2.pdf), páginas 92 y 93
 15. [RVM 184-2026-MINEDU: cuadros de distribución de horas pedagógicas](https://www.minedu.gob.pe/reforma-magisterial/pdf/cuadro-de-horas/2027/rvm_184_2026.pdf)
 16. [MINEDU: orientaciones sobre la jornada diaria en inicial](https://cdn.www.gob.pe/uploads/document/file/7866245/6629448-nivel-inicial-orientaciones-sobre-la-jornada-diaria-de-atencion-ciclos-i-y-ii.pdf) (2025)
+17. [Ley 32562, que modifica la Ley de los Centros Educativos Privados](https://busquedas.elperuano.pe/api/visor_html/2498695-3)
+18. [MINEDU, Identicole: guía de matrícula 2020](https://identicole.minedu.gob.pe/matricula-del-anio-escolar-2020.pdf)
+19. [UGEL 06: cronograma de matrícula 2027 en Lima](https://ugel06.gob.pe/ugel-n-06-informa-del-cronograma-de-matricula-escolar-2027-para-colegios-publicos/)
+20. [El Peruano: Indecopi recuerda qué cobros están permitidos](https://elperuano.pe/noticia/287539-matricula-escolar-2026-indecopi-recuerda-que-cobros-estan-permitidos-y-cuales-no-en-colegios-privados)

@@ -3,15 +3,17 @@ import { Button, Checkbox, Chip, ProgressBar, Label } from '@heroui/react'
 import { ArrowLeft, Check, CircleAlert, CircleCheck, Mail, Wand2 } from 'lucide-react'
 import { useApp, type Ruta } from '../store'
 import * as A from '../dominio/acciones'
-import { fechaCorta, fechaDoc, fechaMedia, mayus, semilla, soles, soloDigitos, validar } from '../dominio/base'
-import { GRADO, GRADOS, NIVEL_NOMBRE } from '../dominio/catalogo'
+import { enumerar, fechaCorta, fechaDoc, fechaMedia, mayus, semilla, soles, soloDigitos, validar } from '../dominio/base'
+import { GRADO, GRADOS, NIVEL_NOMBRE, empleado } from '../dominio/catalogo'
+import { cuadro2028, seccion2028De } from '../dominio/plan'
 import {
-  ETAPA, apoderadoPor, costosAdmision, cuotas, dniOcupado, documentosPara, edadAl31Marzo, gradoDe, gradoSugerido, nombreCorto, puedeEvaluarse, revisarGrado, siguienteDe, situacionDe, vacantes,
+  ETAPA, FECHAS_2028, apoderadoPor, costosAdmision, cuotas, dniOcupado, documentosPara, edadAl31Marzo, gradoDe, gradoSugerido, matriculaAbierta, nombreCorto, puedeEvaluarse, revisarGrado, siguienteDe, situacionDe, tarifa, vacantes,
 } from '../dominio/reglas'
-import type { Anio, Apoderado, GradoId, Postulacion } from '../dominio/tipos'
+import type { Alumno, Anio, Apoderado, GradoId, Postulacion } from '../dominio/tipos'
+import { Documento, type Doc } from '../components/Documentos'
 import { IlusExito, IlusSede } from '../components/Ilustraciones'
 import { HojaPago } from '../components/Pago'
-import { Archivo, Botonera, Campo, Datos2, Elegir, Encabezado, Interruptor, Pantalla, Titulo } from '../components/ui'
+import { Archivo, Botonera, Campo, Datos2, Elegir, Encabezado, Fila, Interruptor, Pantalla, Titulo } from '../components/ui'
 
 // ---------- Asistente de pasos ----------
 interface Paso { titulo: string; contenido: ReactNode; falta?: () => boolean }
@@ -69,7 +71,7 @@ const VACIO = { anio: '2027', nacimiento: '', grado: '', sede: '', procedencia: 
 
 /** Formulario de matrícula de un alumno nuevo. Lo usan las familias desde la web y secretaría en ventanilla. */
 export function Postular() {
-  const { d, ir, hacer, sesion, rol, dni, multiSede, esPrivada, nombreColegio } = useApp()
+  const { d, ir, hacer, sesion, rol, dni, multiSede, nombreColegio } = useApp()
   const oficina = !!sesion && (rol === 'secretaria' || rol === 'direccion')
   const conCuenta = sesion && rol === 'apoderado' ? apoderadoPor(d, dni) : undefined
   const [f, setF] = useState(VACIO)
@@ -216,7 +218,7 @@ export function Postular() {
             ['Alumno', `${f.nombres} ${f.apellidos}`], ['DNI', f.dni], ['Nacimiento', conFecha ? fechaDoc(f.nacimiento) : ''], ['Grado', `${GRADO[grado].nombre} · ${anio}`], ['Sede', d.config.sedes.find((s) => s.id === sede)?.nombre], ['Viene de', vieneDeOtro ? f.procedencia : ''],
             ['Apoderado', `${a.nombres} ${a.apellidos}`], ['Contacto', a.celular], ['Documentos', `${docs.filter((x) => archivos[x.id]).length} de ${docs.length}`],
           ]} />
-          {costos ? (
+          {costos && !costos.informados ? <Mensaje tono="aviso">El colegio informa los costos 2028 por escrito hasta el {fechaMedia(FECHAS_2028.costos)}. Puedes postular desde ahora; pagas después, si eres admitido y cuando abra la matrícula.</Mensaje> : costos ? (
             <div className="rounded-[24px] bg-lav-100 p-4 text-sm">
               <p className="text-base font-bold">Costos {anio}</p>
               {([['Cuota de ingreso (una sola vez)', costos.ingreso], ['Matrícula', costos.matricula], ['Pensión mensual', costos.pension]] as const).map(([t, m]) => <p key={t} className="mt-1.5 flex justify-between gap-3"><span>{t}</span><b className="tabular">{soles(m)}</b></p>)}
@@ -224,7 +226,7 @@ export function Postular() {
             </div>
           ) : <Mensaje tono="bien">La matrícula en el colegio público es gratuita.</Mensaje>}
           <Mensaje tono="bien">{conFecha && puedeEvaluarse(grado, f.nacimiento, anio) ? 'Después de revisar los documentos habrá una prueba de ubicación.' : 'En inicial y 1.° de primaria no se evalúa al niño: solo hay una reunión informativa con la familia.'}</Mensaje>
-          <Aceptar valor={acepta.regl} onChange={(v) => setAcepta({ ...acepta, regl: v })} error={visto[5] && !acepta.regl}>Leí el reglamento interno{esPrivada ? ' y la información de costos' : ''}.</Aceptar>
+          <Aceptar valor={acepta.regl} onChange={(v) => setAcepta({ ...acepta, regl: v })} error={visto[5] && !acepta.regl}>Leí el reglamento interno{costos?.informados ? ' y la información de costos' : ''}.</Aceptar>
           <Aceptar valor={acepta.datos} onChange={(v) => setAcepta({ ...acepta, datos: v })} error={visto[5] && !acepta.datos}>Autorizo el tratamiento de los datos del alumno para su matrícula (Ley 29733).</Aceptar>
         </div>
       ) : null,
@@ -263,6 +265,7 @@ export function Seguimiento() {
   const [error, setError] = useState('')
   const [abierto, setAbierto] = useState('')
   const [pagar, setPagar] = useState(false)
+  const [info, setInfo] = useState<Doc | null>(null)
   // Con la sesión de la familia no hace falta escribir el código
   const mias = sesion && rol === 'apoderado' ? d.postulaciones.filter((x) => x.apoderado.dni === dni) : []
   const p = mias.find((x) => x.codigo === param) ?? mias[0] ?? d.postulaciones.find((x) => x.codigo === abierto)
@@ -288,6 +291,7 @@ export function Seguimiento() {
     )
   }
   const costos = costosAdmision(d, p.grado, p.anio)
+  const abre = matriculaAbierta(d, p.anio)
   const correos = d.avisos.filter((x) => x.para === p.apoderado.dni && x.canal === 'correo')
   return (
     <div className="flex h-full flex-col">
@@ -298,7 +302,8 @@ export function Seguimiento() {
           <p className="mt-2 text-[24px] font-extrabold leading-tight">{nombreCorto(p.alumno)}</p>
           <p className="text-sm text-muted">{GRADO[p.grado].nombre} · {p.anio} · {p.codigo}</p>
           {p.motivo && ['espera', 'no-admitida', 'desistida'].includes(p.etapa) && <p className="mt-2 text-sm">{p.motivo}</p>}
-          {p.etapa === 'admitida' && costos && <Button fullWidth size="lg" className="mt-4" onPress={() => setPagar(true)}>Pagar {soles(costos.total)}</Button>}
+          {p.etapa === 'admitida' && costos && (abre.abierta ? <Button fullWidth size="lg" className="mt-4" onPress={() => setPagar(true)}>Pagar {soles(costos.total)}</Button> : <p className="mt-3 text-sm">Tu vacante está separada. {abre.motivo}</p>)}
+          {d.plan.informado && p.anio === 2028 && <Button fullWidth variant="secondary" className="mt-3 bg-white" onPress={() => setInfo({ tipo: 'informacion-2028' })}>Ver la información 2028</Button>}
           {p.etapa === 'pagada' && <p className="mt-3 text-sm">Listo de tu lado. Secretaría asignará la sección y registrará la matrícula.</p>}
           {p.etapa === 'matriculada' && !sesion && <Button fullWidth size="lg" className="mt-4" onPress={() => ir('ingreso')}>Entrar con mi cuenta</Button>}
         </div>
@@ -322,6 +327,7 @@ export function Seguimiento() {
           </>
         )}
       </main>
+      <Documento doc={info} cerrar={() => setInfo(null)} />
       {costos && (
         <HojaPago abierta={pagar} cerrar={() => setPagar(false)} titulo="Cuota de ingreso y matrícula" detalle={`${nombreCorto(p.alumno)} · ${p.codigo}`} total={costos.total} codigo={String(10000000 + (semilla(p.codigo) % 89999999))}
           pagar={(m) => { if (hacer((x) => A.pagarAdmision(x, p.codigo, m), 'Pago registrado', (b) => `Boletas ${b.join(' y ')}`)) setPagar(false) }} />
@@ -331,6 +337,16 @@ export function Seguimiento() {
 }
 
 // ---------- Ratificación 2028 (familia) ----------
+function Costos28({ hijos }: { hijos: Alumno[] }) {
+  const { d } = useApp()
+  const l = hijos.map((h) => ({ h, g: siguienteDe(d, h) })).filter((x) => x.g)
+  if (!l.length) return null
+  return (
+    <div className="rounded-[24px] bg-lav-100 p-4 text-sm"><p className="text-base font-bold">Costos 2028</p>
+      {l.map(({ h, g }) => { const t = tarifa(d, g!.nivel, 2028); const hoy = tarifa(d, gradoDe(d, h).nivel, 2027).pension; return <div key={h.id} className="mt-2"><p className="flex justify-between gap-3"><span>{h.nombres} · {NIVEL_NOMBRE[g!.nivel].toLowerCase()}</span><b className="tabular">{soles(t.pension)} al mes</b></p><p className="text-xs text-muted">Matrícula {soles(t.matricula)}{t.pension !== hoy ? ` · hoy paga ${soles(hoy)}` : ''}</p></div> })}
+      <p className="mt-2 text-xs text-muted">Son 10 pensiones, de marzo a diciembre. Quienes continúan no pagan cuota de ingreso.</p></div>
+  )
+}
 export function Ratificacion() {
   const { d, hijos, dni, esPrivada, hacer, ir } = useApp()
   const apo = apoderadoPor(d, dni)!
@@ -340,6 +356,9 @@ export function Ratificacion() {
   const [visto, setVisto] = useState<Record<number, boolean>>({})
   const hechas = hijos.filter((h) => d.ratificaciones[h.id])
   const [cambiar, setCambiar] = useState(false)
+  const [doc, setDoc] = useState<Doc | null>(null)
+  const inf = !esPrivada || !!d.plan.costosInformados
+  const abre = matriculaAbierta(d, 2028)
   const conDeuda = hijos.filter((h) => si[h.id] && cuotas(d, h).some((x) => x.estado === 'vencido'))
   const e2 = { celular: validar.celular(c.celular), correo: validar.correo(c.correo), direccion: c.direccion.trim().length < 6 ? 'Escribe la dirección' : '' }
 
@@ -351,9 +370,18 @@ export function Ratificacion() {
           <p className="mt-3 text-xl font-extrabold">Decisión registrada</p>
           <p className="text-sm text-muted">Código {d.ratificaciones[hijos[0].id].codigo} · {fechaCorta(d.ratificaciones[hijos[0].id].fecha)}</p>
           <div className="mt-4 w-full"><Datos2 filas={hijos.map((h) => [h.nombres, d.ratificaciones[h.id].continua ? `Continúa en ${siguienteDe(d, h)?.nombre ?? 'egresa'}` : 'No continúa'])} /></div>
-          <p className="mt-3 text-sm text-muted">{esPrivada ? 'La matrícula 2028 se paga en enero.' : 'La matrícula es gratuita.'}</p>
+          <p className="mt-3 text-sm text-muted">{esPrivada ? (inf ? abre.motivo || 'La matrícula 2028 ya está abierta: págala en secretaría.' : `El colegio informa los costos 2028 hasta el ${fechaMedia(FECHAS_2028.costos)}. Si no estás de acuerdo, puedes cambiar tu decisión.`) : `La matrícula es gratuita. ${abre.motivo}`}</p>
           <Button className="mt-4" variant="secondary" onPress={() => setCambiar(true)}>Cambiar mi decisión</Button>
         </div>
+        {esPrivada && inf && <div className="mt-3"><Costos28 hijos={hijos.filter((h) => d.ratificaciones[h.id].continua)} /></div>}
+        {d.plan.informado && (
+          <>
+            <Titulo>Su lugar en 2028</Titulo>
+            <div className="flex flex-col gap-2">{hijos.map((h) => { const s = seccion2028De(d, h.id); if (!s) return null; const t = empleado(cuadro2028(d, s.sede).tutor[s.id]); return <Fila key={h.id} icono={h.nombres[0]} titulo={`${h.nombres}: ${GRADO[s.grado].nivel === 'inicial' ? s.nombre : `${GRADO[s.grado].nombre} ${s.letra}`}`} detalle={`${s.aula}${t && !t.dni.startsWith('plaza') ? ` · tutoría de ${nombreCorto(t)}` : ''}`} /> })}</div>
+            <div className="mt-3 grid grid-cols-2 gap-2"><Button fullWidth variant="secondary" className="bg-white shadow-sm" onPress={() => ir('horario')}>Ver horario</Button><Button fullWidth variant="secondary" className="bg-white shadow-sm" onPress={() => setDoc({ tipo: 'informacion-2028' })}>Información 2028</Button></div>
+          </>
+        )}
+        <Documento doc={doc} cerrar={() => setDoc(null)} />
       </Pantalla>
     )
   }
@@ -370,7 +398,7 @@ export function Ratificacion() {
               </Checkbox>
             )
           })}
-          {conDeuda.length > 0 && <Mensaje tono="mal" error>{conDeuda.map((h) => h.nombres).join(' y ')} tiene pensiones vencidas. Regulariza el pago para reservar 2028; este año sigue estudiando con normalidad.</Mensaje>}
+          {conDeuda.length > 0 && <Mensaje tono="mal" error>{enumerar(conDeuda.map((h) => h.nombres))} {conDeuda.length > 1 ? 'tienen' : 'tiene'} pensiones vencidas. Regulariza el pago para reservar 2028; este año {conDeuda.length > 1 ? 'siguen' : 'sigue'} estudiando con normalidad.</Mensaje>}
           <p className="text-sm text-muted">Si alguno no continúa, su vacante se libera para otra familia.</p>
         </div>
       ),
@@ -390,8 +418,9 @@ export function Ratificacion() {
       contenido: (
         <div className="flex flex-col gap-3">
           <Datos2 filas={hijos.map((h) => [h.nombres, si[h.id] ? (siguienteDe(d, h)?.nombre ?? '') : 'No continúa'])} />
-          {esPrivada && <div className="rounded-[24px] bg-lav-100 p-4 text-sm"><p className="text-base font-bold">Pensión mensual 2028</p>{hijos.filter((h) => si[h.id] && siguienteDe(d, h)).map((h) => <p key={h.id} className="mt-1.5 flex justify-between"><span>{h.nombres} · {NIVEL_NOMBRE[siguienteDe(d, h)!.nivel]}</span><b className="tabular">{soles(d.config.pension[siguienteDe(d, h)!.nivel])}</b></p>)}<p className="mt-2 text-xs text-muted">La matrícula cuesta lo mismo que una pensión y se paga en enero.</p></div>}
-          <Aceptar valor={ok} onChange={setOk} error={visto[3] && !ok}>Leí el reglamento interno 2028{esPrivada ? ' y la información de costos' : ''}.</Aceptar>
+          {esPrivada && !inf && <Mensaje tono="aviso">El colegio informa los costos 2028 por escrito hasta el {fechaMedia(FECHAS_2028.costos)}. Con esos montos podrás cambiar tu decisión.</Mensaje>}
+          {esPrivada && inf && <Costos28 hijos={hijos.filter((h) => si[h.id])} />}
+          <Aceptar valor={ok} onChange={setOk} error={visto[3] && !ok}>{inf && esPrivada ? 'Leí el reglamento interno y los costos 2028.' : 'Leí el reglamento interno.'}</Aceptar>
         </div>
       ),
     },

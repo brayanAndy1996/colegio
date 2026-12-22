@@ -4,8 +4,8 @@ import { diaSemana, esLectivo, fechaMedia, relativa, sumarDias, sumarHabiles, ti
 import { AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, LIBRE_BASE, empleado } from './catalogo.ts'
 import { REGLAS_BASE, conHorario, revisarCuadro, validar } from './horario.ts'
 import {
-  NE, alumnoPor, apoderadoPor, cierreDe, cuotas, destinatarios, dniOcupado, documentosPara, dondeEstudia, entregaDe, esBaja, escalaDe, hayVacante, lista, marcaDe, nombrePeriodo, periodos, registroDe,
-  nombreCorto, perfilesDe, problemaDe, puedeEvaluarse, revisarGrado, seccionPor, vacantesSeccion, versionHorario,
+  NE, alumnoPor, apoderadoPor, cierreDe, cuotas, destinatarios, dniOcupado, documentosPara, dondeEstudia, entregaDe, esBaja, escalaDe, hayVacante, lista, marcaDe, matriculaAbierta, nombrePeriodo, periodos, registroDe,
+  nombreCorto, perfilesDe, problemaDe, puedeEvaluarse, revisarGrado, seccionPor, secciones2028, tarifa, vacantesSeccion, versionHorario,
 } from './reglas.ts'
 import type {
   Alumno, Apoderado, Atencion, Audiencia, BorradorHorario, Comunicado, Datos, EstadoDoc, Incidencia, Marca, NotaReg, Postulacion, Reclamo, Tarea, Tramite, VersionHorario,
@@ -98,7 +98,7 @@ export function admitir(d: Datos, codigo: string, quien: string): Datos {
   let r = cambiarPost(d, codigo, { etapa: publica ? 'pagada' : 'admitida' }, quien, publica ? 'Admitido. Vacante separada' : 'Admitido. Vacante separada; falta el pago')
   r = { ...r, apoderados: { ...r.apoderados, [p.apoderado.dni]: apoderadoPor(r, p.apoderado.dni) ?? p.apoderado }, claves: nueva ? { ...r.claves, [p.apoderado.dni]: clave } : r.claves }
   return avisar(r, p.apoderado.dni, `${p.alumno.nombres} fue ${p.alumno.sexo === 'F' ? 'admitida' : 'admitido'}`,
-    `${nueva ? `Ya tienes una cuenta. Usuario: ${p.apoderado.dni}. Contraseña temporal: ${clave}. ` : ''}${publica ? 'Secretaría completará la matrícula, que es gratuita.' : 'Entra a la app y paga la matrícula para completar el proceso.'}`, { ruta: 'seguimiento', canal: 'correo' })
+    `${nueva ? `Ya tienes una cuenta. Usuario: ${p.apoderado.dni}. Contraseña temporal: ${clave}. ` : ''}${matriculaAbierta(d, p.anio).motivo || (publica ? 'Secretaría completará la matrícula, que es gratuita.' : 'Entra a la app y paga la matrícula para completar el proceso.')}`, { ruta: 'seguimiento', canal: 'correo' })
 }
 export function cerrarPost(d: Datos, codigo: string, etapa: 'espera' | 'no-admitida' | 'desistida', motivo: string, quien: string): Datos {
   const p = post(d, codigo)
@@ -110,17 +110,21 @@ export function cerrarPost(d: Datos, codigo: string, etapa: 'espera' | 'no-admit
 export function pagarAdmision(d: Datos, codigo: string, medio: string): [Datos, string[]] {
   const p = post(d, codigo)
   if (p.etapa !== 'admitida') falla('Esta postulación no tiene un pago pendiente')
-  const pension = d.config.pension[GRADO[p.grado].nivel]
+  const m = matriculaAbierta(d, p.anio)
+  if (!m.abierta) falla(m.motivo)
+  const t = tarifa(d, GRADO[p.grado].nivel, p.anio)
   const boletas = [0, 1].map((k) => `B001-${String(d.corr.bol + k).padStart(6, '0')}`)
   let r = cambiarPost({ ...d, corr: { ...d.corr, bol: d.corr.bol + 2 } }, codigo,
-    { etapa: 'pagada', pago: { medio, fecha: d.hoy, boletas, total: d.config.cuotaIngreso + pension } }, 'Familia', `Pagó cuota de ingreso y matrícula con ${medio}`)
+    { etapa: 'pagada', pago: { medio, fecha: d.hoy, boletas, total: t.ingreso + t.matricula } }, 'Familia', `Pagó cuota de ingreso y matrícula con ${medio}`)
   r = avisar(r, SECRETARIA, 'Matrícula por registrar', `${nombreCorto(p.alumno)} · ${GRADO[p.grado].nombre} ya pagó`, { ruta: 'admision' })
   return [r, boletas]
 }
 export function matricular(d: Datos, codigo: string, seccion: string, primerDia: string, quien: string): Datos {
   const p = post(d, codigo)
   if (p.etapa !== 'pagada') falla('Falta el pago de la matrícula')
-  const s = seccionPor(d, seccion) ?? falla('Elige una sección')
+  const abre = matriculaAbierta(d, p.anio)
+  if (!abre.abierta) falla(abre.motivo)
+  const s = (p.anio === 2028 ? secciones2028(d).find((x) => x.id === seccion) : seccionPor(d, seccion)) ?? falla('Elige una sección')
   if (s.grado !== p.grado || s.sede !== p.sede) falla('La sección no corresponde al grado o la sede')
   if (p.anio === 2027 && vacantesSeccion(d, s) <= 0) falla(`${s.nombre} ya está completa`)
   const matCod = cod('MAT', p.anio, d.corr.mat)
@@ -134,8 +138,9 @@ export function matricular(d: Datos, codigo: string, seccion: string, primerDia:
   }
   const pagos = { ...d.pagos }
   if (p.pago) {
-    pagos[`${al.id}|ing`] = { fecha: p.pago.fecha, medio: p.pago.medio, boleta: p.pago.boletas[0], monto: d.config.cuotaIngreso }
-    pagos[`${al.id}|mat`] = { fecha: p.pago.fecha, medio: p.pago.medio, boleta: p.pago.boletas[1], monto: p.pago.total - d.config.cuotaIngreso }
+    const { ingreso } = tarifa(d, GRADO[p.grado].nivel, p.anio)
+    pagos[`${al.id}|ing`] = { fecha: p.pago.fecha, medio: p.pago.medio, boleta: p.pago.boletas[0], monto: ingreso }
+    pagos[`${al.id}|mat`] = { fecha: p.pago.fecha, medio: p.pago.medio, boleta: p.pago.boletas[1], monto: p.pago.total - ingreso }
   }
   let r = cambiarPost(d, codigo, { etapa: 'matriculada', seccion }, quien, `Matrícula ${matCod} registrada en ${s.nombre}`)
   r = { ...r, alumnos: [...r.alumnos, al], pagos, corr: { ...r.corr, mat: r.corr.mat + 1 } }

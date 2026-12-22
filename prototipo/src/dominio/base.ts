@@ -127,5 +127,7 @@ export const validar = {
   correo: (s: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) ? '' : 'Revisa el correo, por ejemplo nombre@correo.com'),
 }
 
+/** Une nombres como se dice: "Ana, Luis y Rosa". */
+export const enumerar = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`)
 export const soles = (n: number) => `S/ ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 export const miles = (n: number) => n.toLocaleString('en-US')

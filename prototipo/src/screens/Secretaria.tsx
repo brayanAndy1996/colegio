@@ -6,8 +6,9 @@ import * as A from '../dominio/acciones'
 import { diasEntre, fechaDoc, fechaLarga, fechaMedia, mayus, relativa, semilla, siguienteLectivo, soles, sumarHabiles } from '../dominio/base'
 import { GRADO, GRADOS } from '../dominio/catalogo'
 import { porRegistrar } from '../dominio/cierre'
+import { nomina2028 } from '../dominio/plan'
 import {
-  ETAPA, alumnoPor, alumnosDe2027, alumnosDe2028, apoderadoPor, costosAdmision, dondeEstudia, edadAl31Marzo, hayVacante, nombreCorto, nombreLista, plazo, puedeEvaluarse, vacantes, vacantesSeccion,
+  ETAPA, alumnoPor, alumnosDe2027, alumnosDe2028, apoderadoPor, costosAdmision, dondeEstudia, edadAl31Marzo, hayVacante, matriculaAbierta, nombreCorto, nombreLista, plazo, puedeEvaluarse, secciones2028, vacantes, vacantesSeccion,
 } from '../dominio/reglas'
 import type { DocPost, Postulacion } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
@@ -147,7 +148,7 @@ function Bandeja() {
             </div>
           )
         })}
-        <p className="text-xs text-muted">{anio === '2027' ? 'Cupos por aforo de aula, menos matriculados y vacantes separadas.' : 'Descuenta a los alumnos que pasan de grado y reserva 2 vacantes por aula para inclusión.'}</p>
+        <p className="text-xs text-muted">{anio === '2027' ? 'Cupos por aforo de aula, menos matriculados y vacantes separadas.' : 'Según las secciones del plan 2028. Descuenta a quienes pasan de grado y reserva 2 por aula para inclusión.'}</p>
       </div>
       <Button fullWidth variant="secondary" className="mt-3 bg-white shadow-sm" onPress={() => setNomina(true)}><FileCheck2 className="size-4" /> Nómina por sección</Button>
       <Nomina abierta={nomina} cerrar={() => setNomina(false)} />
@@ -201,8 +202,10 @@ function Expediente({ codigo }: { codigo: string }) {
   const revisar = p.docs.some((x) => x.estado === 'entregado')
   const observado = p.docs.some((x) => x.estado === 'observado')
   const abierta = !['matriculada', 'no-admitida', 'desistida'].includes(p.etapa)
-  const posibles = secciones.filter((s) => s.sede === p.sede && s.grado === p.grado)
-  const cupos = (id: string) => { const s = posibles.find((x) => x.id === id)!; return p.anio === 2027 ? vacantesSeccion(d, s) : s.aforo }
+  // En 2028 se usan las secciones del plan y su nómina
+  const posibles = (p.anio === 2028 ? secciones2028(d) : secciones).filter((s) => s.sede === p.sede && s.grado === p.grado)
+  const cupos = (id: string) => { const s = posibles.find((x) => x.id === id)!; return p.anio === 2027 ? vacantesSeccion(d, s) : s.aforo - nomina2028(d).get(id)!.length }
+  const abre = matriculaAbierta(d, p.anio)
   const elegida = sec || (posibles.find((s) => cupos(s.id) > 0)?.id ?? '')
   const primeros = p.anio === 2027 ? [d.hoy, siguienteLectivo(d.hoy), siguienteLectivo(siguienteLectivo(d.hoy))] : ['2028-03-13']
   const motivos = ['No hay vacantes en el grado', 'La familia desistió', ...(evalua ? ['No alcanzó el nivel en la prueba de ubicación'] : [])]
@@ -232,14 +235,14 @@ function Expediente({ codigo }: { codigo: string }) {
     )
     if (p.etapa === 'admitida') return (
       <>
-        <p className="text-sm">La familia puede pagar desde la app o en caja. La vacante está separada.</p>
-        <Button fullWidth size="lg" className="mt-3" onPress={() => setHoja('pago')}>Registrar pago en caja</Button>
+        <p className="text-sm">{abre.abierta ? 'La familia puede pagar desde la app o en caja. La vacante está separada.' : `La vacante está separada. ${abre.motivo}`}</p>
+        <Button fullWidth size="lg" className="mt-3" isDisabled={!abre.abierta} onPress={() => setHoja('pago')}>Registrar pago en caja</Button>
       </>
     )
     if (p.etapa === 'pagada') return (
       <>
-        <p className="text-sm">{esPrivada ? `Pagó ${soles(p.pago?.total ?? 0)} con ${p.pago?.medio}. ` : ''}Asigna la sección y completa la matrícula.</p>
-        <Button fullWidth size="lg" className="mt-3" onPress={() => { setDia(primeros[p.anio === 2027 ? 1 : 0]); setHoja('matricula') }}>Registrar matrícula</Button>
+        <p className="text-sm">{esPrivada ? `Pagó ${soles(p.pago?.total ?? 0)} con ${p.pago?.medio}. ` : ''}{abre.abierta ? 'Asigna la sección y completa la matrícula.' : `La vacante está separada. ${abre.motivo}`}</p>
+        <Button fullWidth size="lg" className="mt-3" isDisabled={!abre.abierta} onPress={() => { setDia(primeros[p.anio === 2027 ? 1 : 0]); setHoja('matricula') }}>Registrar matrícula</Button>
       </>
     )
     if (al) return (
@@ -304,7 +307,7 @@ function Expediente({ codigo }: { codigo: string }) {
       </Hoja>
       {costos && <HojaPago caja abierta={hoja === 'pago'} cerrar={() => setHoja('')} titulo="Pago en caja" detalle={`Cuota de ingreso ${soles(costos.ingreso)} + matrícula ${soles(costos.matricula)}`} total={costos.total} codigo={String(semilla(codigo) % 99999999)} pagar={(m) => { if (hacer((x) => A.pagarAdmision(x, codigo, m), 'Pago registrado', (b) => `Boletas ${b.join(' y ')}`)) setHoja('') }} />}
       <Hoja abierta={hoja === 'matricula'} cerrar={() => setHoja('')} titulo="Registrar matrícula" detalle={`${nombreCorto(p.alumno)} · ${GRADO[p.grado].nombre}`} pie={<Button fullWidth size="lg" isDisabled={!elegida} onPress={() => { if (hacer((x) => A.matricular(x, codigo, elegida, dia, quien), 'Matrícula registrada', 'Ya figura en su sección y la familia recibió el aviso.')) setHoja('') }}>Matricular</Button>}>
-        <Botonera etiqueta="Sección" cols={2} valor={elegida} onChange={setSec} opciones={posibles.map((s) => ({ id: s.id, t: `${s.nombre} · ${p.anio === 2028 ? 'por confirmar' : cupos(s.id) > 0 ? `${cupos(s.id)} ${cupos(s.id) === 1 ? 'vacante' : 'vacantes'}` : 'completa'}`, off: cupos(s.id) <= 0 }))} />
+        <Botonera etiqueta="Sección" cols={2} valor={elegida} onChange={setSec} opciones={posibles.map((s) => ({ id: s.id, t: `${s.nombre} · ${cupos(s.id) > 0 ? `${cupos(s.id)} ${cupos(s.id) === 1 ? 'vacante' : 'vacantes'}` : 'completa'}`, off: cupos(s.id) <= 0 }))} />
         <Botonera etiqueta="Primer día de clases" cols={p.anio === 2027 ? 3 : 1} valor={dia} onChange={setDia} opciones={primeros.map((x) => ({ id: x, t: p.anio === 2027 ? mayus(relativa(x, d.hoy)) : fechaDoc(x) }))} />
         {p.docs.some((x) => x.estado === 'falta' || x.estado === 'observado') && <p className="rounded-2xl bg-peach-100 p-3 text-sm text-peach-700">Quedará por regularizar con declaración jurada: {p.docs.filter((x) => x.estado === 'falta' || x.estado === 'observado').map((x) => x.nombre.toLowerCase()).join(', ')}.</p>}
         {p.anio === 2027 && p.procedencia && <p className="text-sm text-muted">Es un traslado desde {p.procedencia}: hay 72 horas para registrarlo en SIAGIE.</p>}

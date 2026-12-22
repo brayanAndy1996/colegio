@@ -16,6 +16,7 @@ import { InicioDocente, RegistroNotas, TomarAsistencia } from './screens/Docente
 import { Cierre } from './screens/Cierre'
 import { Configuracion, InicioDireccion } from './screens/Direccion'
 import { Postular, Ratificacion, Seguimiento } from './screens/Matricula'
+import { Plan } from './screens/Plan'
 import { Admision, InicioSecretaria } from './screens/Secretaria'
 import { Directorio, FichaFamilia } from './screens/Alumnos'
 import { Cobranza, Convivencia, Tramites } from './screens/Servicios'
@@ -41,6 +42,7 @@ function Ruteo() {
     case 'notas': return <NotasFamilia />
     case 'registro': return <RegistroNotas />
     case 'cierre': return <Cierre />
+    case 'plan': return <Plan />
     case 'tareas': return <Tareas />
     case 'pagos': return <Pagos key={alumno?.id} />
     case 'horario': return <Horario />

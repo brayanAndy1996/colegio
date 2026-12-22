@@ -8,7 +8,7 @@ const RUTAS = {
   '99200001': ['docente', ['inicio', 'asistencia', 'registro', 'cierre', 'tareas', 'alumnos', 'horario', 'convivencia', 'comunicados', 'tramites', 'ambientes', 'personal']],
   '99200002': ['docente', ['inicio', 'asistencia', 'registro', 'cierre', 'tareas', 'horario']],
   '99300001': ['secretaria', ['inicio', 'admision', 'cierre', 'alumnos', 'tramites', 'comunicados', 'cobranza', 'topico', 'biblioteca', 'comedor']],
-  '99300002': ['direccion', ['inicio', 'cierre', 'alumnos', 'admision', 'cobranza', 'convivencia', 'topico', 'tramites', 'comunicados', 'personal', 'horarios', 'ambientes', 'reportes', 'configuracion']],
+  '99300002': ['direccion', ['inicio', 'plan', 'cierre', 'alumnos', 'admision', 'cobranza', 'convivencia', 'topico', 'tramites', 'comunicados', 'personal', 'horarios', 'ambientes', 'reportes', 'configuracion']],
 }
 ;(async () => {
   const b = await chromium.launch()

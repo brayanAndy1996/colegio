@@ -2,11 +2,11 @@
 import {
   PERIODOS, azar, diaSemana, elegir, esLectivo, fechaCorta, fechaMedia, habilesHasta, iso, lectivosEntre, mesEscolar, nombreMes, partes, semilla, sinTildes, sumarDias, sumarHabiles, ultimoDia,
 } from './base.ts'
-import { AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, GRADOS, LIBRE_BASE, areaPor, docenteBase, empleado, secciones, siguienteGrado, type Area } from './catalogo.ts'
+import { AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, GRADOS, LIBRE_BASE, areaPor, armarSecciones, docenteBase, empleado, medidaBase, secciones, siguienteGrado, type Area, type Medida } from './catalogo.ts'
 import { HORAS_DIA, JORNADA_INICIAL, RECREO, REGLAS_BASE, TALLERES_INICIAL, bloquesDe, horarioBase, lugar, type Celdas, type Problema } from './horario.ts'
 import { EJEMPLO, MATEO, ROSA, SOFIA, VALENTINA, saludEjemplo } from './poblacion.ts'
 import type {
-  Alumno, Anio, Apoderado, Aviso, BorradorHorario, Cierre, Comunicado, Cuota, Datos, DocPost, Escala, GradoId, Marca, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tarea, Tono, Entrega, VersionHorario,
+  Alumno, Anio, Apoderado, Aviso, BorradorHorario, Cierre, Comunicado, Cuota, Datos, DocPost, Escala, GradoId, Marca, Nivel, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tarea, Tono, Entrega, VersionHorario,
 } from './tipos.ts'
 
 const cache = new WeakMap<object, Map<string, unknown>>()
@@ -73,11 +73,15 @@ export function memo<T>(d: Datos, clave: string, f: () => T): T {
 }
 
 export const todasSecciones = (d: Datos) => memo(d, 'sec', () => secciones(d.config))
-export const seccionPor = (d: Datos, id: string): Seccion | undefined => memo(d, 'secmap', () => new Map(todasSecciones(d).map((s) => [s.id, s]))).get(id)
+/** Medida de un grado en 2028: la del plan o, si no cambió, la de este año. */
+export const medida2028 = (d: Datos, sede: string, g: GradoId): Medida => d.plan.secciones[`${sede}|${g}`] ?? medidaBase(sede, g)
+/** Secciones previstas para 2028, sin docentes asignados. */
+export const secciones2028 = (d: Datos): Seccion[] => memo(d, 'sec28', () => d.config.sedes.flatMap((s) => armarSecciones(s.id, (g) => medida2028(d, s.id, g))).filter((s) => d.config.niveles[GRADO[s.grado].nivel]))
+export const seccionPor = (d: Datos, id: string): Seccion | undefined => memo(d, 'secmap', () => new Map([...secciones2028(d), ...todasSecciones(d)].map((s) => [s.id, s]))).get(id)
 
 /** Alumnos con matrícula registrada, de este año y del siguiente. */
 const registrados = (d: Datos) => memo(d, 'reg', () => {
-  const ok = new Set(todasSecciones(d).map((s) => s.id))
+  const ok = new Set([...todasSecciones(d), ...secciones2028(d)].map((s) => s.id))
   return [...EJEMPLO.alumnos, ...d.alumnos].map((a) => (d.cambios[a.id] ? { ...a, ...d.cambios[a.id] } : a)).filter((a) => ok.has(a.seccion))
 })
 export const alumnosDe2027 = (d: Datos) => memo(d, 'al27', () => registrados(d).filter((a) => a.estado === 'matriculado' && a.ingreso < '2028-01-01'))
@@ -164,25 +168,60 @@ const RESERVAN = ['admitida', 'pagada']
 export const vacantesSeccion = (d: Datos, s: Seccion) => s.aforo - lista(d, s.id).length
 /** Vacantes por grado y sede. Para 2028 descuenta a quienes pasan de grado y reserva 2 por aula para inclusión. */
 export function vacantes(d: Datos, anio: Anio, sede: string, grado: GradoId) {
-  const secs = todasSecciones(d).filter((s) => s.sede === sede && s.grado === grado)
+  const secs = (anio === 2027 ? todasSecciones(d) : secciones2028(d)).filter((s) => s.sede === sede && s.grado === grado)
   const aforo = secs.reduce((n, s) => n + s.aforo, 0)
   const posts = d.postulaciones.filter((p) => p.anio === anio && p.sede === sede && p.grado === grado && RESERVAN.includes(p.etapa))
   if (anio === 2027) {
     const ocupadas = secs.reduce((n, s) => n + lista(d, s.id).length, 0)
     return { aforo, ocupadas, separadas: posts.length, inclusion: 0, libres: Math.max(0, aforo - ocupadas - posts.length) }
   }
-  const previo = GRADOS[GRADOS.findIndex((x) => x.id === grado) - 1]
-  // Pasa quien viene del grado anterior; quien permanece ocupa otra vez su grado
-  const pasan = alumnosDe2027(d).filter((a) => {
-    const s = seccionPor(d, a.seccion)!
-    if (s.sede !== sede || d.ratificaciones[a.id]?.continua === false) return false
-    return situacionDe(d, a).estado === 'permanece' ? s.grado === grado : s.grado === previo?.id
-  }).length
+  const pasan = pasanA(d, sede, grado).filter((a) => decision(d, a) !== 'no').length
   const nuevos = alumnosDe2028(d).filter((a) => { const s = seccionPor(d, a.seccion)!; return s.sede === sede && s.grado === grado })
   const quedan = Math.max(0, aforo - pasan - nuevos.length - posts.length)
   const inclusion = Math.min(quedan, Math.max(0, secs.length * 2 - nuevos.filter((a) => a.nee).length - posts.filter((p) => p.nee).length))
   return { aforo, ocupadas: pasan + nuevos.length, separadas: posts.length, inclusion, libres: quedan - inclusion }
 }
+/** Alumnos de este año a quienes les toca ese grado en 2028: los del grado anterior y quienes repiten. */
+export const pasanA = (d: Datos, sede: string, grado: GradoId): Alumno[] => memo(d, 'pasan', () => {
+  const m = new Map<string, Alumno[]>()
+  for (const a of alumnosDe2027(d)) {
+    const g = siguienteDe(d, a)
+    if (!g) continue
+    const k = `${seccionPor(d, a.seccion)!.sede}|${g.id}`
+    if (!m.has(k)) m.set(k, [])
+    m.get(k)!.push(a)
+  }
+  return m
+}).get(`${sede}|${grado}`) ?? []
+export type Decision = 'si' | 'no' | 'pendiente' | 'deuda'
+/**
+ * Qué respondió la familia sobre 2028. Las familias simuladas contestan de a pocos desde que se informan los costos
+ * (en el colegio público, desde que se calculan las vacantes).
+ */
+export const decision = (d: Datos, a: Alumno): Decision => memo(d, `dec${a.id}`, () => {
+  const r = d.ratificaciones[a.id]
+  if (r) return r.continua ? 'si' : 'no'
+  const publica = d.config.gestion === 'publica'
+  const desde = publica ? FECHAS_2028.vacantesPublicas : d.plan.costosInformados
+  if (!desde || d.hoy <= desde || !a.ejemplo || a.apoderado === ROSA.dni) return 'pendiente'
+  const recordado = d.recordatorios['rat2028']
+  const p = recordado && d.hoy > recordado ? 0.985 : Math.min(0.92, habilesHasta(desde, d.hoy) * 0.11)
+  if (azar(`rt${a.id}`) >= p) return 'pendiente'
+  if (azar(`rn${a.id}`) < 0.05) return 'no'
+  return !publica && deuda(d, a) > 0 ? 'deuda' : 'si'
+})
+/** Fechas de 2028. El inicio de clases es provisional: la norma del año escolar 2028 aún no existe. */
+export const FECHAS_2028 = { inicio: '2028-03-13', costos: '2027-11-17', vacantesPublicas: '2027-11-22', matriculaPublica: '2028-01-10' }
+/** La matrícula 2028 abre 30 días después de entregar la información completa (Ley 32562, art. 14.1). */
+export function matriculaAbierta(d: Datos, anio: number): { abierta: boolean; desde?: string; motivo: string } {
+  if (anio === 2027) return { abierta: true, motivo: '' }
+  const desde = d.config.gestion === 'publica' ? FECHAS_2028.matriculaPublica : d.plan.informado ? [d.plan.matricula, sumarDias(d.plan.informado, 30)].sort()[1] : undefined
+  if (!desde) return { abierta: false, motivo: 'La matrícula 2028 se abre 30 días después de que el colegio entregue la información del año.' }
+  return { abierta: d.hoy >= desde, desde, motivo: d.hoy >= desde ? '' : `La matrícula 2028 abre el ${fechaMedia(desde)}${desde > '2028' ? ' de 2028' : ''}.` }
+}
+/** Costos por nivel y año. Los de 2028 salen del plan. */
+export const tarifa = (d: Datos, n: Nivel, anio: number) =>
+  anio >= 2028 ? { pension: d.plan.costos.pension[n], matricula: d.plan.costos.matricula[n], ingreso: d.plan.costos.ingreso } : { pension: d.config.pension[n], matricula: d.config.pension[n], ingreso: d.config.cuotaIngreso }
 /** Un postulante con necesidades de inclusión también puede usar las vacantes reservadas. */
 export const hayVacante = (d: Datos, p: Pick<Postulacion, 'anio' | 'sede' | 'grado' | 'nee'>) => {
   const v = vacantes(d, p.anio, p.sede, p.grado)
@@ -190,8 +229,8 @@ export const hayVacante = (d: Datos, p: Pick<Postulacion, 'anio' | 'sede' | 'gra
 }
 export function costosAdmision(d: Datos, grado: GradoId, anio: number) {
   if (d.config.gestion === 'publica') return null
-  const pension = d.config.pension[GRADO[grado].nivel]
-  return { ingreso: d.config.cuotaIngreso, matricula: pension, pension, total: d.config.cuotaIngreso + pension, anio }
+  const t = tarifa(d, GRADO[grado].nivel, anio)
+  return { ...t, total: t.ingreso + t.matricula, anio, informados: anio === 2027 || !!d.plan.costosInformados }
 }
 export const ETAPA: Record<Postulacion['etapa'], { t: string; c: 'default' | 'accent' | 'success' | 'warning' | 'danger' }> = {
   recibida: { t: 'En revisión', c: 'accent' },
@@ -499,14 +538,19 @@ export function hitos(d: Datos): { t: string; f: string }[] {
     r.push({ t: `Cierre del ${nombrePeriodo(d, per)}`, f: f.abre }, { t: 'Límite para entregar notas', f: f.entrega }, { t: 'Entrega de libretas', f: f.libretas })
     if (per === n) r.push({ t: 'Fin de la recuperación', f: RECUPERACION.evalua })
   })
+  const abre = matriculaAbierta(d, 2028).desde
+  const plan = { t: 'Planificación 2028', f: '2027-10-18' }
+  const extra = [plan, ...(abre ? [{ t: 'Abre la matrícula 2028', f: abre }] : [])].filter((x) => x.f > d.hoy)
   const futuros = r.filter((x) => x.f > d.hoy)
   const anio = fechasCierre(d, n).abre
-  return futuros.slice(0, 1).concat(futuros.filter((x, i) => i > 0 && x.f === anio))
+  const l = [...futuros.slice(0, 1), ...futuros.filter((x, i) => i > 0 && x.f === anio), ...extra]
+  return l.sort((x, y) => x.f.localeCompare(y.f))
 }
 /** Avisos de una cuenta: los suyos y los de las secciones de sus hijos. */
 export function avisosDe(d: Datos, dni: string, alumnos: Alumno[]): Aviso[] {
   if (!dni) return []
   const por = new Map(alumnos.map((a) => [`sec:${a.seccion}`, a.id]))
+  if (alumnos.length) por.set('familias', alumnos[0].id)
   return d.avisos.filter((a) => a.para === dni || por.has(a.para)).map((a) => (a.para === dni ? a : { ...a, alumno: por.get(a.para), leido: !!d.lecturas[`${a.id}|${dni}`] }))
 }
 export const escalaDe = (d: Datos, s: Seccion): Escala => (d ? GRADO[s.grado].escala : 'vigesimal')
@@ -546,12 +590,13 @@ function pagoEjemplo(d: Datos, a: Alumno, id: string, vence: string, monto: numb
 }
 export function cuotas(d: Datos, a: Alumno): Cuota[] {
   if (d.config.gestion === 'publica') return []
-  const monto = d.config.pension[gradoDe(d, a).nivel]
   const anio = partes(a.ingreso).a
+  const t = tarifa(d, gradoDe(d, a).nivel, anio)
+  const monto = t.pension
   const desde = Math.max(3, partes(a.ingreso).m)
   const defs: { id: string; concepto: string; monto: number; vence: string }[] = []
-  if (!a.ejemplo && !d.cambios[a.id]?.ejemplo) defs.push({ id: 'ing', concepto: 'Cuota de ingreso', monto: d.config.cuotaIngreso, vence: a.matricula.fecha })
-  defs.push({ id: 'mat', concepto: `Matrícula ${anio}`, monto, vence: a.ejemplo ? '2027-02-26' : a.matricula.fecha })
+  if (!a.ejemplo && !d.cambios[a.id]?.ejemplo) defs.push({ id: 'ing', concepto: 'Cuota de ingreso', monto: t.ingreso, vence: a.matricula.fecha })
+  defs.push({ id: 'mat', concepto: `Matrícula ${anio}`, monto: t.matricula, vence: a.ejemplo ? '2027-02-26' : a.matricula.fecha })
   for (let m = desde; m <= 12; m++) defs.push({ id: `p${String(m).padStart(2, '0')}`, concepto: `Pensión de ${nombreMes(m)}`, monto, vence: m === 12 ? iso(anio, 12, 17) : iso(anio, m, ultimoDia(anio, m)) })
   return defs.map((c) => {
     const pago = d.pagos[`${a.id}|${c.id}`] ?? (a.ejemplo ? pagoEjemplo(d, a, c.id, c.vence, c.monto) : null) ?? undefined

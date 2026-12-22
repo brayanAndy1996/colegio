@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Alert, Button, Checkbox, CheckboxGroup, Chip, Description, Label, Radio, RadioGroup, toast } from '@heroui/react'
-import { AlertTriangle, BookX, Building2, FileCheck2, GraduationCap, Info, Plus, ShieldAlert, Trash2, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, BookX, Building2, CalendarRange, FileCheck2, GraduationCap, Info, Plus, ShieldAlert, Trash2, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react'
 import { useApp, type Ruta } from '../store'
 import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, mayus, miles, sumarDias } from '../dominio/base'
 import { NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
 import { tablero } from '../dominio/cierre'
-import { alertas, alumnosDe2027, asistenciaGrupo, cobranza, dondeEstudia, gradoDe, nombreCorto, nombrePeriodo, periodoEnCierre, plazo, seccionPor } from '../dominio/reglas'
+import { FECHAS_2028, alertas, alumnosDe2027, asistenciaGrupo, cobranza, dondeEstudia, gradoDe, nombreCorto, nombrePeriodo, periodoEnCierre, plazo, seccionPor } from '../dominio/reglas'
 import type { Sede } from '../dominio/tipos'
 import { IlusSede } from '../components/Ilustraciones'
 import { AccionTarjeta, Anillo, Campo, Elegir, Encabezado, Fila, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
@@ -33,6 +33,8 @@ export function InicioDireccion() {
   const rect = d.rectificaciones.filter((r) => r.estado === 'pendiente').length
   const enCierre = periodoEnCierre(d)
   const cierre = useMemo(() => (enCierre === null ? null : tablero(d, enCierre, sede)), [d, enCierre, sede])
+  // Desde octubre recuerda el plazo de la Ley 32562
+  const plan = esPrivada && !d.plan.costosInformados && d.hoy >= '2027-10-01'
   const abierto = !!cierre && cierre.cerradas.length < cierre.filas.length
   return (
     <Pantalla encabezado={<Encabezado />}>
@@ -54,9 +56,10 @@ export function InicioDireccion() {
           <button key={t} type="button" onClick={() => ir(r)} className="rounded-[22px] bg-white p-3.5 text-left shadow-sm"><span className={`flex size-9 items-center justify-center rounded-xl ${c}`}><I className="size-4.5" aria-hidden="true" /></span><p className="mt-2 text-xl font-extrabold tabular">{v}</p><p className="text-xs font-semibold text-muted">{t}</p></button>
         ))}
       </div>
-      {(rec.length > 0 && esPrivada) || perm > 0 || rect > 0 || abierto ? (
+      {(rec.length > 0 && esPrivada) || perm > 0 || rect > 0 || abierto || plan ? (
         <><Titulo>Pendientes de dirección</Titulo><div className="flex flex-col gap-2">
           {abierto && <Fila icono={<FileCheck2 className="size-5" />} color="bg-mint-100 text-mint-700" titulo={`Cierre del ${nombrePeriodo(d, enCierre!)}`} detalle={`${cierre!.entregados} de ${cierre!.registros} registros · ${cierre!.listas.length} secciones listas`} onPress={() => ir('cierre')} />}
+          {plan && <Fila icono={<CalendarRange className="size-5" />} color="bg-peach-100 text-peach-700" titulo="Costos 2028 por informar" detalle={d.hoy > FECHAS_2028.costos ? 'El plazo ya venció' : `Hasta el ${fechaMedia(FECHAS_2028.costos)}`} onPress={() => ir('plan', 'informacion')} />}
           {rect > 0 && <Fila icono={rect} titulo="Rectificaciones de notas por aprobar" onPress={() => ir('cierre')} />}
           {esPrivada && rec.slice(0, 2).map((r) => <Fila key={r.codigo} icono={<ShieldAlert className="size-5" />} color="bg-peach-100 text-peach-700" titulo={mayus(`${r.tipo} ${r.codigo}`)} detalle={`Responder: ${plazo(d.hoy, r.limite)}`} onPress={() => ir('cobranza', r.codigo)} />)}
           {perm > 0 && <Fila icono={perm} titulo="Permisos del personal por aprobar" onPress={() => ir('personal')} />}
@@ -82,9 +85,9 @@ export function InicioDireccion() {
       <Titulo>Acciones</Titulo>
       <div className="grid grid-cols-2 gap-2.5">
         <AccionTarjeta icono={FileCheck2} color="text-mint-700" texto="Nómina por sección" onPress={() => setNomina(true)} />
+        <AccionTarjeta icono={CalendarRange} color="text-lav-600" texto="Planificación 2028" onPress={() => ir('plan')} />
         <AccionTarjeta icono={UserPlus} color="text-sky-700" texto="Admisión y matrícula" onPress={() => ir('admision')} />
         <AccionTarjeta icono={ShieldAlert} color="text-coral-700" texto="Convivencia" onPress={() => ir('convivencia')} />
-        <AccionTarjeta icono={Building2} color="text-lav-600" texto="Configurar colegio" onPress={() => ir('configuracion')} />
       </div>
       <Nomina abierta={nomina} cerrar={() => setNomina(false)} />
     </Pantalla>

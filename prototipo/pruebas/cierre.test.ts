@@ -48,7 +48,7 @@ test('fechas del cierre: última semana, feriados y semanas de gestión', () => 
   assert.ok(R.cierreDe(D, 0, P4A.id) && !R.cierreDe(D, 1, P4A.id))
   assert.equal(R.periodoEnCierre(D), null)
   assert.equal(R.periodoEnCierre(en('2027-07-19')), 1)
-  assert.deepEqual(R.hitos(D).map((x) => x.f), ['2027-07-19', '2027-12-13'])
+  assert.deepEqual(R.hitos(D).map((x) => x.f), ['2027-07-19', '2027-10-18', '2027-12-13'])
   assert.equal(A.pasarDia(en('2027-07-22')).hoy, '2027-07-26', 'el 23 de julio es feriado')
   assert.equal(A.pasarDia(en('2027-07-27')).hoy, '2027-07-30')
 })
