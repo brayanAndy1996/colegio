@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react'
 import { Alert, Button, Checkbox, CheckboxGroup, Chip, Description, Label, Radio, RadioGroup, toast } from '@heroui/react'
 import { AlertTriangle, BookX, Building2, CalendarRange, FileCheck2, GraduationCap, Info, Plus, ShieldAlert, Trash2, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react'
 import { useApp, type Ruta } from '../store'
-import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, mayus, miles, sumarDias } from '../dominio/base'
+import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, mayus, miles, sumarDias, sumarHabiles } from '../dominio/base'
 import { NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
 import { tablero } from '../dominio/cierre'
+import { ausencias, siguienteAusencia } from '../dominio/asistencia'
+import { pendientesDe } from '../dominio/disciplina'
 import { pendientes } from '../dominio/pagos'
 import { FECHAS_2028, alertas, alumnosDe2027, asistenciaGrupo, cobranza, dondeEstudia, gradoDe, nombreCorto, nombrePeriodo, periodoEnCierre, plazo, seccionPor } from '../dominio/reglas'
 import type { Sede } from '../dominio/tipos'
@@ -28,7 +30,11 @@ export function InicioDireccion() {
     }
   }, [d, sede])
   const min = Math.min(...x.dias.map((y) => y.v))
-  const inc = d.incidencias.filter((i) => i.estado !== 'cerrada').length
+  const casos = d.incidencias.filter((i) => i.estado !== 'cerrada').map((i) => pendientesDe(d, i))
+  const inc = casos.length
+  const urge = casos.filter((p) => p.some((q) => q.limite && q.limite <= sumarHabiles(d.hoy, 1))).length
+  const aus = ausencias(d, sede)
+  const demuna = aus.filter((y) => siguienteAusencia(y) === 'Informar a la DEMUNA').length
   const rec = d.reclamos.filter((r) => r.estado === 'pendiente').sort((a, b) => a.limite.localeCompare(b.limite))
   const perm = d.permisos.filter((p) => p.estado === 'pendiente').length
   const rect = d.rectificaciones.filter((r) => r.estado === 'pendiente').length
@@ -59,10 +65,12 @@ export function InicioDireccion() {
           <button key={t} type="button" onClick={() => ir(r)} className="rounded-[22px] bg-white p-3.5 text-left shadow-sm"><span className={`flex size-9 items-center justify-center rounded-xl ${c}`}><I className="size-4.5" aria-hidden="true" /></span><p className="mt-2 text-xl font-extrabold tabular">{v}</p><p className="text-xs font-semibold text-muted">{t}</p></button>
         ))}
       </div>
-      {(rec.length > 0 && esPrivada) || perm > 0 || rect > 0 || abierto || plan || solicitudes > 0 ? (
+      {(rec.length > 0 && esPrivada) || perm > 0 || rect > 0 || abierto || plan || solicitudes > 0 || urge > 0 || demuna > 0 ? (
         <><Titulo>Pendientes de dirección</Titulo><div className="flex flex-col gap-2">
           {abierto && <Fila icono={<FileCheck2 className="size-5" />} color="bg-mint-100 text-mint-700" titulo={`Cierre del ${nombrePeriodo(d, enCierre!)}`} detalle={`${cierre!.entregados} de ${cierre!.registros} registros · ${cierre!.listas.length} secciones listas`} onPress={() => ir('cierre')} />}
           {plan && <Fila icono={<CalendarRange className="size-5" />} color="bg-peach-100 text-peach-700" titulo="Costos 2028 por informar" detalle={d.hoy > FECHAS_2028.costos ? 'El plazo ya venció' : `Hasta el ${fechaMedia(FECHAS_2028.costos)}`} onPress={() => ir('plan', 'informacion')} />}
+          {urge > 0 && <Fila icono={urge} color="bg-coral-100 text-coral-700" titulo="Casos de convivencia con plazo hasta mañana" onPress={() => ir('convivencia')} />}
+          {demuna > 0 && <Fila icono={demuna} color="bg-peach-100 text-peach-700" titulo="Ausencias por informar a la DEMUNA" onPress={() => ir('asistencia', 'ausencias')} />}
           {solicitudes > 0 && <Fila icono={solicitudes} color="bg-rose-100 text-rose-700" titulo="Becas y acuerdos por responder" onPress={() => ir('cobranza', 'solicitudes')} />}
           {rect > 0 && <Fila icono={rect} titulo="Rectificaciones de notas por aprobar" onPress={() => ir('cierre')} />}
           {esPrivada && rec.slice(0, 2).map((r) => <Fila key={r.codigo} icono={<ShieldAlert className="size-5" />} color="bg-peach-100 text-peach-700" titulo={mayus(`${r.tipo} ${r.codigo}`)} detalle={`Responder: ${plazo(d.hoy, r.limite)}`} onPress={() => ir('cobranza', r.codigo)} />)}

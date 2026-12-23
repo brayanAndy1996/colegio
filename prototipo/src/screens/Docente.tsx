@@ -6,6 +6,7 @@ import * as A from '../dominio/acciones'
 import { esLectivo, fechaLarga, fechaMedia, mayus } from '../dominio/base'
 import { AREAS, CONDUCTA, GRADO, NIVEL_NOMBRE, empleado } from '../dominio/catalogo'
 import { guardarComentario, registrosDe } from '../dominio/cierre'
+import { historial, pendientesDe, porReiteracion } from '../dominio/disciplina'
 import {
   NE, NOTA_MINIMA, alumnoPor, asistenciaPendiente, cierreDe, clasesDocente, comentarioDe, entregaDe, esBaja, fechasCierre, lista, marcaDe, nombreCorto, nombrePeriodo, notaDe, periodoActual, periodoEnCierre, periodos, registroDe, seccionPor, seccionesDocente,
 } from '../dominio/reglas'
@@ -29,6 +30,8 @@ export function InicioDocente() {
   const revisar = d.tareas.filter((t) => t.docente === dni).reduce((n, t) => n + lista(d, t.seccion).filter((a) => { const e = entregaDe(d, t, a); return e && e.nota === undefined }).length, 0)
   const enCierre = periodoEnCierre(d)
   const porEntregar = enCierre === null ? 0 : registrosDe(d, dni).filter((x) => registroDe(d, enCierre, x.s, x.ar.nombre).estado !== 'entregado').length
+  const mios = secs.filter((s) => s.tutor === dni).flatMap((s) => lista(d, s.id))
+  const casos = d.incidencias.filter((i) => i.registra === nombreCorto(yo) && pendientesDe(d, i).length).length + porReiteracion(d, mios).length
   const citas = d.tramites.filter((t) => t.tipo === 'cita' && t.estado === 'recibido' && secs.some((s) => s.tutor === dni && s.id === alumnoPor(d, t.alumno)?.seccion)).length
   return (
     <Pantalla encabezado={<Encabezado />}>
@@ -42,10 +45,11 @@ export function InicioDocente() {
         </div>
         <Button fullWidth size="lg" className="mt-4" variant={falta ? 'primary' : 'secondary'} onPress={() => ir('asistencia')}><ClipboardCheck className="size-5" /> {falta ? 'Tomar asistencia' : 'Ver asistencia'}</Button>
       </div>
-      {(revisar > 0 || just > 0 || citas > 0 || porEntregar > 0) && (
+      {(revisar > 0 || just > 0 || citas > 0 || porEntregar > 0 || casos > 0) && (
         <div className="mt-3 flex flex-col gap-2">
           {porEntregar > 0 && <Fila icono={<FileCheck2 className="size-5" />} color="bg-lav-100 text-lav-600" titulo={`Cierre del ${nombrePeriodo(d, enCierre!)}`} detalle={`${porEntregar} ${porEntregar === 1 ? 'registro' : 'registros'} por entregar, hasta el ${fechaMedia(fechasCierre(d, enCierre!).entrega)}`} onPress={() => ir('cierre')} />}
           {just > 0 && <Fila icono={just} color="bg-peach-100 text-peach-700" titulo="Justificaciones por revisar" onPress={() => ir('asistencia')} />}
+          {casos > 0 && <Fila icono={casos} color="bg-coral-100 text-coral-700" titulo="Convivencia por atender" onPress={() => ir('convivencia')} />}
           {citas > 0 && <Fila icono={citas} color="bg-sky-100 text-sky-700" titulo="Citas pedidas por familias" onPress={() => ir('tramites')} />}
           {revisar > 0 && <Fila icono={revisar} titulo="Entregas por revisar" onPress={() => ir('tareas')} />}
         </div>
@@ -101,7 +105,7 @@ export function TomarAsistencia() {
           {just.map((j) => {
             const a = alumnoPor(d, j.alumno)!
             return (
-              <div key={j.id} className="mb-2 rounded-[22px] bg-white p-4 shadow-sm"><p className="font-semibold">{nombreCorto(a)} · {fechaMedia(j.fecha)}</p><p className="text-sm text-muted">{j.motivo}{j.archivo ? ` · ${j.archivo}` : ' · sin documento'}</p>
+              <div key={j.id} className="mb-2 rounded-[22px] bg-white p-4 shadow-sm"><p className="font-semibold">{nombreCorto(a)} · {fechaMedia(j.fecha)}{A.fechasDe(j).length > 1 && ` al ${fechaMedia(A.fechasDe(j).at(-1)!)}`}</p>{j.fecha > d.hoy && <p className="text-sm font-semibold text-lav-600">Aviso de ausencia</p>}<p className="text-sm text-muted">{j.motivo}{j.archivo ? ` · ${j.archivo}` : ' · sin documento'}</p>
                 <div className="mt-3 flex gap-2"><Button size="sm" variant="secondary" className="flex-1" onPress={() => hacer((x) => A.resolverJustificacion(x, j.id, false), 'Justificación no aceptada')}>No aceptar</Button><Button size="sm" className="flex-1" onPress={() => hacer((x) => A.resolverJustificacion(x, j.id, true), 'Falta justificada', 'La familia recibió el aviso.')}>Aceptar</Button></div></div>
             )
           })}
@@ -117,8 +121,8 @@ export function TomarAsistencia() {
           return (
             <li key={a.id} className="flex items-center gap-3 rounded-[20px] bg-white p-2.5 pl-3 shadow-sm">
               <Cara a={a} />
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{a.nombres}</span><span className="block truncate text-xs text-muted">{a.apellidos}{v?.e === 'tardanza' ? ` · ${v.h}` : ''}</span></span>
-              {v?.e === 'justificada' ? <Chip size="sm" variant="soft" color="accent">Justificada</Chip> : (
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{a.nombres}</span><span className="block truncate text-xs text-muted">{a.apellidos}{v?.e === 'tardanza' ? ` · ${v.h}${v.j ? ', justificada' : ''}` : ''}</span></span>
+              {v?.e === 'justificada' ? <Chip size="sm" variant="soft" color="accent">{v.s ? 'Suspensión' : 'Justificada'}</Chip> : (
                 <ToggleButtonGroup size="sm" isDetached aria-label={`Asistencia de ${nombreCorto(a)}`} selectedKeys={v ? [v.e === 'presente' ? 'P' : v.e === 'tardanza' ? 'T' : 'F'] : []} onSelectionChange={(k) => { const x = [...k][0]; if (x) elegir(a.id, String(x)); else if (v?.e === 'tardanza') setTarde(a.id) }}>
                   <ToggleButton id="P" aria-label="Presente" className="data-[selected=true]:bg-mint-400 data-[selected=true]:text-ink">P</ToggleButton>
                   <ToggleButton id="T" aria-label="Tardanza" className="data-[selected=true]:bg-peach-400 data-[selected=true]:text-ink">T</ToggleButton>
@@ -139,6 +143,13 @@ export function TomarAsistencia() {
 }
 
 // ---------- Registro de notas ----------
+/** Faltas registradas en el periodo, como apoyo para poner la nota de conducta. */
+function FaltasDelPeriodo({ id, per }: { id: string; per: number }) {
+  const { d } = useApp()
+  const { periodo: x, meritos } = historial(d, id, per)
+  const l = [x.leves && `${x.leves} ${x.leves === 1 ? 'leve' : 'leves'}`, x.graves && `${x.graves} ${x.graves === 1 ? 'grave' : 'graves'}`, x.muyGraves && `${x.muyGraves} muy ${x.muyGraves === 1 ? 'grave' : 'graves'}`].filter(Boolean)
+  return l.length || meritos ? <span className={`block text-xs font-semibold ${l.length ? 'text-peach-700' : 'text-mint-700'}`}>{l.length ? `Faltas: ${l.join(', ')}` : 'Con reconocimiento'}</span> : null
+}
 const MOTIVOS_NE = ['Ingresó hace poco', 'Ausencia prolongada por salud', 'Sin evidencias suficientes']
 export function RegistroNotas() {
   const { d, dni, hacer, param, ir } = useApp()
@@ -215,6 +226,7 @@ export function RegistroNotas() {
           return (
             <li key={a.id} className="flex items-center gap-2 rounded-[20px] bg-white p-2.5 pl-3.5 shadow-sm">
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{a.apellidos.split(' ')[0]}, {a.nombres}</span>
+                {conducta && <FaltasDelPeriodo id={a.id} per={per} />}
                 {mala(x) ? <span className="block text-xs font-semibold text-coral-700">Debe estar entre 0 y 20</span> : sinTexto(a.id) ? <span className="block text-xs font-semibold text-coral-700">{x === NE ? 'Falta el motivo' : conducta ? 'Falta describir la conducta' : 'Falta la recomendación'}</span> : x === NE ? <span className="block truncate text-xs text-muted">{r(a.id)}</span> : guardada(a.id) && !borr[k(a.id)] ? <span className="block text-xs text-muted">{guardada(a.id)!.pub ? 'Publicada' : 'Borrador'}</span> : null}</span>
               {(x !== '' || !fijo) && <button type="button" onClick={() => { setRec(a.id); setCom(comentarioDe(d, a, per)) }} aria-label={`${conducta ? 'Descripción' : 'Recomendación'} para ${nombreCorto(a)}`} className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${r(a.id) ? 'bg-lav-100 text-lav-600' : 'text-muted'}`}><MessageSquareText className="size-5" /></button>}
               {lit ? (

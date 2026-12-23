@@ -250,12 +250,14 @@ const FIJAS: Record<string, Record<string, Marca>> = {
   [VALENTINA]: { '2027-04-20': { e: 'falta' }, '2027-05-04': { e: 'falta' }, '2027-05-11': { e: 'justificada' } },
   [SOFIA]: { '2027-05-12': { e: 'tardanza', h: '7:58' } },
 }
+/** Alumnos de ejemplo que dejaron de venir. */
+export const AUSENTES: Record<string, string> = Object.fromEntries(([['norte-S2-A', 4, '2027-04-28'], ['central-P6-B', 9, '2027-05-11'], ['sur-S4-A', 6, '2027-05-12']] as const).flatMap(([s, k, f]) => { const a = EJEMPLO.alumnos.filter((x) => x.seccion === s)[k]; return a ? [[a.id, f]] : [] }))
 function marcaEjemplo(a: Alumno, f: string): Marca {
   if (FIJAS[a.id]) return FIJAS[a.id][f] ?? { e: 'presente' }
   const x = azar(`${a.id}${f}`) / (RIESGO(a.id) ? 3.2 : 1)
   if (x < 0.028) return { e: 'falta' }
   if (x < 0.04) return { e: 'justificada' }
-  if (x < 0.085) return { e: 'tardanza', h: `8:${String(3 + (semilla(`${f}${a.id}`) % 25)).padStart(2, '0')}` }
+  if (x < 0.058) return { e: 'tardanza', h: `8:${String(3 + (semilla(`${f}${a.id}`) % 25)).padStart(2, '0')}` }
   return { e: 'presente' }
 }
 /** Secciones cuya asistencia de hoy espera a un docente de la prueba. */
@@ -267,6 +269,7 @@ export function marcaDe(d: Datos, a: Alumno, f: string): Marca | null {
   const g = d.asistencia[`${f}|${a.id}`]
   if (g) return g
   if (f === d.hoy && asistenciaPendiente(d, a.seccion)) return null
+  if (AUSENTES[a.id] && f >= AUSENTES[a.id] && !(d.retornos[a.id] && f >= d.retornos[a.id])) return { e: 'falta' }
   return a.ejemplo ? marcaEjemplo(a, f) : { e: 'presente' }
 }
 export const asistio = (m: Marca | null) => m?.e === 'presente' || m?.e === 'tardanza'
@@ -516,12 +519,12 @@ export function evaluarSituacion(grado: GradoId, areas: NivelesArea[], tras = fa
 export const RECUPERACION = { desde: '2028-01-03', hasta: '2028-02-11', evalua: '2028-02-14' }
 export interface SituacionFinal extends Resultado { tras: boolean; condicional: boolean }
 export const situacionDe = (d: Datos, a: Alumno): SituacionFinal => memo(d, `sf${a.id}`, () => {
-  const nada: SituacionFinal = { estado: 'pendiente', areas: [], recuperar: [], tras: false, condicional: false }
+  const nada: SituacionFinal = { estado: 'pendiente', areas: [], recuperar: [], tras: false, condicional: !!d.condicionales[a.id] }
   if (a.ingreso >= '2028' || !cierreDe(d, periodos(d).length - 1, a.seccion)) return nada
   const rec = d.recuperacion[a.id]
   const areas = areasDe(d, a).map((ar) => ({ nombre: ar.nombre, niveles: ar.competencias.map((_, i) => rec?.notas[`${ar.nombre}|${i}`] ?? notaAnual(d, a, ar.nombre, i)).map((v) => (v === null ? null : nivelDe(v))) }))
   const c = conductaAnual(d, a)
-  return { ...evaluarSituacion(gradoDe(d, a).id, areas, !!rec), tras: !!rec, condicional: c !== null && c < NOTA_MINIMA }
+  return { ...evaluarSituacion(gradoDe(d, a).id, areas, !!rec), tras: !!rec, condicional: !!d.condicionales[a.id] || (c !== null && c < NOTA_MINIMA) }
 })
 export const SITUACION: Record<Situacion, { t: string; c: 'default' | 'success' | 'warning' | 'danger' }> = {
   pendiente: { t: 'Año en curso', c: 'default' },

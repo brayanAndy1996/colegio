@@ -33,6 +33,7 @@ export interface Alumno {
   estado: 'matriculado' | 'trasladado'
   /** Último día en el colegio, si se trasladó. */
   baja?: string
+  salida?: 'traslado' | 'retiro' | 'separación'
   /** Solo los alumnos de ejemplo tienen historia generada (asistencia, notas y pagos). */
   ejemplo?: boolean
 }
@@ -64,8 +65,14 @@ export interface Postulacion {
 
 // ---------- Vida escolar ----------
 export type EstadoAsistencia = 'presente' | 'tardanza' | 'falta' | 'justificada'
-export interface Marca { e: EstadoAsistencia; h?: string }
-export interface Justificacion { id: string; alumno: string; fecha: string; motivo: string; archivo?: string; estado: 'enviada' | 'aceptada' | 'rechazada' }
+/** `j`: tardanza justificada. `s`: no asiste por una suspensión. */
+export interface Marca { e: EstadoAsistencia; h?: string; j?: boolean; s?: boolean }
+/** `fechas` trae todos los días si son varios; `fecha` es el primero. */
+export interface Justificacion { id: string; alumno: string; fecha: string; fechas?: string[]; motivo: string; archivo?: string; estado: 'enviada' | 'aceptada' | 'rechazada'; enviada?: string }
+export type TipoSeguimiento = 'llamada' | 'visita' | 'demuna' | 'retorno' | 'retiro'
+export interface Seguimiento { id: string; alumno: string; tipo: TipoSeguimiento; fecha: string; texto: string; por: string }
+/** Salida antes de hora, con quien lo recoge. */
+export interface SalidaAntes { id: string; alumno: string; fecha: string; hora: string; motivo: string; recoge: string; por: string }
 
 /** `v` es la nota (0 a 20 o letra) o 'NE' si no se evaluó; en ese caso `rec` guarda el motivo. */
 export interface NotaReg { v: number | string; pub: boolean; rec?: string }
@@ -126,7 +133,35 @@ export interface Tramite { codigo: string; tipo: string; alumno: string; solicit
 
 export interface Reclamo { codigo: string; tipo: 'reclamo' | 'queja'; dni: string; nombre: string; alumno?: string; detalle: string; pedido: string; monto?: string; fecha: string; limite: string; estado: 'pendiente' | 'respondido'; respuesta?: string; respondido?: string }
 
-export interface Incidencia { id: string; fecha: string; tipo: 'conducta' | 'violencia' | 'accidente' | 'otro'; alumnos: string[]; seccion: string; descripcion: string; medidas: string; registra: string; familia: boolean; estado: 'abierta' | 'en seguimiento' | 'cerrada'; siseve?: string; seguimiento: { fecha: string; quien: string; texto: string }[] }
+// ---------- Convivencia y disciplina ----------
+export type Gravedad = 'leve' | 'grave' | 'muy grave'
+export type Papel = 'responsable' | 'afectado' | 'testigo'
+export type TipoMedida = 'verbal' | 'reparacion' | 'restriccion' | 'aula' | 'suspension' | 'condicional' | 'separacion'
+export interface Medida {
+  alumno: string; tipo: TipoMedida; detalle: string; fecha: string; por: string
+  dias?: string[] // suspensión: días de clase que no asiste
+  ugel?: string // separación definitiva: fecha del aviso a la UGEL
+  reconsidera?: { fecha: string; texto: string; limite: string; resultado?: 'confirma' | 'revoca'; respuesta?: string; resuelta?: string }
+}
+export interface Version { alumno: string; quien: string; texto: string; fecha: string }
+/** Registro del Libro de Incidencias. */
+export interface Incidencia {
+  id: string; codigo: string; fecha: string; hora: string; lugar: string
+  tipo: 'conducta' | 'violencia' | 'accidente' | 'otro' | 'reporte'
+  falta?: string // código del catálogo de faltas
+  duda?: string // si no está clara la gravedad: hasta cuándo decide el comité
+  protocolo?: number
+  alumnos: string[]; papeles: Record<string, Papel>
+  seccion: string; descripcion: string; medidas: string // lo que se hizo en el momento
+  registra: string; familia: boolean; reporta?: string
+  estado: 'abierta' | 'en seguimiento' | 'cerrada'
+  siseve?: string // código del reporte
+  versiones: Version[]; decisiones: Medida[]
+  reunion?: { fecha: string; hora: string; acuerdos?: string }
+  tareas: Record<string, { fecha: string; por: string; nota: string }> // número de tarea del protocolo
+  seguimiento: { fecha: string; quien: string; texto: string }[]; cerrada?: string
+}
+export interface Merito { id: string; alumno: string; fecha: string; texto: string; por: string }
 export interface Atencion { id: string; fecha: string; hora: string; alumno: string; motivo: string; accion: string; familia: boolean }
 export interface Autorizado { id: string; nombre: string; parentesco: string; dni: string; celular: string; estado: 'validado' | 'por validar' }
 export interface Permiso { id: string; dni: string; persona: string; cargo: string; tipo: string; fecha: string; horario: string; detalle: string; estado: 'pendiente' | 'aprobado' | 'rechazado' }
@@ -193,7 +228,7 @@ export interface Datos {
   version: number
   hoy: string
   config: Config
-  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat' | 'fac' | 'nc' | 'bec' | 'acu' | 'dev' | 'res', number>
+  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat' | 'fac' | 'nc' | 'bec' | 'acu' | 'dev' | 'res' | 'inc', number>
   alumnos: Alumno[] // matriculados durante la prueba
   cambios: Record<string, Partial<Alumno>>
   apoderados: Record<string, Apoderado>
@@ -234,6 +269,12 @@ export interface Datos {
   tramites: Tramite[]
   reclamos: Reclamo[]
   incidencias: Incidencia[]
+  meritos: Merito[]
+  condicionales: Record<string, { fecha: string; motivo: string }>
+  seguimientos: Seguimiento[]
+  retornos: Record<string, string> // alumno ausente → desde cuándo vuelve
+  salidas: SalidaAntes[]
+  siagieAsistencia: Record<string, string> // AAAA-MM|seccion
   atenciones: Atencion[]
   autorizados: Record<string, Autorizado[]>
   salud: Record<string, Salud>

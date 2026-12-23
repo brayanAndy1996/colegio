@@ -13,7 +13,7 @@ const PERMISOS = {
   inicio: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
   avisos: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
   comunicados: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
-  asistencia: ['apoderado', 'alumno', 'docente'],
+  asistencia: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
   notas: ['apoderado', 'alumno'],
   tareas: ['apoderado', 'alumno', 'docente'],
   horario: ['apoderado', 'alumno', 'docente'],
@@ -22,7 +22,7 @@ const PERMISOS = {
   biblioteca: ['apoderado', 'alumno', 'secretaria'], comedor: ['apoderado', 'alumno', 'secretaria'], movilidad: ['apoderado', 'alumno'],
   carne: ['alumno'],
   registro: ['docente'], cierre: ['docente', 'secretaria', 'direccion'],
-  alumnos: ['docente', 'secretaria', 'direccion'], convivencia: ['docente', 'direccion'],
+  alumnos: ['docente', 'secretaria', 'direccion'], convivencia: ['apoderado', 'alumno', 'docente', 'direccion'],
   admision: ['secretaria', 'direccion'], cobranza: ['secretaria', 'direccion'],
   topico: ['secretaria', 'direccion'], personal: ['docente', 'direccion'], ambientes: ['docente', 'direccion'],
   horarios: ['direccion'], plan: ['direccion'], reportes: ['direccion'], configuracion: ['direccion'],
@@ -117,8 +117,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [v])
   useEffect(() => {
-    const f = () => {
-      const h = window.location.hash.slice(1)
+    // Se lee el destino de cada cambio: con dos seguidos, la dirección actual ya sería la del último
+    const f = (e: HashChangeEvent) => {
+      const h = e.newURL.split('#')[1] ?? ''
       if (esRuta(h)) setV((x) => (puede(h, x.sesion?.rol) ? { ...x, ruta: h, param: x.ruta === h ? x.param : '' } : x))
     }
     window.addEventListener('hashchange', f)

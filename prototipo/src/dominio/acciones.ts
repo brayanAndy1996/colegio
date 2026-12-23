@@ -9,7 +9,7 @@ import {
   hijosDe, interesAl, liquidacionDe, nombreCorto, pausaCobro, perfilesDe, porPagar, problemaDe, puedeEvaluarse, revisarGrado, seccionPor, secciones2028, tarifa, vacantesSeccion, versionHorario,
 } from './reglas.ts'
 import type {
-  Alumno, Apoderado, Atencion, Audiencia, BorradorHorario, Caja, Cobro, Comunicado, Cuota, Datos, Devolucion, NotaCredito, EstadoDoc, Incidencia, Marca, NotaReg, Postulacion, Reclamo, Tarea, Tramite, VersionHorario,
+  Alumno, Apoderado, Atencion, Audiencia, BorradorHorario, Caja, Cobro, Comunicado, Cuota, Datos, Devolucion, NotaCredito, EstadoDoc, Justificacion, Marca, NotaReg, Postulacion, Reclamo, Tarea, Tramite, VersionHorario,
 } from './tipos.ts'
 
 export function horaActual() {
@@ -188,21 +188,32 @@ export function tomarAsistencia(d: Datos, seccion: string, marcas: Record<string
   }
   return [{ ...r, asistencia }, avisos]
 }
-export function justificar(d: Datos, alumno: string, fecha: string, motivo: string, archivo?: string): Datos {
-  if (motivo.trim().length < 5) falla('Cuéntanos brevemente el motivo')
+/** Días hábiles que tiene la familia para justificar una falta o tardanza. */
+export const PLAZO_JUSTIFICAR = 5
+export const fechasDe = (j: Justificacion) => j.fechas ?? [j.fecha]
+/** Justifica una o varias fechas; si son futuras, es un aviso de ausencia. */
+export function justificar(d: Datos, alumno: string, fechas: string | string[], motivo: string, archivo?: string): Datos {
   const a = alumnoPor(d, alumno)!
-  const r = { ...d, justificaciones: [{ id: nuevoId('ju'), alumno, fecha, motivo: motivo.trim(), archivo, estado: 'enviada' as const }, ...d.justificaciones] }
-  return avisar(r, seccionPor(d, a.seccion)!.tutor, 'Justificación por revisar', `${nombreCorto(a)} · falta del ${fechaMedia(fecha)}`, { ruta: 'asistencia' })
+  const f = (Array.isArray(fechas) ? [...fechas] : [fechas]).sort()
+  if (!f.length) falla('Elige al menos un día')
+  if (motivo.trim().length < 5) falla('Cuéntanos brevemente el motivo')
+  const tarde = f.find((x) => x < d.hoy && sumarHabiles(x, PLAZO_JUSTIFICAR) < d.hoy)
+  if (tarde) falla(`El plazo para justificar el ${fechaMedia(tarde)} ya venció. Conversa con tutoría.`)
+  if (f.some((x) => !esLectivo(x))) falla('Elige días de clase')
+  if (d.justificaciones.some((j) => j.alumno === alumno && j.estado === 'enviada' && fechasDe(j).some((x) => f.includes(x)))) falla('Ya enviaste una justificación para ese día')
+  if (f.length >= 3 && !archivo) falla('Para tres días o más, adjunta un documento')
+  const j: Justificacion = { id: nuevoId('ju'), alumno, fecha: f[0], ...(f.length > 1 ? { fechas: f } : {}), motivo: motivo.trim(), archivo, estado: 'enviada', enviada: d.hoy }
+  const que = f[0] > d.hoy ? 'ausencia' : marcaDe(d, a, f[0])?.e === 'tardanza' ? 'tardanza' : 'falta'
+  return avisar({ ...d, justificaciones: [j, ...d.justificaciones] }, seccionPor(d, a.seccion)!.tutor, 'Justificación por revisar', `${nombreCorto(a)} · ${que} del ${fechaMedia(f[0])}${f.length > 1 ? ` y ${f.length - 1} más` : ''}`, { ruta: 'asistencia' })
 }
 export function resolverJustificacion(d: Datos, id: string, aceptar: boolean): Datos {
   const j = d.justificaciones.find((x) => x.id === id)!
   const a = alumnoPor(d, j.alumno)!
-  const r: Datos = {
-    ...d,
-    justificaciones: d.justificaciones.map((x) => (x.id === id ? { ...x, estado: aceptar ? 'aceptada' : 'rechazada' } : x)),
-    asistencia: aceptar ? { ...d.asistencia, [`${j.fecha}|${j.alumno}`]: { e: 'justificada' } } : d.asistencia,
-  }
-  return avisar(r, a.apoderado, aceptar ? 'Falta justificada' : 'Justificación no aceptada', `${a.nombres} · ${fechaMedia(j.fecha)}`, { ruta: 'asistencia', alumno: a.id })
+  const asistencia = { ...d.asistencia }
+  if (aceptar) for (const f of fechasDe(j)) { const m = marcaDe(d, a, f); asistencia[`${f}|${a.id}`] = m?.e === 'tardanza' ? { ...m, j: true } : { e: 'justificada' } }
+  const que = fechasDe(j)[0] > d.hoy ? 'Ausencia' : marcaDe(d, a, j.fecha)?.e === 'tardanza' ? 'Tardanza' : 'Falta'
+  const r: Datos = { ...d, asistencia, justificaciones: d.justificaciones.map((x) => (x.id === id ? { ...x, estado: aceptar ? 'aceptada' : 'rechazada' } : x)) }
+  return avisar(r, a.apoderado, aceptar ? `${que} justificada` : 'Justificación no aceptada', `${a.nombres} · ${fechaMedia(j.fecha)}${fechasDe(j).length > 1 ? ` y ${fechasDe(j).length - 1} más` : ''}`, { ruta: 'asistencia', alumno: a.id })
 }
 
 // ---------- Notas ----------
@@ -386,10 +397,10 @@ export function crearDevolucion(d: Datos, a: Alumno, concepto: string, filas: [s
   return avisar(r, a.apoderado, concepto, monto > 0 ? `Te devolveremos ${soles(monto)} hasta el ${fechaMedia(limite)}.` : monto < 0 ? `Queda un saldo por pagar de ${soles(-monto)}. No impide el traslado.` : 'No queda saldo.', { ruta: 'pagos', alumno: a.id, canal: 'correo' })
 }
 /** Cierra las cuentas de quien se traslada: compensa la deuda y deja la devolución por pagar. */
-function salir(d: Datos, id: string): Datos {
+export function salir(d: Datos, id: string, salida: Alumno['salida'] = 'traslado'): Datos {
   const a = alumnoPor(d, id)!
   const l = liquidacionDe(d, a)
-  let r = cambiarAlumno(d, id, { estado: 'trasladado', baja: d.hoy })
+  let r = cambiarAlumno(d, id, { estado: 'trasladado', baja: d.hoy, salida })
   if (d.config.gestion === 'publica' || !l.filas.length) return r
   if (l.neto >= 0 && l.debe.length) {
     const pagos = { ...r.pagos }
@@ -397,7 +408,7 @@ function salir(d: Datos, id: string): Datos {
     r = { ...r, pagos, corr: { ...r.corr, bol: r.corr.bol + l.debe.length } }
   }
   for (const c of l.adelantadas) r = emitirNota(r, a, c, 'Traslado a otro colegio', 'Secretaría')
-  return crearDevolucion(r, a, 'Liquidación por traslado', l.filas, sumarDias(d.hoy, 30))
+  return crearDevolucion(r, a, salida === 'traslado' ? 'Liquidación por traslado' : 'Liquidación por retiro', l.filas, sumarDias(d.hoy, 30))
 }
 
 // ---------- Comunicados ----------
@@ -453,22 +464,7 @@ export function responderReclamo(d: Datos, codigo: string, respuesta: string): D
   return avisar({ ...d, reclamos: d.reclamos.map((r) => (r.codigo === codigo ? { ...r, estado: 'respondido', respuesta: respuesta.trim(), respondido: d.hoy } : r)) }, x.dni, `Respuesta a tu ${x.tipo}`, `${codigo}: ${respuesta.trim()}`, { ruta: 'tramites', canal: 'correo' })
 }
 
-// ---------- Convivencia, tópico y personal ----------
-export function registrarIncidencia(d: Datos, f: Omit<Incidencia, 'id' | 'fecha' | 'estado' | 'seguimiento'>): Datos {
-  if (!f.alumnos.length) falla('Elige al menos un alumno')
-  if (f.descripcion.trim().length < 15) falla('Describe los hechos con más detalle')
-  let r: Datos = { ...d, incidencias: [{ ...f, id: nuevoId('i'), fecha: d.hoy, estado: 'abierta', seguimiento: [] }, ...d.incidencias] }
-  if (f.familia) for (const id of f.alumnos) { const a = alumnoPor(d, id)!; r = avisar(r, a.apoderado, `Citación de tutoría`, `Hubo una situación con ${a.nombres}. La tutoría se comunicará contigo.`, { alumno: id }) }
-  return avisar(r, DIRECCION, f.tipo === 'violencia' ? 'Caso de violencia por reportar en el SíseVe' : 'Nueva incidencia', seccionPor(d, f.seccion)?.nombre ?? '', { ruta: 'convivencia' })
-}
-export function seguirIncidencia(d: Datos, id: string, quien: string, texto: string, estado: Incidencia['estado']): Datos {
-  const i = d.incidencias.find((x) => x.id === id)!
-  if (texto.trim().length < 5) falla('Escribe qué se hizo')
-  if (estado === 'cerrada' && i.tipo === 'violencia' && !i.siseve) falla('Antes de cerrar, registra el reporte en el SíseVe')
-  return { ...d, incidencias: d.incidencias.map((x) => (x.id === id ? { ...x, estado, seguimiento: [...x.seguimiento, { fecha: d.hoy, quien, texto: texto.trim() }] } : x)) }
-}
-export const reportarSiseve = (d: Datos, id: string, quien: string): Datos => ({ ...d, incidencias: d.incidencias.map((x) => (x.id === id ? { ...x, siseve: d.hoy, estado: 'en seguimiento', seguimiento: [...x.seguimiento, { fecha: d.hoy, quien, texto: 'Reportado en el SíseVe.' }] } : x)) })
-
+// ---------- Tópico y personal ----------
 export function registrarAtencion(d: Datos, f: Omit<Atencion, 'id' | 'fecha' | 'hora'>): Datos {
   if (!f.alumno) falla('Elige al alumno')
   if (f.accion.trim().length < 5) falla('Escribe qué se hizo')

@@ -2,14 +2,14 @@
 import { sumarHabiles } from './base.ts'
 import { CONFIG_BASE } from './catalogo.ts'
 import { EJEMPLO, MATEO, ROSA, SOFIA, VALENTINA } from './poblacion.ts'
-import { alumnosDe2027, cobranza, cuotas, documentosPara, gradoDe, nombreCorto, notaDe, vencidas, type Moroso } from './reglas.ts'
-import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, GradoId, Postulacion, Tarea } from './tipos.ts'
+import { AUSENTES, alumnosDe2027, cobranza, cuotas, documentosPara, gradoDe, nombreCorto, notaDe, vencidas, type Moroso } from './reglas.ts'
+import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, GradoId, Incidencia, Postulacion, Tarea } from './tipos.ts'
 
 /** Un alumno de ejemplo de esa sección. */
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 9
+export const VERSION = 10
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}` })
@@ -26,12 +26,17 @@ function post(n: number, anio: 2027 | 2028, dia: string, al: [string, string, 'F
   }
 }
 
+const caso = (n: string, fecha: string, hora: string, lugar: string, tipo: Incidencia['tipo'], papeles: Incidencia['papeles'], seccion: string, descripcion: string, registra: string, extra: Partial<Incidencia>): Incidencia =>
+  ({ id: `i${n}`, codigo: `LRI-2027-${n}`, fecha, hora, lugar, tipo, papeles, alumnos: Object.keys(papeles), seccion, descripcion, registra, medidas: '', familia: true, estado: 'abierta', versiones: [], decisiones: [], tareas: {}, seguimiento: [], ...extra })
+/** Primero quien falta hace más tiempo. */
+const ausentes = Object.entries(AUSENTES).sort((x, y) => x[1].localeCompare(y[1])).map(([id]) => id)
+
 export function datosIniciales(): Datos {
   const d: Datos = {
     version: VERSION,
     hoy: HOY_INICIAL,
     config: structuredClone(CONFIG_BASE),
-    corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1, fac: 121, nc: 32, bec: 5, acu: 4, dev: 8, res: 42 },
+    corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1, fac: 121, nc: 32, bec: 5, acu: 4, dev: 8, res: 42, inc: 16 },
     alumnos: [],
     cambios: {},
     apoderados: {},
@@ -54,7 +59,7 @@ export function datosIniciales(): Datos {
       post(6, 2028, '16', ['Alessia', 'Vega Huerta', 'F', '2023-10-15'], ['Carmen', 'Huerta Luna', 'Abuela'], 'I4', 'central', { nee: true }, 2),
     ],
     ratificaciones: {},
-    asistencia: {},
+    asistencia: Object.fromEntries(['2027-03-22', '2027-04-19', '2027-04-20'].map((f) => [`${f}|${de('central-S5-A', 3).id}`, { e: 'justificada', s: true }])),
     tomas: {},
     justificaciones: [],
     notas: {},
@@ -123,9 +128,33 @@ export function datosIniciales(): Datos {
       { codigo: 'LR-2027-0014', tipo: 'reclamo', dni: de('central-S3-B', 6).apoderado, nombre: 'Familia de 3.° de secundaria', detalle: 'La pensión de abril aparece cobrada dos veces en mi estado de cuenta.', pedido: 'Devolución del cobro duplicado.', monto: '520', fecha: '2027-05-05', limite: sumarHabiles('2027-05-05', 15), estado: 'pendiente' },
     ],
     incidencias: [
-      { id: 'i1', fecha: '2027-05-14', tipo: 'violencia', alumnos: [de('central-S1-A', 3).id, de('central-S1-A', 9).id], seccion: 'central-S1-A', descripcion: 'Empujones e insultos repetidos durante el recreo.', medidas: 'Se separó a los estudiantes y se conversó con cada uno.', registra: 'Raúl Benites', familia: true, estado: 'en seguimiento', siseve: '2027-05-14', seguimiento: [{ fecha: '2027-05-14', quien: 'Patricia Salazar', texto: 'Se citó a ambas familias para el miércoles 19.' }] },
-      { id: 'i2', fecha: '2027-05-07', tipo: 'accidente', alumnos: [de('central-P2-A', 5).id], seccion: 'central-P2-A', descripcion: 'Caída en la losa deportiva. Raspón en la rodilla.', medidas: 'Atención en tópico y aviso a la familia.', registra: 'Diego Campos', familia: true, estado: 'cerrada', seguimiento: [] },
+      caso('0015', '2027-05-17', '8:20 a. m.', 'Patio', 'reporte', { [de('central-S3-B', 11).id]: 'testigo' }, 'central-S3-B', 'A un compañero le quitan el refrigerio casi todos los días en el recreo.', 'Estudiante', { reporta: de('central-S3-B', 11).id, familia: false }),
+      caso('0013', '2027-05-14', '10:20 a. m.', 'Patio, en el recreo', 'conducta', { [de('central-S1-A', 3).id]: 'responsable', [de('central-S1-A', 9).id]: 'afectado' }, 'central-S1-A', 'Empujones e insultos durante el recreo. No hubo lesiones.', 'Raúl Benites', {
+        falta: 'ge', protocolo: 1, estado: 'en seguimiento', siseve: 'SV-2027-118204', medidas: 'Se los separó y se conversó con cada uno.', reunion: { fecha: '2027-05-18', hora: '4:00 p. m.' },
+        tareas: { 1: { fecha: '2027-05-14', por: 'Patricia Salazar', nota: 'Supervisión en recreos y cambio de ubicación en el aula' }, 4: { fecha: '2027-05-14', por: 'Patricia Salazar', nota: 'SV-2027-118204' } },
+        seguimiento: [{ fecha: '2027-05-14', quien: 'Patricia Salazar', texto: 'Se citó a ambas familias, por separado, para el martes 18.' }],
+      }),
+      caso('0014', '2027-05-14', '12:10 p. m.', 'Aula', 'conducta', { [de('central-P5-A', 7).id]: 'responsable', [de('central-P5-A', 2).id]: 'afectado' }, 'central-P5-A', 'Compartió en el grupo del salón una foto de un compañero sin pedirle permiso.', 'Lucía Paredes', { falta: 'gh', duda: '2027-05-19', medidas: 'Se le pidió borrar la foto.' }),
+      caso('0012', '2027-05-13', '11:30 a. m.', 'Laboratorio', 'conducta', { [de('central-S5-A', 3).id]: 'responsable' }, 'central-S5-A', 'Usó el celular durante la práctica después de dos avisos.', 'Jorge Ríos', { falta: 'gc', medidas: 'Guardó el celular y continuó la clase.', versiones: [{ alumno: de('central-S5-A', 3).id, quien: 'Estudiante, con su mamá', texto: 'Dice que respondía un mensaje de su casa.', fecha: '2027-05-14' }] }),
+      caso('0011', '2027-05-07', '9:45 a. m.', 'Losa deportiva', 'accidente', { [de('central-P2-A', 5).id]: 'afectado' }, 'central-P2-A', 'Caída en la losa deportiva. Raspón en la rodilla.', 'Diego Campos', { estado: 'cerrada', cerrada: '2027-05-07', medidas: 'Atención en tópico y aviso a la familia.' }),
+      caso('0010', '2027-05-05', '9:10 a. m.', 'Aula 207', 'conducta', { [MATEO]: 'responsable' }, 'central-P4-A', 'Jugaba con tarjetas durante la explicación, después de un aviso.', 'Carlos Mendoza', {
+        falta: 'l5', estado: 'cerrada', cerrada: '2027-05-05', medidas: 'Guardó las tarjetas.', versiones: [{ alumno: MATEO, quien: 'Estudiante', texto: 'Ya había terminado el ejercicio.', fecha: '2027-05-05' }],
+        decisiones: [{ alumno: MATEO, tipo: 'verbal', detalle: '', fecha: '2027-05-05', por: 'Carlos Mendoza' }], seguimiento: [{ fecha: '2027-05-05', quien: 'Carlos Mendoza', texto: 'Se comprometió a pedir otro ejercicio cuando termine antes.' }],
+      }),
+      ...([['0008', '2027-04-15', 'ga', 'Rompió una silla del aula al jugar con sus compañeros.', ['2027-04-19', '2027-04-20']], ['0005', '2027-03-18', 'gc', 'Usó el celular durante un examen.', ['2027-03-22']]] as const).map(([c, f, falta, texto, dias]) => caso(c, f, '10:00 a. m.', 'Aula', 'conducta', { [de('central-S5-A', 3).id]: 'responsable' }, 'central-S5-A', texto, 'Jorge Ríos', {
+        falta, estado: 'cerrada', cerrada: dias[0], versiones: [{ alumno: de('central-S5-A', 3).id, quien: 'Estudiante, con su mamá', texto: 'Reconoce lo que pasó.', fecha: f }], reunion: { fecha: dias[0], hora: '4:00 p. m.', acuerdos: 'La familia hará seguimiento semanal con tutoría.' },
+        decisiones: [{ alumno: de('central-S5-A', 3).id, tipo: 'suspension', detalle: 'Falta grave', fecha: f, por: 'Patricia Salazar', dias: [...dias] }],
+      })),
     ],
+    meritos: [{ id: 'me1', alumno: SOFIA, fecha: '2027-05-10', texto: 'Ayudó a una compañera nueva a ponerse al día en Matemática.', por: 'Carlos Mendoza' }],
+    condicionales: {},
+    seguimientos: [
+      ...(ausentes[2] ? [{ id: 'sg2', alumno: ausentes[2], tipo: 'llamada' as const, fecha: '2027-05-14', texto: 'La mamá dice que tiene varicela y traerá el certificado.', por: 'Nelly Cáceres' }] : []),
+      ...(ausentes[0] ? [{ id: 'sg1', alumno: ausentes[0], tipo: 'llamada' as const, fecha: '2027-05-04', texto: 'No contestan en el celular registrado.', por: 'Nelly Cáceres' }] : []),
+    ],
+    retornos: {},
+    salidas: [],
+    siagieAsistencia: {},
     atenciones: [
       { id: 'at1', fecha: '2027-05-11', hora: '10:25 a. m.', alumno: VALENTINA, motivo: 'Dificultad para respirar', accion: 'Usó su inhalador. Se llamó a la mamá.', familia: true },
       { id: 'at2', fecha: '2027-05-07', hora: '9:50 a. m.', alumno: MATEO, motivo: 'Golpe o caída', accion: 'Hielo en la rodilla. Volvió a clase.', familia: true },

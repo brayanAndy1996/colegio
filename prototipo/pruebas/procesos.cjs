@@ -42,12 +42,62 @@ const casos = {
     await entrar('99300002'); await ir('cobranza'); await p.getByRole('radio', { name: /Reclamos/ }).click(); await boton(/LR-2027-0016/).click(); await boton('Enviar respuesta').click(); await ve('Escribe una respuesta completa'); await campo('lr-r', 'Revisamos su caso y devolveremos el cobro duplicado.'); await boton('Enviar respuesta').click(); await ve('Respuesta enviada')
     await entrar('98100001'); await ir('tramites'); await p.getByText('Constancia de estudios').nth(1).waitFor(); await ve(/respondido/)
   },
-  async 'convivencia, SíseVe y tópico'({ entrar, ir, boton, ve, campo, p }) {
-    await entrar('99200001'); await ir('convivencia'); await boton('Registrar incidencia').click(); await p.getByRole('dialog').getByRole('button', { name: /Tipo/ }).click(); await p.getByRole('option', { name: 'Violencia escolar' }).click()
-    await p.getByRole('dialog').getByPlaceholder(/Nombre, apellido/).fill('mateo huaman'); await p.getByRole('dialog').getByRole('button', { name: /Mateo Huamán/ }).click(); await campo('in-d', 'Discusión con empujones a la salida del recreo.'); await p.getByRole('dialog').getByRole('button', { name: 'Registrar', exact: true }).click(); await ve('Falta SíseVe')
-    await entrar('99300002'); await ir('convivencia'); await boton(/Discusión con empujones/).click(); await campo('in-s', 'Se conversó con las familias'); await boton('Cerrar caso').click(); await ve(/Antes de cerrar/); await boton('Ya lo reporté').click(); await boton('Cerrar caso').click(); await ve('Caso cerrado')
-    await ir('topico'); await boton('Registrar atención').click(); await p.getByRole('dialog').getByPlaceholder(/Nombre, apellido/).fill('mateo huaman'); await p.getByRole('dialog').getByRole('button', { name: /Mateo Huamán/ }).click(); await ve(/Alergia: Penicilina/); await campo('to-a', 'Reposo y agua'); await p.getByRole('dialog').getByRole('button', { name: 'Registrar', exact: true }).click(); await ve('Atención registrada')
-    await entrar('98100001'); await ir('avisos'); await ve(/atendido en tópico/); await ve('Citación de tutoría'); await ir('ficha'); await ve(/Reposo y agua/)
+  async 'convivencia: el docente registra una falta leve, la familia da su versión y se cierra'({ entrar, ir, boton, ve, campo, p, foto }) {
+    const dlg = p.getByRole('dialog')
+    const ventanas = (n) => p.waitForFunction((x) => document.querySelectorAll('[role=dialog]').length === x, n)
+    await entrar('99200001'); await ir('convivencia'); await boton('Registrar hecho').click(); await p.getByRole('button', { name: /Falta/ }).last().click(); await p.getByRole('option', { name: 'Interrumpir la clase' }).click()
+    await p.getByPlaceholder(/Nombre, apellido/).fill('mateo huaman'); await boton(/Mateo Huamán/).click(); await boton('Registrar').click(); await ve('Describe los hechos con más detalle'); await campo('cv-d', 'Interrumpió la explicación después de dos avisos.'); await foto('nuevo'); await boton('Registrar').click(); await ve(/LRI-2027-0016/)
+    await boton(/Interrumpir la clase/).click(); await ve('Escuchar a Mateo'); await boton(/Decidir medida para Mateo/).click(); await dlg.getByText('Antes hay que escuchar a Mateo: registra su versión').first().waitFor(); await p.keyboard.press('Escape')
+    await entrar('98100001'); await ir('convivencia'); await ve('Faltas en el año'); await boton(/Interrumpir la clase/).click(); await boton('Dar versión').click(); await campo('fa-t', 'Quería avisar que un compañero se sentía mal'); await boton('Enviar versión').click(); await ve('Versión enviada')
+    await entrar('99200001'); await ir('avisos'); await ve('La familia dio su versión'); await ir('convivencia'); await boton(/Interrumpir la clase/).click(); await ve('Quería avisar que un compañero se sentía mal'); await boton(/Decidir medida para Mateo/).click(); await p.getByRole('radio', { name: /^Amonestación verbal/ }).click(); await boton('Aplicar medida').click(); await ve('Medida registrada')
+    await boton('Cerrar caso').click(); await campo('ci-t', 'Acordamos una señal para pedir la palabra'); await dlg.getByRole('button', { name: 'Cerrar', exact: true }).click(); await ve('Caso cerrado'); await boton('Volver').click()
+    await boton('Reconocer').click(); await dlg.getByPlaceholder(/Nombre, apellido/).fill('mateo huaman'); await dlg.getByRole('button', { name: /Mateo Huamán/ }).click(); await campo('me-t', 'Ayudó a un compañero que se sentía mal'); await dlg.getByRole('button', { name: 'Enviar', exact: true }).click(); await ve('Reconocimiento enviado')
+    await entrar('98100001'); await ir('convivencia'); await ve('Ayudó a un compañero que se sentía mal'); await boton(/Interrumpir la clase/).click(); await boton('Ver copia').click(); await ve('Documento confidencial, protegido por la Ley 29733.'); await foto('copia'); await p.keyboard.press('Escape'); await ventanas(1); await boton('Ver copia').waitFor(); await p.keyboard.press('Escape'); await ventanas(0); await boton('Normas de disciplina').click(); await ve('Tus derechos'); await foto('normas')
+  },
+  async 'convivencia: la alumna reporta acoso, se activa el protocolo y se cierra con el SíseVe'({ entrar, ir, boton, ve, campo, p, foto }) {
+    const dlg = p.getByRole('dialog'); p.setDefaultTimeout(6000)
+    await entrar('99400003'); await ir('convivencia'); await boton('Reportar un hecho').click(); await campo('re-t', 'Un grupo me excluye y se burla de mí en el chat del salón'); await foto('reportar'); await dlg.getByRole('button', { name: 'Enviar', exact: true }).click(); await ve(/LRI-2027-0016/)
+    await entrar('99300002'); await ir('convivencia'); await p.locator('button').filter({ hasText: 'Reporte por revisar' }).filter({ hasText: '2.° B' }).click(); await boton('Revisar y clasificar').click(); await p.getByRole('radio', { name: 'Muy grave' }).click(); await p.getByRole('button', { name: /Falta/ }).last().click(); await p.getByRole('option', { name: 'Acoso escolar' }).click()
+    await p.getByPlaceholder(/Nombre, apellido/).fill('99500700'); await boton(/Joaquín Coronado/).click(); await ve('Se activa el protocolo 2: acoso escolar.'); await foto('clasificar'); await boton('Clasificar').click(); await ve('Hecho registrado')
+    await boton(/Acoso escolar/).click(); const tarea = async (t, n) => { await boton(t).click(); await campo('ta-t', n); await boton('Marcar como hecha').click(); await ve('Tarea cumplida') }
+    await tarea(/^Marcar: El Comité de Gestión/, 'Cambio de grupo y supervisión'); await tarea(/^Marcar: Reunión con tutores: talleres/, 'Taller el jueves'); await tarea(/^Marcar: Reunión por separado/, 'Ambas familias citadas')
+    await boton(/^Marcar: Registrar el caso en el libro/).click(); await campo('ta-t', 'x'); await boton('Marcar como hecha').click(); await ve('Escribe el código que da el portal SíseVe'); await campo('ta-t', 'SV-2027-000123'); await boton('Marcar como hecha').click(); await tarea(/^Marcar: Derivar al centro/, 'Derivada a psicología del centro de salud')
+    await boton('Registrar versión').click(); await p.getByRole('radio', { name: 'Joaquín' }).click(); await p.getByRole('radio', { name: /con su mamá/ }).click(); await campo('ve-t', 'Dice que era una broma'); await boton('Guardar').click(); await ve('Versión registrada')
+    await boton(/Decidir medida para Joaquín/).click(); await ve(/También corresponde matrícula condicional/); await p.getByRole('radio', { name: /^Reparación/ }).click(); await campo('md-d', 'Pedirá disculpas en tutoría'); await foto('medida'); await boton('Aplicar medida').click(); await ve('Medida registrada'); await foto('protocolo')
+    await saltar(p, '2027-05-27'); await entrar('99300002'); await ir('convivencia'); await boton(/Acoso escolar/).click(); await boton('Registrar acuerdos').click(); await campo('ac-t', 'La familia supervisará el uso del celular'); await boton('Guardar').click(); await tarea(/^Marcar: Reunión con tutores para evaluar/, 'Buenos avances'); await tarea(/^Marcar: Reunión con la familia de quien/, 'Cumplen los acuerdos')
+    await boton('Cerrar caso').click(); await campo('ci-t', 'El acoso cesó y ambos están acompañados'); await dlg.getByRole('button', { name: 'Cerrar', exact: true }).click(); await ve('Las familias recibieron el aviso.')
+    await entrar('99400003'); await ir('convivencia'); await ve('atendido')
+  },
+  async 'convivencia: suspensión, separación y reconsideración de la familia'({ entrar, ir, boton, ve, campo, p, foto }) {
+    const { datosIniciales } = await import('../src/dominio/inicio.ts'); const { alumnoPor } = await import('../src/dominio/reglas.ts'); const d = datosIniciales(); const a = alumnoPor(d, d.incidencias.find((x) => x.id === 'i0012').alumnos[0])
+    await entrar('99300002'); await ir('convivencia'); await boton(/Uso indebido del celular/).click(); await boton(/Decidir medida para Joaquín/).click(); await p.getByRole('radio', { name: /^Suspensión/ }).click(); await p.getByRole('radio', { name: '2', exact: true }).click(); await campo('md-d', 'Tercera vez que usa el celular en clase'); await foto('suspension'); await boton('Aplicar medida').click(); await ve(/18 may, 19 may/)
+    await boton(/Otra medida para Joaquín/).click(); await p.getByRole('radio', { name: /^Separación definitiva/ }).click(); await campo('md-d', 'Tres suspensiones en el año'); await boton('Aplicar medida').click(); await ve(/La familia puede reconsiderar hasta el 20 may/); await foto('separacion')
+    await entrar(a.apoderado); await ir('asistencia'); await ir('convivencia'); await boton(/Uso indebido del celular/).click(); await ve(/No asiste: mar 18 may, mié 19 may/); await boton('Reconsiderar').click(); await campo('fa-t', 'Pedimos terminar el año con un compromiso firmado'); await boton('Enviar solicitud').click(); await ve('Responden en 5 días hábiles.')
+    await entrar('99300002'); await ir('convivencia'); await boton(/Uso indebido del celular/).click(); await boton('Resolver la reconsideración').click(); await campo('rc-t', 'El comité acepta el compromiso de la familia'); await boton('Dejar sin efecto').click(); await ve('Sin efecto')
+    await saltar(p, '2027-05-18'); await entrar(a.apoderado); await ir('asistencia'); await ve('Suspensión'); await ir('convivencia'); await boton(/Uso indebido del celular/).click(); await ve('La decisión quedó sin efecto.')
+  },
+  async 'asistencia: aviso anticipado, ingreso tarde, recojo validado y salida antes de hora'({ entrar, ir, boton, ve, campo, p, foto }) {
+    const dlg = p.getByRole('dialog'); const busca = async (n, r) => { await dlg.getByPlaceholder(/Nombre, apellido/).fill(n); await dlg.getByRole('button', { name: r }).click() }
+    await entrar('98100001'); await ir('asistencia'); await boton('Avisar una ausencia').click(); await campo('av-d', '2027-05-18'); await campo('av-h', '2027-05-18'); await campo('av-m', 'Campeonato de natación'); await foto('aviso'); await boton('Enviar aviso').click(); await ve('Aviso enviado')
+    await ir('ficha'); await boton('Agregar persona').click(); await campo('aut-n', 'Lucía Quispe Mamani'); await campo('aut-d', '98100009'); await campo('aut-c', '900000009'); await dlg.getByRole('button', { name: 'Agregar', exact: true }).click(); await ve(/por validar/)
+    await entrar('99200001'); await ir('asistencia'); await ve('Aviso de ausencia'); await p.getByRole('button', { name: 'Aceptar', exact: true }).click(); await ve('Falta justificada')
+    await p.getByRole('listitem').filter({ hasText: 'Huamán Quispe' }).getByRole('radio', { name: 'Falta' }).click(); await boton('El resto, presente').click(); await boton('Guardar asistencia').click(); await ve(/guardada/)
+    await entrar('99300001'); await ve('Personas por validar para el recojo'); await ir('asistencia'); await boton('Validar').click(); await ve('Persona validada')
+    await boton('Ingreso tarde').click(); await busca('mateo huaman', /Mateo Huamán/); await dlg.getByText('Hoy figura: falta.').waitFor(); await campo('ig-h', '09:10'); await boton('Registrar ingreso').click(); await ve('Ingreso registrado')
+    await boton('Salida').click(); await busca('mateo huaman', /Mateo Huamán/); await dlg.getByRole('button', { name: /Quién lo recoge/ }).click(); await p.getByRole('option', { name: /Lucía Quispe Mamani/ }).click(); await campo('sa-m', 'Cita con el dentista'); await foto('salida'); await boton('Registrar salida').click(); await ve(/con Lucía Quispe Mamani · Cita con el dentista/)
+    await entrar('98100001'); await ir('avisos'); await ve('Mateo salió antes de hora'); await ir('asistencia'); await ve('Ingresó a las 9:10')
+    await saltar(p, '2027-05-18'); await entrar('99200001'); await ir('asistencia'); await p.getByRole('listitem').filter({ hasText: 'Huamán Quispe' }).getByText('Justificada').waitFor()
+  },
+  async 'asistencia: ausencias seguidas, DEMUNA, retorno y registro mensual en SIAGIE'({ entrar, ir, boton, ve, campo, p, foto }) {
+    const tarjeta = (n) => p.locator('div.shadow-sm').filter({ hasText: n }).last(); const dlg = p.getByRole('dialog')
+    await entrar('99300001'); await ir('asistencia'); await p.getByRole('radio', { name: /Ausencias/ }).click(); await ve('Informar a la DEMUNA')
+    await tarjeta('Franco Mamani').getByRole('button', { name: 'Registrar gestión' }).click(); await p.getByRole('radio', { name: 'Aviso a la DEMUNA' }).click(); await campo('au-t', 'No responden'); await dlg.getByRole('button', { name: 'Guardar' }).click(); await ve(/desde los 15 días sin respuesta; van 7/); await p.getByRole('radio', { name: 'Vuelve a clases' }).click(); await campo('au-t', 'Estuvo de viaje por una emergencia familiar'); await foto('gestion'); await dlg.getByRole('button', { name: 'Guardar' }).click(); await ve(/Vuelve el mar 18 may/)
+    await tarjeta('Kiara Flores').getByRole('button', { name: 'Registrar gestión' }).click(); await campo('au-t', 'Oficio 014-2027'); await dlg.getByRole('button', { name: 'Guardar' }).click(); await ve('Esperar respuesta de la DEMUNA')
+    await saltar(p, '2027-06-01'); await entrar('99300001'); await ve('Asistencia de mayo'); await ir('asistencia'); await p.getByRole('radio', { name: 'Registro mensual' }).click(); await ve(/Mayo: \d+ secciones/); const baja = p.waitForEvent('download'); await boton('Descargar').click(); await baja; await foto('mes'); await boton('Marcar mayo como registrado').click(); await ve('Mes registrado en SIAGIE'); await ve('Registrado el 1 jun')
+  },
+  async 'tópico: alergias a la vista y aviso a la familia'({ entrar, ir, boton, ve, campo, p }) {
+    await entrar('99300002'); await ir('topico'); await boton('Registrar atención').click(); await p.getByRole('dialog').getByPlaceholder(/Nombre, apellido/).fill('mateo huaman'); await p.getByRole('dialog').getByRole('button', { name: /Mateo Huamán/ }).click(); await ve(/Alergia: Penicilina/); await campo('to-a', 'Reposo y agua'); await p.getByRole('dialog').getByRole('button', { name: 'Registrar', exact: true }).click(); await ve('Atención registrada')
+    await entrar('98100001'); await ir('avisos'); await ve(/atendido en tópico/); await ir('ficha'); await ve(/Reposo y agua/)
   },
   async 'kiosko con límite, biblioteca y paso del tiempo'({ entrar, ir, boton, ve, p }) {
     await entrar('99300001'); await ir('comedor'); await p.getByPlaceholder(/Nombre, apellido/).fill('mateo huaman'); await p.getByRole('button', { name: /Mateo Huamán/ }).click()
@@ -229,7 +279,9 @@ async function saltar(p, hoy) {
     await ctx.close()
   }
   const lista = Object.entries(casos).filter(([n]) => !solo || n.includes(solo))
-  for (let i = 0; i < lista.length; i += 5) await Promise.all(lista.slice(i, i + 5).map(probar))
+  // Cinco a la vez: cuando uno termina, empieza el siguiente
+  const cola = [...lista]
+  await Promise.all(Array.from({ length: 5 }, async () => { while (cola.length) await probar(cola.shift()) }))
   await b.close()
   process.exit(mal ? 1 : 0)
 })()

@@ -3,8 +3,9 @@ import { Button, Chip, toast } from '@heroui/react'
 import { ChevronRight, CircleAlert, ClipboardCheck, Copy, FileCheck2, FileText, Hourglass, Plus, UserPlus, Wallet } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { diasEntre, fechaDoc, fechaLarga, fechaMedia, mayus, relativa, semilla, siguienteLectivo, soles, sumarHabiles } from '../dominio/base'
+import { diasEntre, enumerar, fechaDoc, fechaLarga, fechaMedia, mayus, nombreMes, relativa, semilla, siguienteLectivo, soles, sumarHabiles } from '../dominio/base'
 import { GRADO, GRADOS } from '../dominio/catalogo'
+import { ausencias, mesesPorRegistrar } from '../dominio/asistencia'
 import { porRegistrar } from '../dominio/cierre'
 import { pendientes } from '../dominio/pagos'
 import { nomina2028 } from '../dominio/plan'
@@ -38,6 +39,9 @@ export function InicioSecretaria() {
   const siagie = porSiagie(d)
   const notas = porRegistrar(d, sede).length
   const pagos = esPrivada ? pendientes(d) : null
+  const aus = ausencias(d, sede)
+  const meses = mesesPorRegistrar(d, sede)
+  const validar = Object.values(d.autorizados).flat().filter((x) => x.estado === 'por validar').length
   const cajaVieja = esPrivada && A.cajaAbierta(d)
   return (
     <Pantalla encabezado={<Encabezado />}>
@@ -66,6 +70,14 @@ export function InicioSecretaria() {
           {cajaVieja && cajaVieja.fecha < d.hoy && <Fila icono={<Wallet className="size-5" />} color="bg-peach-100 text-peach-700" titulo={`Falta cerrar la caja del ${fechaMedia(cajaVieja.fecha)}`} derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('cobranza', 'caja')} />}
           {pagos.depositos.length > 0 && <Fila icono={pagos.depositos.length} color="bg-sky-100 text-sky-700" titulo="Depósitos por confirmar" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('cobranza', 'depositos')} />}
           {pagos.devoluciones.length > 0 && <Fila icono={pagos.devoluciones.length} color="bg-mint-100 text-mint-700" titulo="Devoluciones por pagar" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('cobranza', 'caja')} />}
+        </div></>
+      )}
+
+      {(aus.length > 0 || meses.length > 0 || validar > 0) && (
+        <><Titulo accion={{ texto: 'Ver', ruta: 'asistencia' }}>Asistencia</Titulo><div className="flex flex-col gap-2">
+          {aus.length > 0 && <Fila icono={aus.length} color="bg-coral-100 text-coral-700" titulo="Alumnos que faltan 3 días o más" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('asistencia', 'ausencias')} />}
+          {meses.length > 0 && <Fila icono={<ClipboardCheck className="size-5" />} color="bg-peach-100 text-peach-700" titulo={`Asistencia de ${enumerar(meses.map((x) => nombreMes(x.mes)))}`} detalle="Por registrar en SIAGIE" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('asistencia', 'mes')} />}
+          {validar > 0 && <Fila icono={validar} color="bg-sky-100 text-sky-700" titulo="Personas por validar para el recojo" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('asistencia')} />}
         </div></>
       )}
 

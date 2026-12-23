@@ -3,12 +3,12 @@ const { chromium } = require('playwright')
 const URL = process.env.URL || 'http://localhost:4173/'
 const out = process.argv[2]
 const RUTAS = {
-  '98100001': ['apoderado', ['inicio', 'asistencia', 'notas', 'tareas', 'pagos', 'comunicados', 'avisos', 'horario', 'comedor', 'movilidad', 'biblioteca', 'ficha', 'tramites', 'matricula', 'postular']],
-  '99400003': ['alumno', ['inicio', 'tareas', 'notas', 'horario', 'asistencia', 'carne', 'biblioteca', 'comedor', 'movilidad', 'comunicados']],
-  '99200001': ['docente', ['inicio', 'asistencia', 'registro', 'cierre', 'tareas', 'alumnos', 'horario', 'convivencia', 'comunicados', 'tramites', 'ambientes', 'personal']],
+  '98100001': ['apoderado', ['inicio', 'asistencia', 'notas', 'tareas', 'pagos', 'comunicados', 'avisos', 'horario', 'comedor', 'movilidad', 'biblioteca', 'ficha', 'tramites', 'convivencia', 'matricula', 'postular']],
+  '99400003': ['alumno', ['inicio', 'tareas', 'notas', 'horario', 'asistencia', 'carne', 'biblioteca', 'comedor', 'movilidad', 'convivencia', 'comunicados']],
+  '99200001': ['docente', ['inicio', 'asistencia', 'registro', 'cierre', 'tareas', 'alumnos', 'horario', 'convivencia', 'convivencia/nuevo', 'comunicados', 'tramites', 'ambientes', 'personal']],
   '99200002': ['docente', ['inicio', 'asistencia', 'registro', 'cierre', 'tareas', 'horario']],
-  '99300001': ['secretaria', ['inicio', 'admision', 'cierre', 'alumnos', 'tramites', 'comunicados', 'cobranza', 'cobranza/depositos', 'cobranza/deudas', 'cobranza/cuenta:99400001', 'topico', 'biblioteca', 'comedor']],
-  '99300002': ['direccion', ['inicio', 'plan', 'cierre', 'alumnos', 'admision', 'cobranza', 'cobranza/deudas', 'cobranza/solicitudes', 'cobranza/reclamos', 'cobranza/cuenta:99400001', 'convivencia', 'topico', 'tramites', 'comunicados', 'personal', 'horarios', 'ambientes', 'reportes', 'configuracion']],
+  '99300001': ['secretaria', ['inicio', 'asistencia', 'asistencia/ausencias', 'asistencia/mes', 'admision', 'cierre', 'alumnos', 'tramites', 'comunicados', 'cobranza', 'cobranza/depositos', 'cobranza/deudas', 'cobranza/cuenta:99400001', 'topico', 'biblioteca', 'comedor']],
+  '99300002': ['direccion', ['inicio', 'asistencia', 'asistencia/ausencias', 'asistencia/mes', 'convivencia/nuevo', 'convivencia/caso:i0013', 'convivencia/caso:i0012', 'plan', 'cierre', 'alumnos', 'admision', 'cobranza', 'cobranza/deudas', 'cobranza/solicitudes', 'cobranza/reclamos', 'cobranza/cuenta:99400001', 'convivencia', 'topico', 'tramites', 'comunicados', 'personal', 'horarios', 'ambientes', 'reportes', 'configuracion']],
 }
 ;(async () => {
   const b = await chromium.launch()
@@ -53,7 +53,7 @@ const RUTAS = {
   await Promise.all(casos.slice(3).map(([d, [r, x]]) => revisar(d, r, x, false, 390)))
   await Promise.all([['98100001', 'apoderado'], ['99300001', 'secretaria'], ['99300002', 'direccion']].map(([d, r]) => revisar(d, r, RUTAS[d][1], true, 360)))
   // Semana de gestión, después del cierre del año y al terminar la recuperación
-  const NO_CAMBIAN = ['postular', 'movilidad', 'biblioteca', 'comedor', 'ambientes', 'topico', 'configuracion', 'convivencia']
+  const NO_CAMBIAN = ['postular', 'movilidad', 'biblioteca', 'comedor', 'ambientes', 'topico', 'configuracion', 'convivencia/nuevo']
   for (const hoy of ['2027-07-27', '2027-12-22', '2028-02-14']) await Promise.all(['98100001', '99400003', '99200001', '99300001', '99300002'].map((d) => revisar(d, RUTAS[d][0], RUTAS[d][1].filter((r) => !NO_CAMBIAN.includes(r)), false, 390, hoy)))
   await b.close()
   console.log(fallas.length ? [...new Set(fallas)].join('\n') : 'Todas las pantallas abren sin errores ni desbordes')

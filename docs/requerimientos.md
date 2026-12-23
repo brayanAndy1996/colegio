@@ -15,10 +15,10 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 | Perfil | Qué hace |
 | --- | --- |
 | Familia | Postula, paga, pide becas y acuerdos de pago, justifica faltas, autoriza, ve notas y tareas, pide constancias, reclama |
-| Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, usa el carné, la biblioteca y el comedor |
-| Docente | Toma asistencia, registra y entrega notas, crea tareas, envía comunicados, registra incidencias |
-| Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, planifica el año siguiente, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, cierra casos de convivencia, aprueba permisos, configura |
+| Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, reporta un hecho a dirección, usa el carné, la biblioteca y el comedor |
+| Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, crea tareas, envía comunicados, registra faltas y reconocimientos |
+| Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, marca lo registrado en SIAGIE |
+| Dirección | Ve indicadores, planifica el año siguiente, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, aprueba permisos, configura |
 
 ## 2. Matrícula de un alumno nuevo
 
@@ -211,16 +211,77 @@ En la prueba, las familias simuladas responden de a poco desde que se informan l
 | --- | --- |
 | Libro de Reclamaciones: respuesta en 15 días hábiles, sin prórroga | Guía [9] y El Peruano [28] |
 
-## 5. Convivencia, salud y recojo
+## 5. Asistencia, convivencia, salud y recojo
 
-- Todo caso queda en el Libro de Registro de Incidencias y es confidencial. Un caso de violencia escolar no se puede cerrar sin anotar su reporte en el SíseVe.
+### 5.1. Asistencia
+
+| Regla | Origen |
+| --- | --- |
+| Nadie se queda afuera por tardanza, inasistencia o presentación personal | Oficial, DS 021-2026-MINEDU, 10.4 [31] y norma técnica 2027 [32] |
+| Más de tres tardanzas sin justificar en un bimestre es falta grave; hasta tres, falta leve | Oficial, 7.3.1 d) [31] |
+| La familia justifica faltas y tardanzas en 5 días hábiles | Oficio de la UGEL 07, visto solo en el buscador [34] |
+| La asistencia se registra cada mes en SIAGIE | Indicación de UGEL [34]; la norma 2027 la exige a los colegios del programa Juntos [32] |
+| Sin respuesta de la familia: a los 15 días se informa a la DEMUNA y pasados 60 seguidos procede el retiro | Guía que cita la RM 010-2026-MINEDU [35]; falta leer la norma |
+| Para tres días o más se adjunta un documento | Colegio |
+| La familia puede avisar una ausencia con anticipación | Colegio, en línea con [32] para deportistas y artistas |
+| Tres faltas seguidas activan el seguimiento | Colegio |
+| Quien sale antes de hora se va con una persona validada; se avisa a la familia y a tutoría | Colegio |
+| En inicial, la tardanza no se trata como falta del niño | Colegio |
+
+### 5.2. Disciplina escolar
+
+Pasos: se registra el hecho → se escucha al estudiante → decide quien corresponde → se informa a la familia → seguimiento y cierre.
+
+| Regla | Origen (DS 021-2026-MINEDU [31]) |
+| --- | --- |
+| 10 faltas graves y 18 muy graves, definidas por la norma. Las leves las fija el reglamento interno | Oficial, 7.2 y 7.3 |
+| En una falta leve decide el docente; en una grave o muy grave, dirección | Oficial, IX |
+| Antes de decidir se recibe la versión del estudiante, acompañado de su familia si la falta es grave o muy grave | Oficial, 8.2 |
+| Si hay duda sobre la gravedad, el Comité de Gestión del Bienestar decide en 3 días hábiles | Oficial, 7.2 |
+| Tres faltas leves informadas en el año pasan a falta grave | Oficial, 7.3.1 b) |
+| Suspensión: hasta 3 días hábiles, por falta grave, muy grave o tres leves en el bimestre | Oficial, 8.3.2 a) |
+| Matrícula condicional: dos suspensiones, faltas leves reiteradas, conducta anual desaprobada o falta de compromiso de la familia | Oficial, 8.3.2 b) |
+| Separación definitiva: tres suspensiones en el año o una falta muy grave. Se informa a la UGEL | Oficial, 8.3.2 c) |
+| La familia puede pedir reconsiderar la separación en 3 días hábiles; se resuelve en 5 | Oficial, 9.2 |
+| En faltas graves y muy graves se cita a la familia y se firman acuerdos | Oficial, 9.1 b) |
+| La familia recibe copia del registro, sin datos de otros estudiantes | Oficial, 8.2 |
+| Prohibido el castigo físico o humillante y quitar refrigerio, baño o descanso | Oficial, X |
+| En inicial no se aplican sanciones | Colegio |
+| La salida se registra solo con la decisión firme y la UGEL informada | Colegio |
+| Las faltas se muestran al docente cuando pone la nota de conducta; no la calculan | Colegio: la norma pide considerarlas, sin fórmula |
+
+### 5.3. Protocolos de violencia escolar
+
+Son siete, con sus tareas, documentos y plazos en días hábiles, según la RM 383-2025-MINEDU [33].
+
+| Protocolo | Plazo | SíseVe |
+| --- | --- | --- |
+| 1. Violencia física o psicológica entre estudiantes | 30 días | Sí |
+| 2. Acoso escolar | 30 días | Sí |
+| 3. Uso de armas | 20 días | Sí |
+| 4. Violencia sexual entre estudiantes | 30 días | Sí |
+| 5. Castigo físico o humillante del personal | 30 días | Sí |
+| 6. Violencia sexual del personal | 30 días | Sí |
+| 7. Violencia en la familia o el entorno | Permanente | No: se denuncia |
+
+| Regla | Origen |
+| --- | --- |
+| El caso no se cierra mientras falte una tarea; el SíseVe pide su código | Oficial [33] |
+| El protocolo 1 no se aplica entre niños de inicial, y no se habla de acoso en menores de 9 años | Oficial [33] |
+| En violencia sexual no se entrevista a la víctima ni se concilia | Oficial [33] |
+| El protocolo de armas se activa si el arma se usó para amenazar o agredir | Oficial [33] |
+| En los protocolos 4, 6 y 7 la app no avisa a la familia ni le muestra el caso: el contacto lo hace dirección, con un familiar no involucrado | Colegio, para proteger a la víctima |
+| Estudiantes y familias pueden reportar un hecho; solo dirección lo lee | Colegio, según la reserva que pide [33] |
+
+### 5.4. Salud y recojo
+
 - Tópico ve las alergias del alumno antes de registrar la atención y no da medicinas sin autorización escrita.
 - Solo recoge al alumno una persona validada por secretaría, con el QR del día y su DNI.
 
 ## 6. Qué es real y qué es simulado en la prueba
 
 - **Funciona:** los datos se guardan en el navegador, se comparten entre perfiles y pestañas, y las reglas de este documento se aplican de verdad.
-- **Simulado:** pagos, boletas ante SUNAT, correos, códigos QR, ubicación de la movilidad y registro en SIAGIE. El archivo de notas que descarga secretaría es una tabla propia, no el formato oficial. De los archivos adjuntos solo se guarda el nombre.
+- **Simulado:** reportes al SíseVe, avisos a la UGEL y la DEMUNA, pagos, boletas ante SUNAT, correos, códigos QR, ubicación de la movilidad y registro en SIAGIE. El archivo de notas que descarga secretaría es una tabla propia, no el formato oficial. De los archivos adjuntos solo se guarda el nombre.
 - **Fijo, sin edición:** inventario, menú y catálogo de biblioteca.
 - **Límites:** la prueba termina en febrero de 2028; el plan se prepara y se informa, pero el año 2028 no llega a empezar. El generador trabaja una sede a la vez y no cambia tutores.
 
@@ -241,6 +302,8 @@ En la prueba, las familias simuladas responden de a poco desde que se informan l
 4. Norma del año escolar 2028: fecha de inicio (se usa el 13 de marzo), semanas y calendario de matrícula.
 5. Con un contador: si la pensión va en la boleta como inafecta o exonerada (las fuentes no coinciden), y si SUNAT prorroga otra vez los recibos.
 6. Tasa de interés legal vigente en cada fecha: cambia a diario y la publica la SBS. La prueba usa una fija.
+7. RM 010-2026-MINEDU: plazos exactos de la DEMUNA y del retiro por inasistencia.
+8. Ajuste del DS 004-2018-MINEDU a los nuevos lineamientos de disciplina: el decreto lo ordenó y aún no lo encontramos publicado.
 
 ## Fuentes
 
@@ -274,3 +337,8 @@ En la prueba, las familias simuladas responden de a poco desde que se informan l
 28. [El Peruano: becas por orfandad en la campaña escolar 2026](https://elperuano.pe/noticia/285156-campana-escolar-2026-indecopi-vigilara-becas-por-orfandad-y-cobros-indebidos)
 29. [SBS: tasa de interés legal efectiva](https://www.sbs.gob.pe/app/pp/EstadisticasSAEEPortal/Paginas/TILegalEfectiva.aspx)
 30. [El Peruano: Decreto Legislativo 1529](https://elperuano.pe/noticia/140520-d-leg-1529-nuevas-reglas-para-los-depositos-bancarios-validez-de-pago-y-remuneraciones)
+31. [DS 021-2026-MINEDU: lineamientos para la gestión de la disciplina escolar](https://www.drepuno.gob.pe/web/archivos/2026/Comunicaciones/Normas/DS%20N%20021-2026-MINEDU.pdf)
+32. [Norma técnica del año escolar 2027](https://www.drepuno.gob.pe/web/archivos/2026/Comunicaciones/Normas/Norma%20Tecnica%20del%20Ano%20Escolar%202027.pdf)
+33. [Protocolos de atención de violencia escolar, RM 383-2025-MINEDU](https://www.colegiosgarcilaso.edu.pe/visor/PROT_ATEN_VIOL_ESCOLAR_CR26.pdf)
+34. [UGEL 07: oficio múltiple 106-2026 sobre asistencia](https://www.ugel07.gob.pe/wp-content/uploads/2026/05/OFICIO_MULTIPLE-00106-2026-MINEDU-VMGI-DRELM-UGEL07-DIR-ASGESE.pdf) (el archivo no se pudo abrir desde aquí)
+35. [Directorio: traslados y retiros en SIAGIE 2026](https://directorio.com.pe/informes-progreso-certificados-estudios-traslados-siagie-2026/)

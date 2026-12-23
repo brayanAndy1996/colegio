@@ -8,6 +8,7 @@ import { GRADO, NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
 import {
   alertas, alumnosDe2027, apoderadoPor, areasEnRiesgo, buscarAlumnos, cuotas, deuda, dondeEstudia, gradoDe, nombreCorto, nombreLista, periodos, promedio, resumenAsistencia, saludDe, seccionPor, seccionesDocente, situacionDe, SITUACION, ultimoPeriodo,
 } from '../dominio/reglas'
+import { historial, textoHistorial } from '../dominio/disciplina'
 import type { Alumno, Nivel, Salud } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
 import { QrEjemplo } from '../components/QrEjemplo'
@@ -132,6 +133,7 @@ function FichaAlumno({ id, cerrar, alerta }: { id: string; cerrar: () => void; a
   const pr = promedio(d, a, per)
   const riesgo = areasEnRiesgo(d, a, per)
   const debe = deuda(d, a)
+  const h = historial(d, a.id)
   const oficina = rol === 'secretaria' || rol === 'direccion'
   return (
     <>
@@ -144,7 +146,7 @@ function FichaAlumno({ id, cerrar, alerta }: { id: string; cerrar: () => void; a
               <div className="rounded-2xl bg-lav-50 p-3"><p className="text-xl font-extrabold tabular">{anio.total ? `${anio.pct}%` : '—'}</p><p className="text-xs font-semibold text-muted">Asistencia del año</p></div>
               <div className="rounded-2xl bg-lav-50 p-3">{pr !== null ? <p className="text-xl font-extrabold tabular">{pr.toFixed(1)}</p> : <Nota valor={null} />}<p className="text-xs font-semibold text-muted">Promedio {periodos(d)[per].n} {d.config.periodo}</p></div>
             </div>
-            <div className="mt-2"><Datos2 filas={[['Este mes', `${mes.falta} faltas · ${mes.tardanza} tardanzas`], ['Por debajo de 11', riesgo.length ? riesgo.map((x) => x.nombre).join(', ') : 'Ninguna área'], ['Situación final', fin.estado === 'pendiente' ? '' : `${SITUACION[fin.estado].t}${fin.condicional ? ', matrícula condicional' : ''}`], ['Inclusión', a.nee ? 'Requiere apoyos' : ''], ...(oficina && esPrivada ? [['Pensiones', debe ? `${soles(debe)} vencidos` : 'Al día'] as [string, string]] : [])]} /></div>
+            <div className="mt-2"><Datos2 filas={[['Este mes', `${mes.falta} faltas · ${mes.tardanza} tardanzas`], ['Por debajo de 11', riesgo.length ? riesgo.map((x) => x.nombre).join(', ') : 'Ninguna área'], ['Situación final', fin.estado === 'pendiente' ? '' : `${SITUACION[fin.estado].t}${fin.condicional ? ', matrícula condicional' : ''}`], ['Inclusión', a.nee ? 'Requiere apoyos' : ''], ...(rol === 'docente' || rol === 'direccion' ? [['Convivencia', `${textoHistorial(h)}${h.meritos ? ` · ${h.meritos} ${h.meritos === 1 ? 'reconocimiento' : 'reconocimientos'}` : ''}`] as [string, string]] : []), ...(oficina && esPrivada ? [['Pensiones', debe ? `${soles(debe)} vencidos` : 'Al día'] as [string, string]] : [])]} /></div>
           </Tabs.Panel>
           <Tabs.Panel id="Familia" className="pt-3"><Datos2 filas={[['Apoderado', `${apo.nombres} ${apo.apellidos}`], ['Parentesco', apo.parentesco], ['Celular', <a key="t" className="text-lav-600" href={`tel:+51${apo.celular}`}>{apo.celular}</a>], ['Correo', apo.correo], ...(oficina ? [['Dirección', apo.direccion] as [string, string]] : [])]} /></Tabs.Panel>
           <Tabs.Panel id="Salud" className="pt-3"><Datos2 filas={[['Alergias', s.alergias || 'Ninguna registrada'], ['Condiciones', s.condiciones || 'Ninguna registrada'], ['Sangre', s.sangre || 'Por completar'], ['Seguro', s.seguro || 'Por completar'], ['Emergencia', s.emergencia || apo.celular]]} /><p className="mt-2 text-xs text-muted">Información reservada: la ven dirección, tutoría, secretaría y tópico.</p></Tabs.Panel>

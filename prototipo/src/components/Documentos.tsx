@@ -3,8 +3,11 @@ import { useRef, type ReactNode } from 'react'
 import { Button, toast } from '@heroui/react'
 import { Copy, Printer } from 'lucide-react'
 import { useApp } from '../store'
-import { enLetras, enumerar, fechaCorta, fechaDoc, soles } from '../dominio/base'
+import { enLetras, enumerar, fechaCorta, fechaDoc, mayus, nombreMes, soles } from '../dominio/base'
 import { CONDUCTA, GRADO, GRADOS, NIVELES, NIVEL_NOMBRE, empleado } from '../dominio/catalogo'
+import { hojaMensual } from '../dominio/asistencia'
+import { sinNombres } from '../dominio/disciplina'
+import { FALTAS, MEDIDAS, faltaPor, protocoloPor } from '../dominio/faltas'
 import { TIPO_BECA, estadoAcuerdo } from '../dominio/pagos'
 import { historico } from '../dominio/plan'
 import {
@@ -12,7 +15,7 @@ import {
   periodos, promedio, resumenAsistencia, saludDe, seccionPor, secciones2028, siguienteDe, sumar, situacionDe, vacantes, versionLibreta,
 } from '../dominio/reglas'
 import type { Clase } from '../dominio/reglas'
-import type { Nivel, Reclamo } from '../dominio/tipos'
+import type { Gravedad, Nivel, Reclamo } from '../dominio/tipos'
 import { Leyenda, Semana } from './Semana'
 import { Hoja, Nota } from './ui'
 
@@ -29,13 +32,16 @@ export type Doc =
   | { tipo: 'acuerdo'; id: string }
   | { tipo: 'beca'; id: string }
   | { tipo: 'devolucion'; id: string }
+  | { tipo: 'acta-caso'; id: string; para?: string }
+  | { tipo: 'normas-disciplina' }
+  | { tipo: 'asistencia-mes'; seccion: string; mes: number }
   | { tipo: 'reclamo'; reclamo: Reclamo }
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', reclamo: 'Hoja de reclamación',
+  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación',
 }
-const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="text-muted">{k}</span><span className="text-right font-semibold">{v || '—'}</span></p>
+const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="min-w-0 text-muted">{k}</span><span className="max-w-[65%] shrink-0 text-right font-semibold">{v || '—'}</span></p>
 
 export function Documento({ doc, cerrar }: { doc: Doc | null; cerrar: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -129,6 +135,58 @@ function Contenido({ doc }: { doc: Doc }) {
           <tbody>{lista(d, s.id).map((a, i) => <tr key={a.id} className="border-b border-dashed border-separator"><td className="sticky left-0 max-w-36 truncate bg-white py-1 pr-2">{i + 1}. {nombreLista(a)}</td>{cols.map((c) => { const v = c === CONDUCTA ? notaDe(d, a, doc.periodo, c.nombre, 0)?.v ?? null : notaArea(d, a, doc.periodo, c, false); return <td key={c.nombre} className={`px-1 text-center font-semibold tabular ${v === 'C' || (typeof v === 'number' && v < 11) ? 'text-coral-700' : ''}`}>{v ?? '–'}</td> })}{fin && cierre && <td className="whitespace-nowrap px-1">{SITUACION[situacionDe(d, a).estado].t}</td>}</tr>)}</tbody>
         </table></div>
         <p className="mt-2 text-xs text-muted">{cols.map((c) => `${c.corto}: ${c.nombre}`).join(' · ')}. NE: no evaluado.</p>
+        {firma('99300002')}
+      </>
+    )
+  }
+  if (doc.tipo === 'asistencia-mes') {
+    const s = seccionPor(d, doc.seccion)!
+    const h = hojaMensual(d, doc.seccion, doc.mes)
+    return (
+      <>
+        {cab(`${mayus(nombreMes(doc.mes))} de 2027 · ${s.nombre}`)}
+        <div className="overflow-x-auto"><table className="text-[10px]">
+          <thead><tr className="border-b border-ink"><th className="sticky left-0 bg-white py-1 pr-2 text-left">Estudiante</th>{h.dias.map((f) => <th key={f} className="min-w-4 text-center tabular">{+f.slice(8)}</th>)}<th className="px-1">F</th><th className="px-1">J</th><th className="px-1">T</th></tr></thead>
+          <tbody>{h.filas.map((x, i) => <tr key={x.a.id} className="border-b border-dashed border-separator"><td className="sticky left-0 max-w-32 truncate bg-white py-0.5 pr-2">{i + 1}. {nombreLista(x.a)}</td>{x.celdas.map((c, k) => <td key={k} className={`text-center font-semibold ${c === 'F' ? 'text-coral-700' : c === '•' ? 'text-muted' : ''}`}>{c}</td>)}<td className="px-1 text-center font-bold">{x.faltas}</td><td className="px-1 text-center">{x.justificadas}</td><td className="px-1 text-center">{x.tardanzas}</td></tr>)}</tbody>
+        </table></div>
+        <p className="mt-2 text-xs text-muted">• asistió · F falta · J falta justificada · T tardanza · U tardanza justificada · S suspensión</p>
+        {firma(s.tutor)}
+      </>
+    )
+  }
+  if (doc.tipo === 'normas-disciplina') {
+    const lista = (g: Gravedad) => <ul className="mt-1 list-disc pl-4">{FALTAS.filter((f) => f.g === g).map((f) => <li key={f.id}>{f.t}</li>)}</ul>
+    return (
+      <>
+        {cab('Régimen disciplinario 2027')}
+        <p>Resumen del Decreto Supremo 021-2026-MINEDU y del reglamento interno.</p>
+        <p className="mt-3 font-bold">Faltas leves</p><p className="text-muted">Las atiende el docente. Tres en el año pasan a falta grave.</p>{lista('leve')}
+        <p className="mt-3 font-bold">Faltas graves</p><p className="text-muted">Las atiende dirección. Más de tres tardanzas sin justificar en un bimestre también lo son.</p>{lista('grave')}
+        <p className="mt-3 font-bold">Faltas muy graves</p>{lista('muy grave')}
+        <p className="mt-3 font-bold">Medidas</p><ul className="mt-1 list-disc pl-4">{Object.values(MEDIDAS).map((m) => <li key={m.t}><b>{m.t}.</b> {m.d}.</li>)}</ul>
+        <p className="mt-3 font-bold">Tus derechos</p><ul className="mt-1 list-disc pl-4"><li>Dar tu versión antes de que se decida, con tu familia si la falta es grave o muy grave.</li><li>Recibir copia del registro.</li><li>Pedir la reconsideración de una separación definitiva en 3 días hábiles.</li><li>Entrar siempre al colegio: no se puede impedir por tardanza, inasistencia o presentación.</li><li>Nunca recibir castigo físico ni humillante, ni perder refrigerio, baño o descanso.</li></ul>
+        {firma('99300002')}
+      </>
+    )
+  }
+  if (doc.tipo === 'acta-caso') {
+    const x = d.incidencias.find((y) => y.id === doc.id)!
+    // En la copia para una familia no aparecen los datos de los demás estudiantes
+    const otros = x.alumnos.filter((y) => y !== doc.para)
+    const quien = (id: string) => { const a = alumnoPor(d, id); return doc.para && id !== doc.para ? `Estudiante ${otros.indexOf(id) + 1}` : a ? `${a.nombres} ${a.apellidos}, ${dondeEstudia(d, a)}` : 'Estudiante retirado' }
+    const mia = <T extends { alumno: string }>(l: T[]) => l.filter((y) => !doc.para || y.alumno === doc.para)
+    const pr = protocoloPor(x.protocolo)
+    return (
+      <>
+        {cab(`Libro de Registro de Incidencias · ${x.codigo}`)}
+        <Linea k="Fecha y hora" v={`${fechaDoc(x.fecha)}${x.hora ? `, ${x.hora}` : ''}`} /><Linea k="Lugar" v={x.lugar} /><Linea k="Registró" v={x.registra} />{x.falta && !x.duda && <Linea k="Falta" v={`${faltaPor(x.falta)!.t} (${faltaPor(x.falta)!.g})`} />}{pr && !doc.para && <Linea k="Protocolo" v={`${pr.n}. ${pr.corto}`} />}{x.siseve && !doc.para && <Linea k="SíseVe" v={x.siseve} />}
+        <p className="mt-3 font-bold">Hechos</p><p>{doc.para ? sinNombres(d, x, doc.para) : x.descripcion}</p>
+        <p className="mt-3 font-bold">Estudiantes</p>{x.alumnos.map((y) => <Linea key={y} k={quien(y)} v={x.papeles[y]} />)}
+        {mia(x.versiones).length > 0 && <><p className="mt-3 font-bold">Versiones</p>{mia(x.versiones).map((v, k) => <p key={k} className="mt-1">“{v.texto}” <span className="text-muted">{v.quien}, {fechaDoc(v.fecha)}</span></p>)}</>}
+        {mia(x.decisiones).length > 0 && <><p className="mt-3 font-bold">Medidas</p>{mia(x.decisiones).map((m, k) => <p key={k} className="mt-1">{quien(m.alumno)}: <b>{MEDIDAS[m.tipo].t.toLowerCase()}</b>{m.dias ? `, ${m.dias.map(fechaCorta).join(', ')}` : ''}. {m.detalle}</p>)}</>}
+        {x.reunion?.acuerdos && <><p className="mt-3 font-bold">Acuerdos</p><p>{x.reunion.acuerdos}</p></>}
+        {!doc.para && pr && <><p className="mt-3 font-bold">Acciones del protocolo</p>{pr.tareas.filter((t) => x.tareas[t.n]).map((t) => <p key={t.n} className="mt-1">{t.n}. {t.t}. <span className="text-muted">{x.tareas[t.n].nota}, {fechaDoc(x.tareas[t.n].fecha)}</span></p>)}</>}
+        <p className="mt-3 text-xs text-muted">Documento confidencial, protegido por la Ley 29733.</p>
         {firma('99300002')}
       </>
     )

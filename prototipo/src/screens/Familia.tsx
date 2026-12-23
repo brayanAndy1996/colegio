@@ -5,12 +5,13 @@ import {
 } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, iso, mayus, mesEscolar, nombreMes, partes, relativa, soles, sumarDias, ultimoDia } from '../dominio/base'
+import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, iso, lectivosEntre, mayus, mesEscolar, nombreMes, partes, relativa, siguienteLectivo, soles, sumarDias, sumarHabiles, ultimoDia } from '../dominio/base'
 import { CONDUCTA, GRADO } from '../dominio/catalogo'
 import { confirmarLibreta } from '../dominio/cierre'
+import { tardanzasDe } from '../dominio/disciplina'
 import {
   LETRA_TEXTO, NE, RECUPERACION, SITUACION, areasDe, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, estadoTarea, fechasCierre, gradoDe, leyo, libretaRevisada, marcaDe, meLlega, nombreCorto,
-  nombrePeriodo, notaArea, notaDe, periodos, promedio, racha, resumenAsistencia, siguienteDe, situacionDe, tareasDe, ultimoCerrado, versionLibreta,
+  nombrePeriodo, notaArea, notaDe, periodoActual, periodos, promedio, racha, resumenAsistencia, siguienteDe, situacionDe, tareasDe, ultimoCerrado, versionLibreta,
 } from '../dominio/reglas'
 import type { EstadoAsistencia } from '../dominio/tipos'
 import { CuentaCerrada } from './Pagos'
@@ -140,6 +141,10 @@ export function AsistenciaFamilia() {
   const { d, alumno, hacer, rol } = useApp()
   const [mes, setMes] = useState(mesEscolar(d.hoy))
   const [falta, setFalta] = useState<string | null>(null)
+  const [mas, setMas] = useState<string[]>([])
+  const [aviso, setAviso] = useState(false)
+  const [desdeAviso, setDesdeAviso] = useState('')
+  const [hastaAviso, setHastaAviso] = useState('')
   const [motivo, setMotivo] = useState('')
   const [archivo, setArchivo] = useState('')
   const a = alumno!
@@ -148,6 +153,10 @@ export function AsistenciaFamilia() {
   const r = resumenAsistencia(d, a, primero, fin)
   const dias = Array.from({ length: partes(fin).d }, (_, i) => iso(2027, mes, i + 1))
   const casos = dias.map((f) => ({ f, m: marcaDe(d, a, f) })).filter((x) => x.m && x.m.e !== 'presente').reverse()
+  // Otros días que todavía se pueden justificar junto con el elegido
+  const otros = casos.filter(({ f, m }) => (m!.e === 'falta' || (m!.e === 'tardanza' && !m!.j)) && d.hoy <= sumarHabiles(f, A.PLAZO_JUSTIFICAR) && !d.justificaciones.some((j) => j.alumno === a.id && A.fechasDe(j).includes(f))).map((x) => x.f)
+  const proximas = desdeAviso && hastaAviso >= desdeAviso ? lectivosEntre(desdeAviso, hastaAviso) : []
+  const tardes = tardanzasDe(d, a, periodoActual(d))
   const desde = Math.max(3, a.ingreso < '2028' ? partes(a.ingreso).m : 3)
 
   return (
@@ -175,23 +184,35 @@ export function AsistenciaFamilia() {
         <Anillo valor={r.pct} texto={`${r.pct}%`} etiqueta="Asistencia del mes" color="success" tam="4.25rem" />
         <div><p className="font-bold">{r.presente + r.tardanza} de {r.total} días</p><p className="text-sm text-muted">{r.total ? `asistió en ${nombreMes(mes)}` : 'Aún no hay días registrados'}</p></div>
       </div>
+      {tardes >= 2 && gradoDe(d, a).nivel !== 'inicial' && <p className={`mt-3 rounded-[22px] p-4 text-sm ${tardes > 3 ? 'bg-coral-100 text-coral-700' : 'bg-peach-100 text-peach-700'}`}><b>{tardes} tardanzas sin justificar este {d.config.periodo}.</b> {tardes > 3 ? 'Ya es una falta grave: tutoría se comunicará contigo.' : 'Con más de tres pasa a falta grave.'}</p>}
       <Titulo>Faltas y tardanzas</Titulo>
       <div className="flex flex-col gap-2">
         {!casos.length && <Vacio>Sin faltas ni tardanzas este mes.</Vacio>}
         {casos.map(({ f, m }) => {
-          const j = d.justificaciones.find((x) => x.alumno === a.id && x.fecha === f)
+          const j = d.justificaciones.find((x) => x.alumno === a.id && A.fechasDe(x).includes(f))
+          const limite = sumarHabiles(f, A.PLAZO_JUSTIFICAR)
+          const libre = m!.e === 'falta' || (m!.e === 'tardanza' && !m!.j)
+          const abre = libre && d.hoy <= limite && !j
           return (
             <div key={f} className="flex items-center gap-3 rounded-[22px] bg-white p-3.5 shadow-sm">
               <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-2xl bg-lav-50 leading-none"><span className="text-base font-extrabold tabular">{partes(f).d}</span><span className="text-[10px] font-semibold text-muted">{nombreMes(mes).slice(0, 3)}</span></span>
-              <div className="min-w-0 flex-1"><EtiquetaEstado estado={m!.e} /><p className="mt-1 text-sm text-muted">{m!.e === 'tardanza' ? `Ingresó a las ${m!.h}` : m!.e === 'justificada' ? 'Aceptada por tutoría' : j?.estado === 'rechazada' ? 'Justificación no aceptada' : 'Sin justificar'}</p></div>
-              {m!.e === 'falta' && (j?.estado === 'enviada' ? <Chip size="sm" color="accent" variant="soft">En revisión</Chip> : rol === 'apoderado' && <Button size="sm" variant="secondary" onPress={() => { setFalta(f); setMotivo(''); setArchivo('') }}>Justificar</Button>)}
+              <div className="min-w-0 flex-1"><EtiquetaEstado estado={m!.e} /><p className="mt-1 text-sm text-muted">{m!.s ? 'Suspensión' : m!.e === 'tardanza' ? `Ingresó a las ${m!.h}${m!.j ? ' · justificada' : ''}` : m!.e === 'justificada' ? 'Aceptada por tutoría' : j?.estado === 'rechazada' ? 'Justificación no aceptada' : abre ? `Justifica hasta el ${fechaCorta(limite)}` : 'Sin justificar'}</p></div>
+              {j?.estado === 'enviada' ? <Chip size="sm" color="accent" variant="soft">En revisión</Chip> : abre && rol === 'apoderado' && <Button size="sm" variant="secondary" onPress={() => { setFalta(f); setMas([]); setMotivo(''); setArchivo('') }}>Justificar</Button>}
             </div>
           )
         })}
       </div>
-      <Hoja abierta={!!falta} cerrar={() => setFalta(null)} titulo="Justificar falta" detalle={falta ? `${nombreCorto(a)} · ${fechaLarga(falta)}` : ''} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => A.justificar(x, a.id, falta!, motivo, archivo), 'Justificación enviada', 'La revisa el tutor o la tutora.')) setFalta(null) }}>Enviar justificación</Button>}>
+      {rol === 'apoderado' && <Button fullWidth variant="secondary" className="mt-3 bg-white shadow-sm" onPress={() => { setAviso(true); setDesdeAviso(siguienteLectivo(d.hoy)); setHastaAviso(siguienteLectivo(d.hoy)); setMotivo(''); setArchivo('') }}><CalendarClock className="size-4" /> Avisar una ausencia</Button>}
+      <Hoja abierta={!!falta} cerrar={() => setFalta(null)} titulo="Justificar" detalle={falta ? `${nombreCorto(a)} · ${fechaLarga(falta)}` : ''} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => A.justificar(x, a.id, [falta!, ...mas], motivo, archivo), 'Justificación enviada', 'La revisa el tutor o la tutora.')) setFalta(null) }}>Enviar justificación</Button>}>
+        {otros.filter((x) => x !== falta).length > 0 && <div><p className="mb-2 text-sm font-medium">También para</p><div className="flex flex-wrap gap-2">{otros.filter((x) => x !== falta).map((x) => <button key={x} type="button" role="checkbox" aria-checked={mas.includes(x)} onClick={() => setMas(mas.includes(x) ? mas.filter((y) => y !== x) : [...mas, x])} className={`h-10 rounded-full px-4 text-sm font-semibold ${mas.includes(x) ? 'bg-accent text-white' : 'border border-lav-200 bg-white'}`}>{fechaMedia(x)}</button>)}</div></div>}
         <Campo id="motivo" label="Motivo" area valor={motivo} onChange={setMotivo} placeholder="Ej.: cita médica en la posta" />
-        <Archivo nombre="Certificado o constancia" ayuda="Opcional" valor={archivo} onChange={setArchivo} />
+        <Archivo nombre="Certificado o constancia" ayuda={mas.length >= 2 ? 'Obligatorio para tres días o más' : 'Opcional'} valor={archivo} onChange={setArchivo} />
+      </Hoja>
+      <Hoja abierta={aviso} cerrar={() => setAviso(false)} titulo="Avisar una ausencia" detalle={nombreCorto(a)} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => A.justificar(x, a.id, proximas, motivo, archivo), 'Aviso enviado', 'Tutoría lo confirma y coordina las tareas.')) setAviso(false) }}>Enviar aviso</Button>}>
+        <div className="grid grid-cols-2 gap-3"><Campo id="av-d" label="Desde" tipo="date" min={sumarDias(d.hoy, 1)} valor={desdeAviso} onChange={(v) => { setDesdeAviso(v); if (v > hastaAviso) setHastaAviso(v) }} /><Campo id="av-h" label="Hasta" tipo="date" min={desdeAviso} valor={hastaAviso} onChange={setHastaAviso} /></div>
+        <p className="-mt-2 text-sm text-muted">{proximas.length ? `${proximas.length} ${proximas.length === 1 ? 'día' : 'días'} de clase` : 'Elige días de clase'}</p>
+        <Campo id="av-m" label="Motivo" area valor={motivo} onChange={setMotivo} placeholder="Ej.: campeonato, operación programada" />
+        <Archivo nombre="Documento" ayuda={proximas.length >= 3 ? 'Obligatorio para tres días o más' : 'Opcional'} valor={archivo} onChange={setArchivo} />
       </Hoja>
     </Pantalla>
   )
@@ -230,7 +251,7 @@ export function NotasFamilia() {
           <p className="mt-1 text-[24px] font-extrabold leading-tight">{fin.estado === 'promovido' ? (sig ? `Pasa a ${sig.nombre}` : 'Concluyó la secundaria') : SITUACION[fin.estado].t}</p>
           {fin.estado === 'recuperacion' && <p className="mt-1.5 text-sm">Del {fechaMedia(RECUPERACION.desde)} al {fechaMedia(RECUPERACION.hasta)} de 2028: {fin.areas.join(', ')}.</p>}
           {fin.cargo && <p className="mt-1.5 text-sm">Debe subsanar {fin.cargo} hasta diciembre de 2028.</p>}
-          {fin.condicional && <p className="mt-1.5 text-sm">Matrícula 2028 condicional: la conducta anual es {conductaAnual(d, a)}. Tutoría coordinará un compromiso con la familia.</p>}
+          {fin.condicional && <p className="mt-1.5 text-sm">Matrícula 2028 condicional: {d.condicionales[a.id]?.motivo.toLowerCase() ?? `la conducta anual es ${conductaAnual(d, a)}`}. Tutoría coordinará un compromiso con la familia.</p>}
         </div>
       )}
       {!hay ? (

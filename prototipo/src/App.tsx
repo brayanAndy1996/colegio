@@ -21,7 +21,9 @@ import { Postular, Ratificacion, Seguimiento } from './screens/Matricula'
 import { Plan } from './screens/Plan'
 import { Admision, InicioSecretaria } from './screens/Secretaria'
 import { Directorio, FichaFamilia } from './screens/Alumnos'
-import { Convivencia, Tramites } from './screens/Servicios'
+import { Tramites } from './screens/Servicios'
+import { Convivencia } from './screens/Convivencia'
+import { AsistenciaColegio } from './screens/Asistencia'
 import { Carne, InicioAlumno } from './screens/Alumno'
 import { Biblioteca, Comedor, Movilidad } from './screens/Vida'
 import { Ambientes, Personal, Reportes, Topico } from './screens/Operacion'
@@ -40,7 +42,7 @@ function Ruteo() {
   // Una familia que recién postula todavía no tiene alumno matriculado
   if ((rol === 'apoderado' || rol === 'alumno') && !alumno) return <InicioFamilia />
   switch (ruta) {
-    case 'asistencia': return rol === 'docente' ? <TomarAsistencia /> : <AsistenciaFamilia key={alumno?.id} />
+    case 'asistencia': return rol === 'docente' ? <TomarAsistencia /> : rol === 'secretaria' || rol === 'direccion' ? <AsistenciaColegio /> : <AsistenciaFamilia key={alumno?.id} />
     case 'notas': return <NotasFamilia />
     case 'registro': return <RegistroNotas />
     case 'cierre': return <Cierre />

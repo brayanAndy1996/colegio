@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { Alert, Button, Chip } from '@heroui/react'
-import { BookOpenCheck, CalendarDays, FileBadge, FileText, LogOut, NotebookPen, ScrollText, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { Button, Chip } from '@heroui/react'
+import { BookOpenCheck, CalendarDays, FileBadge, FileText, LogOut, ScrollText } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
 import { fechaMedia, mayus, relativa, soles, soloDigitos, sumarHabiles } from '../dominio/base'
 import { empleado } from '../dominio/catalogo'
-import { alumnoPor, alumnosDe2027, certificadoRetenido, dondeEstudia, liquidacionDe, nombreCorto, plazo, seccionPor, seccionesDocente } from '../dominio/reglas'
-import type { Alumno, EstadoTramite, Incidencia, Reclamo, Tramite } from '../dominio/tipos'
+import { alumnoPor, certificadoRetenido, dondeEstudia, liquidacionDe, nombreCorto, plazo, seccionPor } from '../dominio/reglas'
+import type { Alumno, EstadoTramite, Reclamo, Tramite } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
-import { Archivo, Botonera, BuscarAlumno, Campo, Elegir, Encabezado, Fila, Hoja, Interruptor, Pantalla, Pastillas, SelectorHijo, Titulo, Vacio } from '../components/ui'
+import { Botonera, Campo, Encabezado, Fila, Hoja, Pantalla, Pastillas, SelectorHijo, Titulo, Vacio } from '../components/ui'
 
 const ICONO = { 'constancia-estudios': FileText, 'constancia-matricula': FileBadge, certificado: ScrollText, cita: CalendarDays, traslado: LogOut }
 const COLOR: Record<EstadoTramite, 'default' | 'accent' | 'success' | 'warning' | 'danger'> = { recibido: 'default', 'en proceso': 'warning', listo: 'success', entregado: 'success', rechazado: 'danger' }
@@ -136,66 +136,6 @@ function TramitesColegio() {
         {salida && (esPrivada ? <Liquidacion a={alumnoPor(d, salida.alumno)!} /> : <p className="text-sm text-muted">El colegio de destino registra el traslado en SIAGIE.</p>)}
       </Hoja>
       <Documento doc={doc} cerrar={() => setDoc(null)} />
-    </Pantalla>
-  )
-}
-
-// ---------- Convivencia escolar ----------
-const TIPO: Record<Incidencia['tipo'], { t: string; c: 'danger' | 'warning' | 'default' | 'accent' }> = { violencia: { t: 'Violencia escolar', c: 'danger' }, conducta: { t: 'Conducta', c: 'warning' }, accidente: { t: 'Accidente', c: 'default' }, otro: { t: 'Otro', c: 'accent' } }
-export function Convivencia() {
-  const { d, rol, dni, yo, hacer, secciones } = useApp()
-  const quien = nombreCorto(yo)
-  const docente = rol === 'docente'
-  const misSec = seccionesDocente(d, dni).map((x) => x.id)
-  const visibles = d.incidencias.filter((i) => seccionPor(d, i.seccion) && (!docente || misSec.includes(i.seccion) || i.registra === quien))
-  const [filtro, setFiltro] = useState<'abiertas' | 'cerradas'>('abiertas')
-  const [nueva, setNueva] = useState(false)
-  const [id, setId] = useState('')
-  const [texto, setTexto] = useState('')
-  const VACIA = { tipo: 'conducta' as Incidencia['tipo'], alumnos: [] as string[], descripcion: '', medidas: '', familia: true, archivo: '' }
-  const [f, setF] = useState(VACIA)
-  const alumnos = alumnosDe2027(d).filter((a) => !docente || misSec.includes(a.seccion))
-  const abiertas = visibles.filter((i) => i.estado !== 'cerrada')
-  const ver = filtro === 'abiertas' ? abiertas : visibles.filter((i) => i.estado === 'cerrada')
-  const i = visibles.find((x) => x.id === id)
-  const guardar = () => {
-    if (hacer((x) => A.registrarIncidencia(x, { tipo: f.tipo, alumnos: f.alumnos, seccion: alumnoPor(x, f.alumnos[0])?.seccion ?? secciones[0].id, descripcion: f.descripcion.trim(), medidas: f.medidas.trim(), registra: quien, familia: f.familia }), 'Incidencia registrada', f.tipo === 'violencia' ? 'Dirección recibió el aviso para reportarla en el SíseVe.' : 'Quedó en el libro.')) { setNueva(false); setF(VACIA); setFiltro('abiertas') }
-  }
-  return (
-    <Pantalla encabezado={<Encabezado titulo="Convivencia" />}>
-      <div className="rounded-[28px] bg-lav-100 p-5">
-        <div className="flex items-start gap-3"><div className="flex-1"><p className="text-sm font-semibold text-lav-600">Libro de Registro de Incidencias</p><p className="mt-1 text-[30px] font-extrabold leading-none tracking-tight tabular">{abiertas.length} {abiertas.length === 1 ? 'abierta' : 'abiertas'}</p><p className="mt-1.5 text-sm text-muted">{visibles.length} {visibles.length === 1 ? 'registrada' : 'registradas'} este año</p></div><span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-coral-700"><NotebookPen className="size-7" aria-hidden="true" /></span></div>
-        <Button fullWidth size="lg" className="mt-4" onPress={() => setNueva(true)}><ShieldAlert className="size-5" /> Registrar incidencia</Button>
-      </div>
-      <div className="mt-4"><Pastillas etiqueta="Filtrar" valor={filtro} onChange={setFiltro} opciones={[{ id: 'abiertas', t: `Abiertas (${abiertas.length})` }, { id: 'cerradas', t: 'Cerradas' }]} /></div>
-      <div className="mt-3 flex flex-col gap-2">
-        {!ver.length && <Vacio>No hay incidencias en esta lista.</Vacio>}
-        {ver.map((x) => <button key={x.id} type="button" onClick={() => { setId(x.id); setTexto('') }} className="rounded-[22px] bg-white p-4 text-left shadow-sm"><span className="flex flex-wrap items-center gap-2"><Chip size="sm" variant="soft" color={TIPO[x.tipo].c}>{TIPO[x.tipo].t}</Chip>{x.tipo === 'violencia' && <Chip size="sm" variant="soft" color={x.siseve ? 'default' : 'danger'}>{x.siseve ? 'En SíseVe' : 'Falta SíseVe'}</Chip>}<span className="ml-auto text-xs text-muted">{relativa(x.fecha, d.hoy)}</span></span><span className="mt-2 block font-semibold leading-snug">{x.descripcion}</span><span className="mt-1 block text-sm text-muted">{seccionPor(d, x.seccion)!.nombre} · registró {x.registra}</span></button>)}
-      </div>
-      <p className="mt-4 text-xs leading-relaxed text-muted">Información confidencial: la ven dirección y el equipo de convivencia. Las familias nunca ven nombres de otros alumnos.</p>
-
-      <Hoja abierta={nueva} cerrar={() => setNueva(false)} titulo="Registrar incidencia" pie={<Button fullWidth size="lg" onPress={guardar}>Registrar</Button>}>
-        <Elegir label="Tipo" valor={f.tipo} onChange={(v) => setF({ ...f, tipo: v as Incidencia['tipo'] })} opciones={(Object.keys(TIPO) as Incidencia['tipo'][]).map((k) => ({ id: k, t: TIPO[k].t }))} />
-        {f.tipo === 'violencia' && <Alert status="warning"><Alert.Indicator><TriangleAlert className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>También se reporta en el SíseVe del MINEDU. Dirección recibirá el aviso.</Alert.Description></Alert.Content></Alert>}
-        {f.alumnos.map((x, k) => <BuscarAlumno key={x} alumnos={alumnos} etiqueta={`Estudiante ${k + 1}`} valor={x} onChange={() => setF({ ...f, alumnos: f.alumnos.filter((y) => y !== x) })} />)}
-        {f.alumnos.length < 5 && <BuscarAlumno key={`n${f.alumnos.length}`} alumnos={alumnos.filter((a) => !f.alumnos.includes(a.id))} etiqueta={f.alumnos.length ? 'Agregar otro estudiante' : 'Estudiante'} valor="" onChange={(v) => v && setF({ ...f, alumnos: [...f.alumnos, v] })} />}
-        <Campo id="in-d" label="Qué pasó" area valor={f.descripcion} onChange={(v) => setF({ ...f, descripcion: v })} placeholder="Describe los hechos, sin opiniones" />
-        <Campo id="in-m" label="Medidas tomadas" area opcional valor={f.medidas} onChange={(v) => setF({ ...f, medidas: v })} />
-        <Archivo nombre="Evidencia" ayuda="Opcional" valor={f.archivo} onChange={(v) => setF({ ...f, archivo: v })} />
-        <Interruptor titulo="Citar a la familia" descripcion="Recibe un aviso sin detalles del caso" isSelected={f.familia} onChange={(v) => setF({ ...f, familia: v })} />
-      </Hoja>
-      <Hoja abierta={!!i} cerrar={() => setId('')} titulo={i && TIPO[i.tipo].t} detalle={i && `${seccionPor(d, i.seccion)!.nombre} · ${fechaMedia(i.fecha)} · ${i.registra}`}
-        pie={i && i.estado !== 'cerrada' ? <><Button variant="secondary" className="flex-1" size="lg" onPress={() => { if (hacer((x) => A.seguirIncidencia(x, i.id, quien, texto, 'en seguimiento'), 'Seguimiento guardado')) setTexto('') }}>Guardar</Button>{rol === 'direccion' && <Button className="flex-1" size="lg" onPress={() => { if (hacer((x) => A.seguirIncidencia(x, i.id, quien, texto, 'cerrada'), 'Caso cerrado')) setId('') }}>Cerrar caso</Button>}</> : undefined}>
-        {i && (
-          <>
-            <p className="text-[15px] leading-relaxed">{i.descripcion}</p>
-            <div className="rounded-2xl bg-lav-50 p-3.5 text-sm"><p className="font-semibold">Estudiantes</p>{i.alumnos.map((x) => { const a = alumnoPor(d, x); return a && <p key={x} className="text-muted">{a.nombres} {a.apellidos} · {dondeEstudia(d, a)}</p> })}{i.medidas && <><p className="mt-2 font-semibold">Medidas</p><p className="text-muted">{i.medidas}</p></>}</div>
-            {i.tipo === 'violencia' && !i.siseve && rol === 'direccion' && <Button fullWidth variant="secondary" onPress={() => hacer((x) => A.reportarSiseve(x, i.id, quien), 'Reporte en SíseVe anotado')}>Ya lo reporté en el SíseVe</Button>}
-            {i.seguimiento.length > 0 && <ol className="flex flex-col gap-2 text-sm">{i.seguimiento.map((s, k) => <li key={k}><b>{s.texto}</b><span className="block text-muted">{fechaMedia(s.fecha)} · {s.quien}</span></li>)}</ol>}
-            {i.estado !== 'cerrada' && <Campo id="in-s" label="Seguimiento" area valor={texto} onChange={setTexto} placeholder="Qué se hizo o se acordó" />}
-          </>
-        )}
-      </Hoja>
     </Pantalla>
   )
 }
