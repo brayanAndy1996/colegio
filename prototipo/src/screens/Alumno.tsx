@@ -5,6 +5,7 @@ import { esLectivo, fechaLarga, fechaMedia, mayus, relativa, siguienteLectivo, s
 import { areasDe, dondeEstudia, horarioDe, iniciales, notaDe, periodoActual, racha, seccionPor } from '../dominio/reglas'
 import { pendientesDe } from '../dominio/tareas'
 import { AvisoBiblioteca } from './Biblioteca'
+import { codigoCarne } from '../dominio/comedor'
 import { IlusMochila } from '../components/Ilustraciones'
 import { QrEjemplo } from '../components/QrEjemplo'
 import { Encabezado, Fila, Nota, Pantalla, TONO, Titulo } from '../components/ui'
@@ -57,8 +58,8 @@ export function Carne() {
           <Avatar className="size-20 text-2xl ring-4 ring-white" variant="soft" color="accent"><Avatar.Fallback>{iniciales(a)}</Avatar.Fallback></Avatar>
           <p className="mt-3 text-center text-xl font-extrabold">{a.nombres} {a.apellidos}</p><p className="text-sm text-muted">{dondeEstudia(d, a)}</p>
           <div className="mt-4 rounded-[24px] bg-lav-100 p-4"><QrEjemplo semilla={a.id} className="size-44" /></div>
-          <p className="mt-3 text-sm font-semibold tabular">DNI {a.id}</p>
-          <div className="mt-3 flex flex-wrap justify-center gap-1.5"><Chip size="sm" variant="soft" color="accent">Ingreso</Chip><Chip size="sm" variant="soft" color="success">Biblioteca</Chip><Chip size="sm" variant="soft" color="warning">Kiosko</Chip></div>
+          <p className="mt-3 text-sm font-semibold tabular">DNI {a.id}</p><p className="text-sm text-muted">Código del comedor <b className="text-ink tabular">{codigoCarne(a.id)}</b></p>
+          <div className="mt-3 flex flex-wrap justify-center gap-1.5"><Chip size="sm" variant="soft" color="accent">Ingreso</Chip><Chip size="sm" variant="soft" color="success">Biblioteca</Chip><Chip size="sm" variant="soft" color="warning">Comedor</Chip></div>
         </div>
       </div>
       <p className="mt-3 text-sm text-muted">QR de ejemplo: el dibujo no se puede escanear.</p>

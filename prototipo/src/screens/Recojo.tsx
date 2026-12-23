@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button, Chip } from '@heroui/react'
 import { Bus, Check, ChevronRight, Clock3, DoorOpen, LogIn, Phone, ShieldAlert, UserRound } from 'lucide-react'
 import { useApp } from '../store'
+import { NuevaMovilidad, Pedidos as PedidosMovil, Recibir } from './Movilidad'
 import * as P from '../dominio/recojo'
 import { registrarIngreso } from '../dominio/asistencia'
 import { esLectivo, fechaCorta, fechaDoc, fechaLarga, fechaMedia, mayus, miles, soloDigitos } from '../dominio/base'
@@ -31,6 +32,7 @@ export function Recojo() {
   const solos = pend.filter((x) => x.plan.modo === 'solo')
   const conPersona = pend.filter((x) => x.plan.modo === 'persona' && !ahora.some((r) => r.alumno === x.a.id)).sort((x, y) => P.esperasDe(d, y.a.id).length - P.esperasDe(d, x.a.id).length || nombreLista(x.a).localeCompare(nombreLista(y.a), 'es'))
   const moviles = d.moviles.filter((m) => sede === 'todas' || m.sede === sede)
+  const movPed = d.pedidosMovil.filter((p) => p.estado === 'enviado' && moviles.some((m) => m.id === p.movil && !m.auxiliarDni)).map((p) => p.id)
   const porAprobar = d.retiros.filter((r) => r.estado === 'pedido' && r.fecha >= d.hoy && deSede(r.alumno))
   const restr = d.restricciones.filter((r) => r.estado === 'por validar' && deSede(r.alumno))
   const leer = (v: string) => {
@@ -60,7 +62,7 @@ export function Recojo() {
           {esLectivo(d.hoy) && <p className="mt-3 text-xs text-muted">{abiertas.length ? 'La salida de las familias sin cuenta se simula, salvo unas pocas.' : 'Antes de la salida, un alumno solo se va con un retiro aprobado por secretaría o por aviso de tópico.'}</p>}
         </>
       )}
-      {vista === 'movilidad' && <div className="mt-3 flex flex-col gap-3">{!moviles.length && <Vacio dibujo>Esta sede no tiene movilidades registradas.</Vacio>}{moviles.map((m) => <Movilidad key={m.id} m={m} />)}<p className="text-xs text-muted">En Lima y Callao, la ATU permite consultar la placa y la credencial del conductor en su página.</p></div>}
+      {vista === 'movilidad' && <div className="mt-3 flex flex-col gap-3">{!moviles.length && <Vacio dibujo>Esta sede no tiene movilidades registradas.</Vacio>}{rol === 'secretaria' && movPed.length > 0 && <><p className="font-bold">Pedidos de las familias</p><PedidosMovil l={movPed} /></>}{moviles.map((m) => <Movilidad key={m.id} m={m} />)}{rol === 'secretaria' && <NuevaMovilidad sede={sede === 'todas' ? d.config.sedes[0].id : sede} />}<p className="text-xs text-muted">En Lima y Callao, la ATU permite consultar la placa y la credencial del conductor en su página.</p></div>}
       {vista === 'pedidos' && <Pedidos porAprobar={porAprobar} restr={restr} />}
       {vista === 'registro' && <Registro />}
       {id && <Entrega key={id} id={id} cerrar={() => setId('')} />}
@@ -132,7 +134,8 @@ function Movilidad({ m }: { m: Movil }) {
     <div className={caja}>
       <div className="flex items-start gap-3"><span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${mal ? 'bg-coral-100 text-coral-700' : 'bg-lav-100 text-lav-600'}`}><Bus className="size-5" /></span><div className="min-w-0 flex-1"><p className="font-bold">{m.placa}</p><p className="text-sm text-muted">{m.conductor} y {m.auxiliar} · {l.length} alumnos</p></div>{mal && <Chip size="sm" variant="soft" color="danger">No puede salir</Chip>}</div>
       <div className="mt-3 flex flex-wrap gap-1.5">{docs.map((x) => <Chip key={x.id} size="sm" variant="soft" color={x.mal ? 'danger' : x.pronto ? 'warning' : 'success'}>{x.t.replace('Autorización del vehículo', 'Autorización').replace('Credencial del conductor', 'Credencial')}: {x.mal ? 'venció' : 'hasta'} {fechaCorta(x.vence)}</Chip>)}</div>
-      {esLectivo(d.hoy) && rol === 'porteria' && !P.salidaDesde(d, m.sede) && !mal && <p className="mt-3 text-sm text-muted">Se registra cuando empiece la salida.</p>}
+      {rol === 'porteria' && <Recibir m={m} />}
+      {esLectivo(d.hoy) && rol === 'porteria' && !P.salidaDesde(d, m.sede) && !mal && <p className="mt-3 text-sm text-muted">La vuelta se registra cuando empiece la salida.</p>}
       {esLectivo(d.hoy) && rol === 'porteria' && (mal || P.salidaDesde(d, m.sede)) && (mal ? dentro.length > 0 && <Button fullWidth variant="secondary" className="mt-3" onPress={() => hacer((x) => P.avisarMovil(x, m.id), 'Familias avisadas', (n) => `${n} eligen quién recoge hoy.`)}>Avisar a las familias</Button> : dentro.length > 0 ? <Button fullWidth className="mt-3" onPress={() => { setSuben(dentro.map((a) => a.id)); setAbre(true) }}>Registrar salida</Button> : <p className="mt-3 text-sm font-semibold text-mint-700">Ya salió</p>)}
       {rol === 'secretaria' && docs.filter((x) => x.mal || x.pronto).map((x) => <div key={x.id} className="mt-3"><Campo id={`mv-${m.id}-${x.id}`} label={`Nuevo vencimiento de ${x.t}`} tipo="date" min={d.hoy} valor="" onChange={(v) => v.length === 10 && v > d.hoy && hacer((y) => P.renovarMovil(y, m.id, x.id, v), 'Documento actualizado', `${m.placa} · ${x.t}`)} /></div>)}
       <Hoja abierta={abre} cerrar={() => setAbre(false)} titulo={`Movilidad ${m.placa}`} detalle={`Suben ${suben.length} de ${dentro.length}`} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => P.subirMovil(x, m.id, suben, dni, nombreCorto(yo)), (n) => `Salieron ${n} alumnos`, 'Sus familias recibieron el aviso.')) setAbre(false) }}>Registrar salida</Button>}>
@@ -177,5 +180,6 @@ export function AvisoRecojo() {
   const q = d.restricciones.filter((x) => x.estado === 'por validar').length
   const ayuda = d.restricciones.filter((x) => x.intentos.some((i) => i.startsWith(fechaMedia(d.hoy))))
   const esperan = Object.entries(d.esperas).filter(([k, l]) => k.startsWith(d.hoy) && !d.salieron[k] && l.some((x) => x.texto === 'Se avisó a dirección')).length
-  return <>{rol === 'direccion' && ayuda.map((x) => <Fila key={x.id} icono={<ShieldAlert className="size-5" />} color="bg-coral-100 text-coral-700" titulo="Portería necesita ayuda" detalle={`${x.nombre} quiso recoger a ${nombreCorto(alumnoPor(d, x.alumno)!)}`} derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('recojo')} />)}{rol === 'direccion' && esperan > 0 && <Fila icono={esperan} color="bg-coral-100 text-coral-700" titulo="Alumnos sin recoger" detalle="Portería ya llamó a sus familias" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('recojo')} />}{rol === 'secretaria' && r > 0 && <Fila icono={r} color="bg-peach-100 text-peach-700" titulo="Retiros antes de hora por aprobar" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('recojo')} />}{rol === 'direccion' && q > 0 && <Fila icono={q} color="bg-peach-100 text-peach-700" titulo="Restricciones de recojo por validar" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('recojo')} />}</>
+  const mov = d.pedidosMovil.filter((x) => x.estado === 'enviado' && !d.moviles.find((m) => m.id === x.movil)?.auxiliarDni).length
+  return <>{rol === 'secretaria' && mov > 0 && <Fila icono={mov} color="bg-sky-100 text-sky-700" titulo="Pedidos de movilidad" detalle="Una familia espera respuesta" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('recojo', 'movilidad')} />}{rol === 'direccion' && ayuda.map((x) => <Fila key={x.id} icono={<ShieldAlert className="size-5" />} color="bg-coral-100 text-coral-700" titulo="Portería necesita ayuda" detalle={`${x.nombre} quiso recoger a ${nombreCorto(alumnoPor(d, x.alumno)!)}`} derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('recojo')} />)}{rol === 'direccion' && esperan > 0 && <Fila icono={esperan} color="bg-coral-100 text-coral-700" titulo="Alumnos sin recoger" detalle="Portería ya llamó a sus familias" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('recojo')} />}{rol === 'secretaria' && r > 0 && <Fila icono={r} color="bg-peach-100 text-peach-700" titulo="Retiros antes de hora por aprobar" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('recojo')} />}{rol === 'direccion' && q > 0 && <Fila icono={q} color="bg-peach-100 text-peach-700" titulo="Restricciones de recojo por validar" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('recojo')} />}</>
 }

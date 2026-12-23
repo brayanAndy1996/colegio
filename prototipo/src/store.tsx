@@ -10,8 +10,8 @@ import type { Alumno, Aviso, Config, Datos, Persona, Rol, Seccion } from './domi
 
 const PERMISOS = {
   bienvenida: null, ingreso: null, perfil: null, postular: null, seguimiento: null,
-  inicio: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
-  avisos: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
+  inicio: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'comedor', 'movilidad'],
+  avisos: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'comedor', 'movilidad'],
   comunicados: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'topico', 'porteria'],
   asistencia: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
   notas: ['apoderado', 'alumno'],
@@ -19,7 +19,7 @@ const PERMISOS = {
   horario: ['apoderado', 'alumno', 'docente'],
   pagos: ['apoderado'], ficha: ['apoderado'], matricula: ['apoderado'],
   tramites: ['apoderado', 'docente', 'secretaria', 'direccion'],
-  biblioteca: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'], inventario: ['docente', 'secretaria', 'direccion'], comedor: ['apoderado', 'alumno', 'secretaria'], movilidad: ['apoderado', 'alumno'],
+  biblioteca: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'], inventario: ['docente', 'secretaria', 'direccion'], comedor: ['apoderado', 'alumno', 'secretaria', 'direccion', 'comedor'], movilidad: ['apoderado', 'alumno', 'movilidad'],
   carne: ['alumno'],
   registro: ['docente'], cierre: ['docente', 'secretaria', 'direccion'],
   alumnos: ['docente', 'secretaria', 'direccion'], convivencia: ['apoderado', 'alumno', 'docente', 'direccion'],

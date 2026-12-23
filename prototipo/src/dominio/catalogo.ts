@@ -57,9 +57,14 @@ export const PERSONAL: Empleado[] = [
   e('99300004', 'Óscar', 'Pumacahua Ríos', 'porteria', 'Portería de la Sede Central'),
   e('99300005', 'Elsa', 'Cruz Palma', 'docente', 'Auxiliar de educación, Sede Central'),
 ]
+/** Personas de fuera que dan un servicio al colegio: tienen cuenta, pero no son su personal. */
+export const TERCEROS: Empleado[] = [
+  e('98900076', 'Lidia', 'Arce Poma', 'comedor', 'Encargada del comedor y kiosko'),
+  e('98900073', 'Gladys', 'Torres Inga', 'movilidad', 'Acompañante de la movilidad BXR-482'),
+]
 /** Docentes sin cuenta en la prueba: nombres generados, siempre los mismos. */
 const PLANTEL = new Map<string, Empleado>()
-export const empleado = (dni: string) => PERSONAL.find((x) => x.dni === dni) ?? PLANTEL.get(dni)
+export const empleado = (dni: string) => PERSONAL.find((x) => x.dni === dni) ?? TERCEROS.find((x) => x.dni === dni) ?? PLANTEL.get(dni)
 /** Agrega al personal a alguien contratado durante la prueba, o una plaza por cubrir. */
 const TEMPORAL = new Set<string>()
 export const registrarPersonal = (x: Empleado) => { PLANTEL.set(x.dni, x); TEMPORAL.add(x.dni) }

@@ -7,6 +7,8 @@ import { ROSA } from './poblacion.ts'
 import { saltarAcompana } from './acompana.ts'
 import { asentarBajas } from './bienes.ts'
 import { pasarBiblioteca } from './biblioteca.ts'
+import { pasarComedor } from './comedor.ts'
+import { perdidos } from './movilidad.ts'
 import { saltarPersonal } from './personal.ts'
 import { saltarReportes } from './reportes.ts'
 import { saltarSalud } from './salud.ts'
@@ -179,6 +181,7 @@ export function ratificar(d: Datos, dni: string, decision: Record<string, boolea
 }
 
 // ---------- Asistencia ----------
+const antesDe = (d: Datos, id: string) => d.asistencia[`${d.hoy}|${id}`]
 export function tomarAsistencia(d: Datos, seccion: string, marcas: Record<string, Marca>, dni: string): [Datos, number] {
   const alumnos = lista(d, seccion).filter((a) => a.ingreso <= d.hoy)
   if (alumnos.some((a) => !marcas[a.id])) falla('Falta marcar a algunos alumnos')
@@ -194,7 +197,7 @@ export function tomarAsistencia(d: Datos, seccion: string, marcas: Record<string
       r = avisar(r, a.apoderado, m.e === 'falta' ? `${a.nombres} no asistió hoy` : `${a.nombres} llegó tarde`, m.e === 'falta' ? 'Si hay un motivo, justifica la falta desde la app.' : `Ingresó a las ${m.h}.`, { ruta: 'asistencia', alumno: a.id })
     }
   }
-  return [{ ...r, asistencia }, avisos]
+  return [perdidos({ ...r, asistencia }, alumnos.filter((a) => marcas[a.id].e === 'falta' && antesDe(d, a.id)?.e !== 'falta').map((a) => a.id)), avisos]
 }
 /** Días hábiles que tiene la familia para justificar una falta o tardanza. */
 export const PLAZO_JUSTIFICAR = 5
@@ -445,9 +448,9 @@ export function recargar(d: Datos, alumno: string, monto: number, medio: string)
 export function consumir(d: Datos, alumno: string, detalle: string, monto: number): Datos {
   const saldo = d.saldos[alumno] ?? 0
   if (saldo < monto) falla('Saldo insuficiente')
-  const hoy = d.movimientos.filter((m) => m.alumno === alumno && m.fecha === d.hoy && m.monto < 0).reduce((n, m) => n - m.monto, 0)
-  if (d.limites[alumno] && hoy + monto > 15) falla('Supera el límite diario de S/ 15.00 que puso la familia')
-  return { ...d, saldos: { ...d.saldos, [alumno]: saldo - monto }, movimientos: [{ id: nuevoId('k'), alumno, detalle, fecha: d.hoy, hora: horaActual(), monto: -monto }, ...d.movimientos] }
+  const hoy = d.movimientos.filter((m) => m.alumno === alumno && m.fecha === d.hoy && m.monto < 0 && m.detalle !== 'Almuerzo del día').reduce((n, m) => n - m.monto, 0)
+  if (d.limites[alumno] && hoy + monto > d.limites[alumno]) falla(`Supera el límite diario de ${soles(d.limites[alumno])} para el kiosko`)
+  return { ...d, saldos: { ...d.saldos, [alumno]: centavos(saldo - monto) }, movimientos: [{ id: nuevoId('k'), alumno, detalle, fecha: d.hoy, hora: horaActual(), monto: -monto }, ...d.movimientos] }
 }
 
 // ---------- Paso del tiempo ----------
@@ -460,7 +463,7 @@ export function irADia(d: Datos, fecha: string): Datos {
   const cajas = c && diasEntre(c.fecha, fecha) > 4 ? d.cajas.map((x) => (x.id === c.id ? { ...x, cierra: '4:30 p. m.', esperado: efectivoEn(d, c), contado: efectivoEn(d, c) } : x)) : d.cajas
   const saltos: Datos['saltos'] = diasEntre(d.hoy, fecha) > 4 ? [...d.saltos, [d.hoy, fecha]] : d.saltos
   const r = avisosDePago(d, { ...(diasEntre(d.hoy, fecha) > 4 ? saltarReportes(saltarAcompana(saltarPersonal(saltarSalud(d, fecha), fecha), fecha), fecha) : d), cajas, saltos, hoy: fecha })
-  return asentarBajas(pasarBiblioteca(r, d.hoy))
+  return asentarBajas(pasarBiblioteca(pasarComedor(r), d.hoy))
 }
 /** Pasa al siguiente día hábil: en las semanas de gestión no hay clases, pero el colegio trabaja. */
 export const pasarDia = (d: Datos): Datos => irADia(d, sumarHabiles(d.hoy, 1))

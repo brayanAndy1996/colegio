@@ -1,15 +1,16 @@
 // Situación inicial de la prueba: lunes 17 de mayo de 2027, segunda semana del II bimestre.
-import { sumarHabiles } from './base.ts'
+import { hora12, sumarHabiles } from './base.ts'
 import { CONFIG_BASE } from './catalogo.ts'
 import { EJEMPLO, MATEO, ROSA, SOFIA, VALENTINA } from './poblacion.ts'
 import { AUSENTES, alumnosDelAnio, cobranza, cuotas, documentosPara, gradoDe, nombreCorto, notaDe, vencidas, type Moroso } from './reglas.ts'
-import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, GradoId, Incidencia, Postulacion, Tarea } from './tipos.ts'
+import { PRODUCTOS_BASE } from './servicios.ts'
+import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, GradoId, Incidencia, Movil, Postulacion, Tarea } from './tipos.ts'
 
 /** Un alumno de ejemplo de esa sección. */
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 17
+export const VERSION = 18
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string, extra: Partial<Tarea> = {}): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}`, ...extra })
@@ -31,6 +32,12 @@ const caso = (n: string, fecha: string, hora: string, lugar: string, tipo: Incid
 /** Primero quien falta hace más tiempo. */
 const ausentes = Object.entries(AUSENTES).sort((x, y) => x[1].localeCompare(y[1])).map(([id]) => id)
 
+/** Reparte a los alumnos en los paraderos, siempre igual. `ida`: quienes solo van de ida. */
+const movil = (f: Omit<Movil, 'sede' | 'en' | 'paraderos'> & { paraderos: [string, string, string][]; ida?: Record<string, string> }): Movil => {
+  const { ida = {}, paraderos, ...x } = f
+  const p = paraderos.map(([nombre, a, b], i) => ({ id: `p${i + 1}`, nombre, ida: hora12(a), vuelta: hora12(b) }))
+  return { ...x, sede: 'central', paraderos: p, en: { ...Object.fromEntries(x.alumnos.map((a, i) => [a, { paradero: p[i % p.length].id, tramo: 'ambos' as const }])), ...Object.fromEntries(Object.entries(ida).map(([a, q]) => [a, { paradero: q, tramo: 'ida' as const }])) } }
+}
 export function datosIniciales(): Datos {
   const d: Datos = {
     version: VERSION,
@@ -214,8 +221,10 @@ export function datosIniciales(): Datos {
     esperas: {},
     puertas: {},
     moviles: [
-      { id: 'mv1', sede: 'central', placa: 'BXR-482', conductor: 'Wilfredo Ramos', dni: '98900071', auxiliar: 'Gladys Torres', celular: '900000774', alumnos: [2, 5, 9].map((n) => de('central-P2-A', n).id).concat([4, 8].map((n) => de('central-P3-B', n).id)), vence: { autorizacion: '2027-12-31', credencial: '2028-03-31', soat: '2027-09-15', revision: '2027-08-20' } },
-      { id: 'mv2', sede: 'central', placa: 'CKP-117', conductor: 'Edith Salas', dni: '98900072', auxiliar: 'Pedro Luna', celular: '900000775', alumnos: [1, 7].map((n) => de('central-P5-A', n).id).concat([3].map((n) => de('central-P6-A', n).id)), vence: { autorizacion: '2027-12-31', credencial: '2027-11-30', soat: '2027-05-10', revision: '2027-07-31' } },
+      movil({ id: 'mv1', placa: 'BXR-482', conductor: 'Wilfredo Ramos', dni: '98900071', auxiliar: 'Gladys Torres', auxiliarDni: '98900073', celular: '900000774', ruta: 'Surquillo – San Borja', asientos: 14, anio: 2016,
+        paraderos: [['Av. Aviación, cuadra 41', '6:52', '14:58'], ['Parque Reducto', '7:01', '14:49'], ['Av. Las Begonias, cuadra 3', '7:09', '14:41'], ['Av. San Luis, cuadra 25', '7:18', '14:32']], alumnos: [2, 5, 9].map((n) => de('central-P2-A', n).id).concat([4, 8].map((n) => de('central-P3-B', n).id)), ida: { [MATEO]: 'p3' }, vence: { autorizacion: '2027-12-31', credencial: '2028-03-31', soat: '2027-09-15', revision: '2027-08-20' } }),
+      movil({ id: 'mv2', placa: 'CKP-117', conductor: 'Edith Salas', dni: '98900072', auxiliar: 'Pedro Luna', celular: '900000775', ruta: 'La Victoria – San Luis', asientos: 10, anio: 2019,
+        paraderos: [['Av. México, cuadra 12', '6:58', '14:50'], ['Av. Canadá, cuadra 20', '7:10', '14:38']], alumnos: [1, 7].map((n) => de('central-P5-A', n).id).concat([3].map((n) => de('central-P6-A', n).id)), vence: { autorizacion: '2027-12-31', credencial: '2027-11-30', soat: '2027-05-10', revision: '2027-07-31' } }),
     ],
     autorizados: {
       [ROSA.dni]: [
@@ -315,7 +324,23 @@ export function datosIniciales(): Datos {
     bajas: [{ id: 'bj1', bien: 'CEN-IMP-001', causal: 'raee', sustento: 'Ya no imprime y no hay repuestos para ese modelo.', informe: 'informe-tecnico.pdf', por: '99300001', fecha: '2027-05-14', estado: 'pedida' }],
     inventarios: [],
     saldos: { [MATEO]: 37.5, [SOFIA]: 22, [VALENTINA]: 12.5 },
-    limites: { [MATEO]: true },
+    limites: { [MATEO]: 15 },
+    bloqueos: {},
+    menus: {},
+    almuerzos: { [`2027-05-18|${MATEO}`]: { plato: 'menu', por: ROSA.dni }, [`2027-05-17|${SOFIA}`]: { plato: 'otra', por: ROSA.dni } },
+    productos: PRODUCTOS_BASE,
+    concesion: { empresa: 'Sabores de Prueba E.I.R.L.', contrato: '2027-12-31', sanidad: '2027-09-30', manipulacion: '2028-02-28', fumigacion: '2027-06-10' },
+    supervisiones: [],
+    quejasComida: [],
+    caes: [
+      { anio: 2027, nivel: 'inicial', acta: '2027-03-15', miembros: [{ cargo: 'Presidenta', nombre: 'Patricia Salazar' }, { cargo: 'Secretaria', nombre: 'Milagros Soto' }, { cargo: 'Vocal administrativa', nombre: 'Elsa Cruz' }, { cargo: 'Vocal, familias', nombre: 'Julia Prueba Ramos' }] },
+      { anio: 2027, nivel: 'primaria', acta: '2027-03-15', miembros: [{ cargo: 'Presidenta', nombre: 'Patricia Salazar' }, { cargo: 'Secretaria', nombre: 'Lucía Paredes' }, { cargo: 'Vocal administrativa', nombre: 'Lidia Arce' }, { cargo: 'Vocal, familias', nombre: 'Rosa Quispe' }] },
+    ],
+    entregasPae: {},
+    consumoPae: {},
+    viajes: {},
+    noVan: {},
+    pedidosMovil: [],
     movimientos: [
       { id: 'k1', alumno: MATEO, detalle: 'Almuerzo del día', fecha: '2027-05-14', hora: '1:05 p. m.', monto: -9 },
       { id: 'k2', alumno: MATEO, detalle: 'Recarga con Yape', fecha: '2027-05-13', hora: '8:40 p. m.', monto: 50 },

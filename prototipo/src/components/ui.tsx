@@ -191,7 +191,7 @@ export function Hoja({ abierta, cerrar, titulo, detalle, pie, children }: { abie
               {detalle && <div className="text-sm text-muted">{detalle}</div>}
             </Modal.Header>
           )}
-          <Modal.Body className="flex flex-col gap-4">{children}</Modal.Body>
+          <Modal.Body className="flex flex-col gap-4 text-ink">{children}</Modal.Body>
           {pie && <Modal.Footer className="flex gap-2">{pie}</Modal.Footer>}
         </Modal.Dialog>
       </Modal.Container>
@@ -400,7 +400,7 @@ export function NavInferior() {
       <ul className="flex items-stretch justify-around">
         {nav.map((n) => {
           // Tópico y portería tienen su pantalla como inicio
-          const activo = n.ruta === ruta || (n.ruta === 'inicio' && ((rol === 'topico' && ruta === 'topico') || (rol === 'porteria' && ruta === 'recojo')))
+          const activo = n.ruta === ruta || (n.ruta === 'inicio' && ((rol === 'topico' && ruta === 'topico') || (rol === 'porteria' && ruta === 'recojo') || (rol === 'comedor' && ruta === 'comedor') || (rol === 'movilidad' && ruta === 'movilidad')))
           const Icono = n.icono
           return (
             <li key={n.ruta} className="flex-1">

@@ -14,13 +14,15 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 
 | Perfil | Qué hace |
 | --- | --- |
-| Familia | Postula, reserva libros, cuida los textos prestados, paga, pide becas y acuerdos de pago, confirma la ficha de salud, envía medicinas con receta, decide quién recoge cada día, justifica faltas, firma permisos, responde consultas, escribe a los docentes, ve notas y tareas, decide sobre las fotos, pide constancias, reclama |
+| Familia | Postula, pide almuerzos y un lugar en la movilidad, sigue la ruta, reserva libros, cuida los textos prestados, paga, pide becas y acuerdos de pago, confirma la ficha de salud, envía medicinas con receta, decide quién recoge cada día, justifica faltas, firma permisos, responde consultas, escribe a los docentes, ve notas y tareas, decide sobre las fotos, pide constancias, reclama |
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, reporta un hecho a dirección, usa el carné, la biblioteca y el comedor |
 | Docente | Toma asistencia, recomienda lecturas, recibe los textos y cuida los bienes de su aula, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, marca su asistencia, pide licencias, reemplaza a quien falta, mira su clase con las rúbricas, cumple compromisos y visita a colegas, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar. Ve qué hacer ante una alerta de salud, no la historia |
 | Secretaría | Matricula, presta libros y textos, atiende averías, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, aprueba retiros antes de hora, lleva los legajos del personal, envía su asistencia mensual, marca lo registrado en SIAGIE |
 | Dirección | Ve indicadores, fija metas, informa a familias, docentes y promotoría, prepara el censo, abre el inventario y aprueba bajas, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, visita las aulas y retroalimenta, cubre a los docentes que faltan, responde licencias, contrata suplentes, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
 | Tópico | Lleva la historia de enfermería, da medicinas, atiende, deriva emergencias, aísla contagios, organiza campañas y revisa el botiquín |
-| Portería | Registra ingresos tarde, entrega a cada alumno, controla la movilidad y cuida a quien nadie recogió |
+| Portería | Registra ingresos tarde, cuenta a quienes llegan en movilidad, entrega a cada alumno y cuida a quien nadie recogió |
+| Comedor | En el privado sirve almuerzos, vende en el kiosko y responde a la supervisión. En el público recibe y reparte las raciones con el comité |
+| Movilidad | El acompañante de la ruta marca quién sube y quién baja, avisa retrasos y responde los pedidos de las familias |
 
 ## 2. Matrícula de un alumno nuevo
 
@@ -529,11 +531,62 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 | Una salida de un día se pide con 5 días hábiles, y los permisos se reciben hasta 2 días hábiles antes | Colegio |
 | Quien no tiene permiso firmado se queda en el colegio, con actividades | Colegio; la norma pide un trabajo equivalente para quien no viaja por fuerza mayor |
 
+### 5.7. Comedor, kiosko y raciones
+
+**Comedor y kiosko (privado)**
+
+| Regla | Origen |
+| --- | --- |
+| El kiosko, la cafetería y el comedor no venden productos con octógonos: altos en azúcar, sodio o grasas saturadas, o con grasas trans | Oficial, RM 195-2019-MINSA y Ley 30021, para colegios públicos y privados [95] [97] |
+| Lo envasado tiene registro sanitario y fecha vigente | UGEL 06 [95] |
+| Quien toca los alimentos no toca el dinero. Aquí se paga con el saldo del carné | UGEL 06 [95]; el saldo es una solución del colegio |
+| El contrato del quiosco dura un año y pide venta saludable | UGEL 06 [95] |
+| Dirección supervisa una vez por semestre, y además cuando hay una queja. Va con el CONEI o APAFA, queda un acta y se da un plazo | UGEL 06 [95]; los once puntos resumen su lista |
+| La UGEL y el centro de salud también pueden venir sin avisar | UGEL 06 [96] |
+| El comedor solo ve las alergias a alimentos, no el resto de la ficha de salud | Colegio, por la Ley 29733 |
+| No se puede servir, pedir ni vender algo que lleva lo que le da alergia. Cada día hay otra opción | Colegio |
+| Si el menú cambia y un pedido ya no es seguro, pasa a la otra opción y se avisa a la familia | Colegio |
+| Se pide y se cancela hasta el día anterior. Se cobra al servir y no se cobra si falta | Colegio |
+| A nadie se le niega el almuerzo por falta de saldo. Con dos sin pagar, secretaría conversa con la familia | Colegio |
+| La familia pone un tope diario para el kiosko y elige qué productos no se le venden | Colegio |
+
+**Raciones del Programa de Alimentación Escolar (público)**
+
+El PAE reemplazó a Wasi Mikuna, que antes había reemplazado a Qali Warma [93].
+
+| Regla | Origen |
+| --- | --- |
+| Hay un Comité de Alimentación Escolar por nivel. Preside dirección, con un representante docente o administrativo, un vocal administrativo y de una a tres familias | Oficial, RVM 032-2026-MINEDU, 5.2.1 y 5.2.2 [94] |
+| Se conforma entre octubre y diciembre para el año siguiente. Se actualiza en marzo o cuando haga falta | Oficial, 5.2.1 y 5.2.5 [94] |
+| No lo integran quienes ya están en otro comité, salvo dirección, ni menores de edad, personas con antecedentes ni personas con relación con los proveedores | Oficial, 5.2.4 [94] |
+| Las raciones deben ser tantas como los matriculados en SIAGIE. Lo que no coincide se anota en el acta | Oficial, anexo 1 [94] |
+| Se revisan envases, olor, color y textura, lote y vencimiento. Firma la presidencia; si no está, la secretaría, y si tampoco, un vocal. Siempre con otro integrante presente | Oficial, anexo 1 [94] |
+| Con 60 minutos o más de retraso no se recibe, y el programa cubre la contingencia | Oficial, anexo 1 [94] |
+| Si algo afecta la salud, se avisa a las familias y al programa, que retira el lote en un máximo de 7 días calendario | Oficial, 5.6.3 y 6.5.1 [94] |
+| El comité no puede cobrar, vender ni dar otro uso a los alimentos | Oficial, 6.5.2 [94] |
+| El docente ve quién no puede comer la ración de hoy y anota cuántos comieron | Colegio |
+
+### 5.8. Movilidad escolar
+
+| Regla | Origen |
+| --- | --- |
+| Cinturón en todos los asientos, seguro para niños en las puertas y hasta 20 años de antigüedad | ATU, Lima y Callao [98] [99] |
+| La familia puede consultar gratis la placa y la credencial del conductor en la página de la ATU | Oficial [100] |
+| Un alumno por asiento con cinturón. Si está llena, no se aceptan más | Deducido de la regla del cinturón |
+| La familia pide paradero y viaje, y el acompañante o secretaría responde. El pago se acuerda con la movilidad, no con el colegio | Colegio |
+| Va siempre una persona adulta que acompaña, además de quien conduce | Colegio; no encontramos el texto oficial que lo pida |
+| Antes de salir se revisa el vehículo y el DNI de quien conduce | Colegio |
+| En cada paradero se marca quién subió. La familia recibe un aviso cuando la ruta sale, cuando está por llegar, cuando sube y cuando entra al colegio | Colegio |
+| Al terminar se revisa asiento por asiento, y portería cuenta a quienes bajan. Si el número no coincide, no se recibe | Colegio |
+| Si subió y no está en clase, dirección y portería reciben un aviso al momento de tomar asistencia | Colegio |
+| De vuelta, se entrega solo a una persona autorizada. Si nadie espera, sigue a bordo y regresa al colegio | Colegio |
+| Un retraso de 15 minutos o más, o un accidente, llega también a dirección. El accidente avisa a tópico | Colegio |
+
 ## 6. Qué es real y qué es simulado en la prueba
 
 - **Funciona:** los datos se guardan en el navegador, se comparten entre perfiles y pestañas, y las reglas de este documento se aplican de verdad.
 - **Simulado:** reportes al SíseVe, avisos a la UGEL y la DEMUNA, pagos, boletas ante SUNAT, correos, llamadas, lectura del QR con la cámara (se escribe el código de seis dígitos), ubicación de la movilidad y registro en SIAGIE. El archivo de notas que descarga secretaría es una tabla propia, no el formato oficial. De los archivos adjuntos solo se guarda el nombre.
-- **Fijo, sin edición:** el menú del comedor.
+- **Comedor y movilidad:** los almuerzos de las familias sin cuenta, la empresa, los precios, el menú y las raciones son inventados. La ruta avanza cuando el acompañante toca los botones y sus horas son las programadas más los retrasos: no hay GPS. Solo la movilidad BXR-482 tiene cuenta. En la prueba el PAE atiende inicial y primaria; el nivel, la modalidad y la hora los decide el programa para cada colegio. Las alergias se leen del texto de la ficha de salud: si la familia escribe algo poco común, el sistema no lo reconoce.
 - **Biblioteca e inventario:** los préstamos, las lecturas y los textos de las familias sin cuenta son inventados y cambian con los días. Los títulos son libros reales; la cantidad de ejemplares, no. Los bienes de cada aula también son inventados. La respuesta de la UGEL llega sola a los diez o quince días hábiles y el registro en SIAGIE es simulado. En el público no se maneja el código patrimonial oficial de doce cifras.
 - **Tareas y mensajes:** las familias y docentes sin cuenta entregan, revisan, leen y contestan con el paso de los días. Los porcentajes son inventados. Al saltar varias semanas, lo que venció en medio se da por hecho.
 - **Salud y recojo:** las atenciones de cada día, la salida de las familias sin cuenta, los consentimientos y los documentos de la movilidad son inventados. La hora es simulada: siempre cae entre las 7 a. m. y las 5 p. m. Las alergias se comparan con la medicina por su nombre: es una ayuda, no reemplaza al médico.
@@ -585,6 +638,10 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 28. Normas técnicas de La Hora de la Lectura y del Plan Lector (RM 679 y 680-2026-MINEDU): no encontramos el texto completo.
 29. Con la UGEL: fecha y formato del inventario de 2027, y cómo se asignan los códigos patrimoniales. La directiva cambió varias veces después de 2021.
 30. Con Defensa Civil o la municipalidad: cuántos extintores pide cada local, de qué tipo y cada cuánto se recargan.
+31. Reglamento de la ATU para el transporte de estudiantes (RPE 163-2023-ATU/PE): leímos sus resúmenes, no el texto completo. Falta ver si pide acompañante, cuántos alumnos por asiento y las infracciones, que tenían un proyecto de cambio en 2026.
+32. Listas de alimentos permitidos de la RM 195-2019-MINSA y si hubo cambios. Leímos la resolución y lo que cita la UGEL 06, no el anexo.
+33. Con el programa: qué se hace con las raciones que sobran en inicial, primaria y secundaria. La norma remite a orientaciones del Minedu.
+34. Con un nutricionista y el área legal: qué alérgenos se registran, quién los confirma y el protocolo si hay una reacción en el comedor.
 
 ## Fuentes
 
@@ -680,3 +737,11 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 90. [UGEL Huancayo: oficio múltiple 47-2026 sobre el inventario de 2025](https://ugelhuancayo.gob.pe/wp-content/uploads/2026/03/OFICIO-MULTIPLE-47.pdf)
 91. [UGEL 06: oficio múltiple 112-2026, resguardo de materiales educativos](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00112-2026-mineduvmgi-drelm-ugel06dirasgese-1787240112.pdf)
 92. [Andina: normas sobre la Hora de la Lectura y el Plan Lector](https://andina.pe/agencia/noticia-minedu-aprueba-normas-sobre-hora-lectura-y-plan-lector-colegios-publicos-y-privados-1099063.aspx) (noviembre de 2026)
+93. [Decreto Supremo 008-2025-MIDIS, que crea el Programa de Alimentación Escolar](https://actualidad.educacionenred.pe/2025/08/ds-008-2025-midis-decreto-supremo-que-crea-programa-alimentacion-escolar-pae-327028.html)
+94. [UGEL 06: oficio múltiple 31-2026, con la RVM 032-2026-MINEDU sobre el servicio alimentario](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00031-2026-mineduvmgi-drelm-ugel06dirasgese-1773455628.pdf)
+95. [UGEL 06: oficio múltiple 86-2025 sobre quioscos, cafeterías y comedores](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00086-2025-mineduvmgi-drelm-ugel06dir-asgese-1752607815.pdf)
+96. [UGEL 06: oficio múltiple 24-2026 sobre quioscos y alimentación saludable](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00024-2026-mineduvmgi-drelm-ugel06dirasgese-1771941935.pdf)
+97. [El Peruano: RM 195-2019-MINSA](https://busquedas.elperuano.pe/dispositivo/NL/1746072-1)
+98. [ATU: documentos y requisitos del transporte de estudiantes](https://www.gob.pe/institucion/atu/noticias/794252-atu-conoce-los-documentos-y-requisitos-para-brindar-el-servicio-de-transporte-de-estudiantes-en-lima-y-callao)
+99. [Justo Medio: requisitos de la RPE 163-2023-ATU/PE](https://justomedio.com/atu-conoce-todo-sobre-como-debe-ser-un-servicio-de-transporte-de-estudiantes-seguro-y-formal/) (febrero de 2024)
+100. [ATU: campaña Camino seguro a clases, con las consultas de vehículo y conductor](https://www.gob.pe/institucion/atu/campa%C3%B1as/51588-camino-seguro-a-clases-2025-seguros-al-cole)

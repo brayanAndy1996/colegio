@@ -33,7 +33,8 @@ import { Tramites } from './screens/Servicios'
 import { Convivencia } from './screens/Convivencia'
 import { AsistenciaColegio } from './screens/Asistencia'
 import { Carne, InicioAlumno } from './screens/Alumno'
-import { Comedor, Movilidad } from './screens/Vida'
+import { Comedor } from './screens/Comedor'
+import { Movilidad } from './screens/Movilidad'
 import { Biblioteca } from './screens/Biblioteca'
 import { Inventario } from './screens/Inventario'
 import { Ambientes } from './screens/Operacion'
@@ -94,6 +95,8 @@ function Ruteo() {
       if (rol === 'direccion') return <InicioDireccion />
       if (rol === 'topico') return <Topico />
       if (rol === 'porteria') return <Recojo />
+      if (rol === 'comedor') return <Comedor />
+      if (rol === 'movilidad') return <Movilidad />
       if (rol === 'alumno') return <InicioAlumno />
       return <InicioFamilia />
   }
@@ -136,7 +139,7 @@ function PanelPrueba({ listo }: { listo?: () => void }) {
         <div className="grid grid-cols-2 gap-1.5">
           {CUENTAS.map((x) => (
             <button key={x.dni} type="button" onClick={() => { entrar(x.dni, x.rol); listo?.() }} className={`rounded-xl px-3 py-2 text-left leading-tight ${dni === x.dni ? 'bg-accent text-white' : 'bg-white hover:bg-lav-200'}`}>
-              <b className="block text-sm">{x.quien.split(' ')[0]}</b><span className={`text-xs ${dni === x.dni ? 'text-white/85' : 'text-muted'}`}>{{ apoderado: 'Familia', alumno: 'Alumna', docente: x.dni === '99200002' ? 'Docente inicial' : 'Docente', secretaria: 'Secretaría', direccion: 'Dirección', topico: 'Tópico', porteria: 'Portería' }[x.rol]}</span>
+              <b className="block text-sm">{x.quien.split(' ')[0]}</b><span className={`text-xs ${dni === x.dni ? 'text-white/85' : 'text-muted'}`}>{{ apoderado: 'Familia', alumno: 'Alumna', docente: x.dni === '99200002' ? 'Docente inicial' : 'Docente', secretaria: 'Secretaría', direccion: 'Dirección', topico: 'Tópico', porteria: 'Portería', comedor: 'Comedor', movilidad: 'Movilidad' }[x.rol]}</span>
             </button>
           ))}
           {nuevas.map((x) => <button key={x} type="button" onClick={() => { entrar(x, 'apoderado'); listo?.() }} className={`rounded-xl px-3 py-2 text-left leading-tight ${dni === x ? 'bg-accent text-white' : 'bg-mint-100'}`}><b className="block text-sm">{d.apoderados[x].nombres.split(' ')[0]}</b><span className={`text-xs ${dni === x ? 'text-white/85' : 'text-mint-700'}`}>Familia nueva</span></button>)}

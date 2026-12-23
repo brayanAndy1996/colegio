@@ -1,5 +1,5 @@
 import {
-  BookOpen, CalendarRange, Bus, CalendarCheck, CalendarClock, ChartColumn, ClipboardCheck, ClipboardSignature, DoorOpen, Eye, FileCheck2, FileText, Fingerprint, GraduationCap, HeartHandshake, HeartPulse, House, IdCard,
+  Bell, BookOpen, CalendarRange, Bus, CalendarCheck, CalendarClock, ChartColumn, ClipboardCheck, ClipboardSignature, DoorOpen, Eye, FileCheck2, FileText, Fingerprint, GraduationCap, HeartHandshake, HeartPulse, House, IdCard,
   LayoutDashboard, Library, Package, MapPin, Megaphone, PenLine, School, Settings, ShieldAlert, UserPlus, Users, UtensilsCrossed, Wallet, type LucideIcon,
 } from 'lucide-react'
 import type { Ruta } from '../store'
@@ -34,13 +34,15 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
   }
   if (rol === 'topico') { const x = i('inicio', 'Tópico', HeartPulse); return { nav: [x, trabajo, comunicados], menu: g('Tópico', [x, trabajo, comunicados, informes]) } }
   if (rol === 'porteria') { const x = i('inicio', 'Portería', DoorOpen); return { nav: [x, trabajo, comunicados], menu: g('Portería', [x, trabajo, comunicados, informes]) } }
+  if (rol === 'comedor') return { nav: [i('inicio', 'Comedor', UtensilsCrossed), i('avisos', 'Avisos', Bell)], menu: g('Comedor', [i('inicio', 'Comedor', UtensilsCrossed), i('avisos', 'Avisos', Bell)]) }
+  if (rol === 'movilidad') return { nav: [i('inicio', 'Mi ruta', Bus), i('avisos', 'Avisos', Bell)], menu: g('Movilidad', [i('inicio', 'Mi ruta', Bus), i('avisos', 'Avisos', Bell)]) }
   if (rol === 'secretaria') {
     const nav = [inicio, i('admision', 'Matrícula', UserPlus), i('alumnos', 'Alumnos', Users), i('tramites', 'Trámites', FileText)]
     return {
       nav,
       menu: [
         ...g('Secretaría', [...nav, i('asistencia', 'Asistencia', CalendarCheck), i('cierre', 'Notas y libretas', FileCheck2), apertura, comunicados]),
-        ...g('Servicios', [privada && i('cobranza', 'Caja y pensiones', Wallet), i('recojo', 'Recojo', DoorOpen), biblioteca, inventario, privada && i('comedor', 'Kiosko', UtensilsCrossed)]),
+        ...g('Servicios', [privada && i('cobranza', 'Caja y pensiones', Wallet), i('recojo', 'Recojo y movilidad', DoorOpen), biblioteca, inventario, privada && i('comedor', 'Saldos del comedor', UtensilsCrossed)]),
         ...g('Personal', [i('personal', 'Personal', Users), trabajo, informes]),
       ],
     }
@@ -51,7 +53,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
     return {
       nav: [panel, i('alumnos', 'Alumnos', Users), privada ? i('cobranza', 'Cobranza', Wallet) : conv, i('reportes', 'Reportes', ChartColumn)],
       menu: [
-        ...g('Alumnos y familias', [panel, i('alumnos', 'Alumnos', Users), i('asistencia', 'Asistencia', CalendarCheck), i('tareas', 'Tareas', BookOpen), i('admision', 'Admisión y matrícula', UserPlus), privada && i('cobranza', 'Cobranza y reclamos', Wallet), conv, i('topico', 'Tópico', HeartPulse), i('recojo', 'Recojo', DoorOpen), i('tramites', 'Trámites', FileText), comunicados, i('visitas', 'Visitas de estudio', MapPin)]),
+        ...g('Alumnos y familias', [panel, i('alumnos', 'Alumnos', Users), i('asistencia', 'Asistencia', CalendarCheck), i('tareas', 'Tareas', BookOpen), i('admision', 'Admisión y matrícula', UserPlus), privada && i('cobranza', 'Cobranza y reclamos', Wallet), conv, i('topico', 'Tópico', HeartPulse), i('recojo', 'Recojo y movilidad', DoorOpen), comedor, i('tramites', 'Trámites', FileText), comunicados, i('visitas', 'Visitas de estudio', MapPin)]),
         ...g('Gestión', [anio === 2027 && i('plan', 'Planificación 2028', CalendarRange), apertura, i('cierre', 'Cierre de notas', FileCheck2), i('acompanamiento', 'Acompañamiento', Eye), i('personal', 'Personal', Fingerprint), i('horarios', 'Horarios', CalendarClock), i('ambientes', 'Ambientes', DoorOpen), biblioteca, inventario, i('reportes', 'Reportes', ChartColumn), i('configuracion', 'Configuración', Settings)]),
       ],
     }

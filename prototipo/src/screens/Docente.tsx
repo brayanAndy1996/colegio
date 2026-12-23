@@ -22,6 +22,8 @@ import { AvisoAcompana } from './Acompana'
 import { AvisoReportes } from './Reportes'
 import { AvisoBiblioteca } from './Biblioteca'
 import { AvisoInventario } from './Inventario'
+import { AvisoRaciones } from './Comedor'
+import { llegoEn } from '../dominio/movilidad'
 import { Botonera, Campo, Cara, Elegir, Encabezado, Fila, Hoja, Interruptor, Pantalla, Pastillas, Titulo, TONO, Vacio, tonoNota } from '../components/ui'
 
 function useMisSecciones(): Seccion[] {
@@ -56,7 +58,7 @@ export function InicioDocente() {
         </div>
         <Button fullWidth size="lg" className="mt-4" variant={falta ? 'primary' : 'secondary'} onPress={() => ir('asistencia')}><ClipboardCheck className="size-5" /> {falta ? 'Tomar asistencia' : 'Ver asistencia'}</Button>
       </div>
-      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoTrabajo /><AvisoAcompana /><AvisoApertura /><AvisoVisitas /><AvisoSalud /><AvisoReportes /><AvisoBiblioteca /><AvisoInventario /></div>
+      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoTrabajo /><AvisoAcompana /><AvisoApertura /><AvisoVisitas /><AvisoSalud /><AvisoReportes /><AvisoBiblioteca /><AvisoInventario /><AvisoRaciones /></div>
       {(revisar > 0 || mensajes > 0 || just > 0 || citas > 0 || porEntregar > 0 || casos > 0) && (
         <div className="mt-3 flex flex-col gap-2">
           {porEntregar > 0 && <Fila icono={<FileCheck2 className="size-5" />} color="bg-lav-100 text-lav-600" titulo={`Cierre del ${nombrePeriodo(d, enCierre!)}`} detalle={`${porEntregar} ${porEntregar === 1 ? 'registro' : 'registros'} por entregar, hasta el ${fechaMedia(fechasCierre(d, enCierre!).entrega)}`} onPress={() => ir('cierre')} />}
@@ -134,7 +136,7 @@ export function TomarAsistencia() {
           return (
             <li key={a.id} className="flex items-center gap-3 rounded-[20px] bg-white p-2.5 pl-3 shadow-sm">
               <Cara a={a} />
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{a.nombres}</span><span className="block truncate text-xs text-muted">{a.apellidos}{v?.e === 'tardanza' ? ` · ${v.h}${v.j ? ', justificada' : ''}` : ''}</span></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{a.nombres}</span><span className="block truncate text-xs text-muted">{a.apellidos}{v?.e === 'tardanza' ? ` · ${v.h}${v.j ? ', justificada' : ''}` : ''}</span>{(() => { const mv = llegoEn(d, a.id); return mv && <span className={`block truncate text-xs font-semibold ${mv.subio ? 'text-mint-700' : 'text-peach-700'}`}>{mv.t}</span> })()}</span>
               {v?.e === 'justificada' ? <Chip size="sm" variant="soft" color="accent">{v.s ? 'Suspensión' : 'Justificada'}</Chip> : (
                 <ToggleButtonGroup size="sm" isDetached aria-label={`Asistencia de ${nombreCorto(a)}`} selectedKeys={v ? [v.e === 'presente' ? 'P' : v.e === 'tardanza' ? 'T' : 'F'] : []} onSelectionChange={(k) => { const x = [...k][0]; if (x) elegir(a.id, String(x)); else if (v?.e === 'tardanza') setTarde(a.id) }}>
                   <ToggleButton id="P" aria-label="Presente" className="data-[selected=true]:bg-mint-400 data-[selected=true]:text-ink">P</ToggleButton>

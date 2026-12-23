@@ -26,6 +26,8 @@ Contraseña de todas: `colegio2027`. Las familias admitidas durante la prueba re
 | 99300002 | Patricia Salazar | Dirección |
 | 99300003 | Rocío Valdivia | Tópico |
 | 99300004 | Óscar Pumacahua | Portería de la Sede Central |
+| 98900076 | Lidia Arce | Comedor y kiosko |
+| 98900073 | Gladys Torres | Acompañante de la movilidad BXR-482 |
 
 Para probar dos perfiles a la vez, abre dos pestañas: comparten los datos, pero cada una tiene su sesión.
 
@@ -140,6 +142,16 @@ La hora también es simulada: siempre cae entre las 7 a. m. y las 5 p. m.
 6. Como Carlos, en **Bienes de mi aula**, reporta una avería. Nelly la manda a reparar o pide la baja, y Patricia la aprueba.
 7. Como Patricia, en **Inventario › Toma**, empieza una toma. Carlos cuenta su aula, Nelly los ambientes comunes, y al cerrarla sale el acta.
 
+## Probar comedor y movilidad
+
+1. **Rosa → Comedor y kiosko → Sofía:** es alérgica al maní, así que el lunes le toca la otra opción. Pide los almuerzos de la semana, pon un tope al kiosko y apaga un producto.
+2. **Lidia (comedor):** escribe el código del carné de Sofía. Ve su alergia, sirve su plato y no puede venderle maní.
+3. **Rosa** cuenta un problema con la comida. **Patricia → Comedor y kiosko** registra la supervisión con un plazo, Lidia responde y Patricia la cierra.
+4. **Gladys (movilidad):** empieza la ida, marca quién sube en cada paradero y llega al colegio. En otra pestaña, Rosa sigue a Mateo.
+5. **Óscar → Movilidad:** cuenta a quienes bajan. Con otro número no se reciben. Carlos los ve en su lista de asistencia.
+6. **Rosa → Movilidad → Cambiar lugar:** pide también la vuelta y Gladys acepta. En la salida, Óscar registra quién sube y Gladys entrega a cada uno, o marca que nadie espera.
+7. Cambia el colegio a público: Lidia recibe las raciones con un acta. Prueba con menos raciones, con una hora de retraso o con un lote vencido.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -165,6 +177,8 @@ src/dominio/     reglas, sin pantallas
   bienes.ts      inventario, averías, bajas, extintores y toma de inventario
   personal.ts    licencias, reemplazos, suplencias, legajo, contratos, marcación y asistencia mensual
   recojo.ts      quién recoge, código del día, portería, retiros, restricciones y movilidad
+  comedor.ts     menú, alergias, almuerzos, kiosko, supervisión y raciones del PAE
+  movilidad.ts   rutas, cupos, pedidos, quién sube y quién baja, y retrasos
   mensajes.ts    conversaciones entre familia y docente
   banco.ts       tareas de los docentes simulados
   horario.ts     generador y validador de horarios
@@ -203,6 +217,8 @@ npm run test:navegador
 - `acompana.test.ts`: rúbricas, aviso, evidencias, valoración, conversación, compromisos y privacidad.
 - `reportes.test.ts`: cifras contra los registros, metas, comparaciones, público, versiones y censo.
 - `biblioteca.test.ts`: ejemplares, turnos, textos del público y del privado, averías, bajas y toma de inventario.
+- `comedor.test.ts`: alergias, pedidos, cobro al servir, kiosko, supervisión, comité y raciones.
+- `movilidad.test.ts`: cupos, pedidos, ida, conteo en portería, vuelta, nadie espera y retrasos.
 - `personal.test.ts`: máximos de cada licencia, UGEL, reemplazos, suplente, legajo, marcación y envío del mes.
 - `convivencia.test.ts`: justificaciones, tardanzas, ausencias, faltas, medidas, separación y protocolos.
 - `pagos.test.ts`: interés legal, comprobantes, caja, depósitos, becas, acuerdos, traslado y certificados.

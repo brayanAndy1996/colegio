@@ -1,5 +1,5 @@
 // Catálogos de los servicios de apoyo.
-import type { Libro, Nivel } from './tipos.ts'
+import type { Libro, Nivel, Producto } from './tipos.ts'
 
 const [I, P, S]: Nivel[] = ['inicial', 'primaria', 'secundaria']
 export const LIBROS: Libro[] = [
@@ -22,26 +22,6 @@ export const LIBROS: Libro[] = [
 ]
 export const DIAS_PRESTAMO = 7
 
-/** Menú de lunes a viernes. */
-export const MENU = [
-  { plato: 'Ají de gallina con arroz', extra: 'Sopa de verduras', bebida: 'Chicha morada' },
-  { plato: 'Lentejas con pescado', extra: 'Ensalada fresca', bebida: 'Limonada' },
-  { plato: 'Seco de res con frejoles', extra: 'Crema de zapallo', bebida: 'Maracuyá' },
-  { plato: 'Arroz chaufa de pollo', extra: 'Sopa de quinua', bebida: 'Emoliente' },
-  { plato: 'Pescado a la plancha con puré', extra: 'Ensalada de pallares', bebida: 'Chicha morada' },
-]
-export const KIOSKO = [{ t: 'Almuerzo del día', m: 9 }, { t: 'Yogur con fruta', m: 4.5 }, { t: 'Sándwich de pollo', m: 5 }, { t: 'Fruta de estación', m: 2 }, { t: 'Agua', m: 1.5 }]
-
-export const RUTA = {
-  nombre: 'Ruta 3 · Surquillo – San Borja', conductor: 'Wilfredo Ramos', auxiliar: 'Gladys Torres', placa: 'BXR-482', celular: '900000774',
-  paraderos: [
-    { nombre: 'Av. Aviación cdra. 41', hora: '6:52 a. m.' },
-    { nombre: 'Parque Reducto', hora: '7:01 a. m.' },
-    { nombre: 'Tu paradero', hora: '7:09 a. m.', propio: true },
-    { nombre: 'Av. San Luis cdra. 25', hora: '7:18 a. m.' },
-    { nombre: 'Colegio, Sede Central', hora: '7:32 a. m.' },
-  ],
-}
 export const AMBIENTES = [
   { id: 'lab', nombre: 'Laboratorio de ciencias', capacidad: 32, color: 'mint' },
   { id: 'comp', nombre: 'Sala de cómputo', capacidad: 30, color: 'sky' },
@@ -49,3 +29,13 @@ export const AMBIENTES = [
   { id: 'losa', nombre: 'Losa deportiva', capacidad: 60, color: 'peach' },
 ] as const
 export const BLOQUES_DIA = ['8:00', '9:30', '10:35', '12:05']
+/** Kiosko: solo alimentos sin octógonos. Los envasados, con registro sanitario y fecha vigente. */
+export const PRODUCTOS_BASE: Producto[] = [
+  { id: 'k1', t: 'Fruta de estación', m: 2, tipo: 'fresco', alergenos: [] },
+  { id: 'k2', t: 'Agua sin gas', m: 1.5, tipo: 'envasado', alergenos: [], registro: 'RS de prueba 0001', vence: '2028-02-28' },
+  { id: 'k3', t: 'Pan con palta', m: 3.5, tipo: 'preparado', alergenos: ['gluten'] },
+  { id: 'k4', t: 'Sándwich de pollo', m: 5, tipo: 'preparado', alergenos: ['gluten', 'huevo'] },
+  { id: 'k5', t: 'Choclo con queso', m: 4, tipo: 'preparado', alergenos: ['leche'] },
+  { id: 'k6', t: 'Yogur con fruta', m: 4.5, tipo: 'preparado', alergenos: ['leche'] },
+  { id: 'k7', t: 'Maní con pasas', m: 3, tipo: 'envasado', alergenos: ['mani'], registro: 'RS de prueba 0002', vence: '2027-05-21' },
+]

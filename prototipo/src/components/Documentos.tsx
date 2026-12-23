@@ -3,7 +3,7 @@ import { useRef, type ReactNode } from 'react'
 import { Button, toast } from '@heroui/react'
 import { Copy, Printer } from 'lucide-react'
 import { useApp } from '../store'
-import { BLOQUES_LECTIVOS, FERIADOS, PERIODOS, diaSemana, enLetras, enumerar, fechaCorta, fechaDoc, fechaMedia, lectivosEntre, mayus, miles, nombreMes, soles, sumarDias } from '../dominio/base'
+import { BLOQUES_LECTIVOS, FERIADOS, PERIODOS, diaSemana, enLetras, enumerar, fechaCorta, fechaDoc, fechaMedia, hora12, lectivosEntre, mayus, miles, nombreMes, soles, sumarDias } from '../dominio/base'
 import { CONDUCTA, GRADO, GRADOS, NIVELES, NIVEL_NOMBRE, empleado } from '../dominio/catalogo'
 import { NIVEL, RUBRICAS, nombreObserva, promedio as promedioRubricas, visitaPor } from '../dominio/acompana'
 import { trayectoria } from '../dominio/apertura'
@@ -16,13 +16,16 @@ import { atenciones } from '../dominio/salud'
 import { historico } from '../dominio/plan'
 import { permisos } from '../dominio/visitas'
 import {
-  FECHAS_2028, LETRA_TEXTO, NE, SITUACION, aPagar, alumnoActual, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, certificadoRetenido, cierreDe, comentarioDe, conductaAnual, cuotas, deudaCertificado, dondeEstudia, lista, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
+  FECHAS_2028, LETRA_TEXTO, NE, SITUACION, aPagar, alumnoActual, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, certificadoRetenido, cierreDe, comentarioDe, conductaAnual, cuotas, deudaCertificado, dondeEstudia, lista, nombreCorto, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
   periodos, promedio, resumenAsistencia, saludDe, seccionPor, secciones2028, siguienteDe, sumar, situacionDe, vacantes, versionLibreta,
 } from '../dominio/reglas'
 import type { Clase } from '../dominio/reglas'
 import * as R from '../dominio/reportes'
 import * as T from '../dominio/textos'
 import * as N from '../dominio/bienes'
+import * as C from '../dominio/comedor'
+import * as M from '../dominio/movilidad'
+import { docsMovil } from '../dominio/recojo'
 import type { Gravedad, Nivel, Reclamo, Reporte } from '../dominio/tipos'
 import { Leyenda, Semana } from './Semana'
 import { Hoja, Nota } from './ui'
@@ -55,6 +58,9 @@ export type Doc = { archivo?: boolean } & (
   | { tipo: 'ficha-banco'; sede: string }
   | { tipo: 'ficha-baja'; id: string }
   | { tipo: 'acta-inventario'; id: string }
+  | { tipo: 'acta-supervision'; id: string }
+  | { tipo: 'acta-raciones'; fecha: string; nivel: Nivel }
+  | { tipo: 'relacion-movilidad'; id: string }
   | { tipo: 'contrato-suplencia'; dni: string }
   | { tipo: 'accidente'; id: string }
   | { tipo: 'trayectoria'; alumno: string }
@@ -63,7 +69,7 @@ export type Doc = { archivo?: boolean } & (
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', informe: 'Informe de gestión', 'reporte-texto': 'Reporte de pérdida de textos', 'ficha-banco': 'Ficha resumen del Banco del Libro', 'ficha-baja': 'Ficha de baja', 'acta-inventario': 'Acta de inventario', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente', 'constancia-trabajo': 'Constancia de trabajo', 'ficha-observacion': 'Ficha de la visita', 'contrato-suplencia': 'Contrato de suplencia',
+  libreta: 'Informe de progreso', informe: 'Informe de gestión', 'reporte-texto': 'Reporte de pérdida de textos', 'ficha-banco': 'Ficha resumen del Banco del Libro', 'ficha-baja': 'Ficha de baja', 'acta-inventario': 'Acta de inventario', 'acta-supervision': 'Acta de supervisión', 'acta-raciones': 'Acta de entrega y recepción', 'relacion-movilidad': 'Relación de alumnos', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente', 'constancia-trabajo': 'Constancia de trabajo', 'ficha-observacion': 'Ficha de la visita', 'contrato-suplencia': 'Contrato de suplencia',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="min-w-0 text-muted">{k}</span><span className="max-w-[65%] shrink-0 text-right font-semibold">{v || '—'}</span></p>
 
@@ -176,6 +182,19 @@ function Contenido({ doc }: { doc: Doc }) {
     const r = N.resultadoToma(d, t)
     const fila = (c: string) => { const b = N.bienPor(d, c)!; return <li key={c}>{N.nombreBien(b)}, {c}, {b.lugar}</li> }
     return <>{cab(`Toma de inventario · ${d.config.sedes.find((y) => y.id === t.sede)?.nombre}`)}<Linea k="Empezó" v={fechaDoc(t.abre)} /><Linea k="Se cerró" v={t.cierra ? fechaDoc(t.cierra) : ''} /><Linea k="Lugares contados" v={Object.keys(t.lugares).length} /><p className="mt-3 font-bold">Resumen</p>{N.resumenBienes(d, t.sede).map((x) => <Linea key={x.t.id} k={x.t.varios} v={`${miles(x.sirven)} de ${miles(x.hay)} funcionan`} />)}{([['No se encontraron', r.faltan], ['No funcionan', r.malos]] as const).map(([k, l]) => <div key={k}><p className="mt-3 font-bold">{k} ({l.length})</p>{l.length ? <ul className="list-disc pl-5">{l.map(fila)}</ul> : <p>Ninguno</p>}</div>)}{r.sobran.length > 0 && <><p className="mt-3 font-bold">Sin registrar</p><ul className="list-disc pl-5">{r.sobran.map((x) => <li key={x.lugar}>{x.lugar}: {x.que}</li>)}</ul></>}{firma('99300002')}</>
+  }
+  if (doc.tipo === 'acta-supervision') {
+    const s = d.supervisiones.find((y) => y.id === doc.id)!
+    return <>{cab('Supervisión de quiosco, cafetería y comedor escolar')}<Linea k="Fecha" v={fechaDoc(s.fecha)} /><Linea k="Motivo" v={mayus(s.tipo)} /><Linea k="Concesión" v={d.concesion.empresa} /><Linea k="Contrato hasta" v={fechaDoc(d.concesion.contrato)} /><Linea k="Acompaña" v={s.con} /><p className="mt-3 font-bold">Lo que se revisó</p>{C.REVISION.map((x) => <Linea key={x.id} k={x.t} v={s.faltan.includes(x.id) ? 'No cumple' : 'Cumple'} />)}{s.obs && <><p className="mt-3 font-bold">Observaciones</p><p>{s.obs}</p></>}{s.plazo && <p className="mt-1">Se corrige hasta el {fechaDoc(s.plazo)}.</p>}{s.respuesta && <><p className="mt-3 font-bold">Respuesta del {fechaDoc(s.respuesta.fecha)}</p><p>{s.respuesta.texto}</p></>}{s.cierra && <p className="mt-3 font-bold">Cerrada el {fechaDoc(s.cierra)}</p>}{firma('99300002')}{firma(C.COMEDOR)}</>
+  }
+  if (doc.tipo === 'acta-raciones') {
+    const e = C.entregaHoy(d, doc.nivel, doc.fecha)!
+    const f = C.firmasPae(d, doc.nivel, doc.fecha)
+    return <>{cab(`Programa de Alimentación Escolar · ${NIVEL_NOMBRE[doc.nivel]}`)}<Linea k="Fecha y hora" v={`${fechaDoc(doc.fecha)}, ${hora12(e.hora)}`} /><Linea k="Hora acordada" v={C.HORA_PAE} /><Linea k="Alimentos" v={C.racionDe(doc.fecha)?.t} /><Linea k="Raciones" v={miles(e.raciones)} /><Linea k="Lote" v={e.lote} /><Linea k="Vencimiento" v={fechaDoc(e.vence)} /><Linea k="Resultado" v={mayus(e.estado)} />{e.motivos.length > 0 && <><p className="mt-3 font-bold">Observaciones</p><ul className="list-disc pl-5">{e.motivos.map((x) => <li key={x}>{x}</li>)}</ul></>}{e.retiran && <p className="mt-2">El programa retira el lote hasta el {fechaDoc(e.retiran)}.</p>}<p className="mt-3 font-bold">Firman por el comité</p>{f[0].n > 0 && <p>En ausencia de {f[0].n > 1 ? 'la presidencia y la secretaría' : 'la presidencia'}.</p>}{f.map((x, i) => <p key={x.nombre} className="mt-6 text-center"><span className="mx-auto mb-1 block w-40 border-t border-ink" />{x.nombre}<br /><span className="text-muted">{x.cargo}{i ? ', presente' : ''}</span></p>)}</>
+  }
+  if (doc.tipo === 'relacion-movilidad') {
+    const m = d.moviles.find((y) => y.id === doc.id)!
+    return <>{cab(`Movilidad ${m.placa} · ${m.ruta}`)}<Linea k="Conductor" v={`${m.conductor}, DNI ${m.dni}`} /><Linea k="Acompañante" v={m.auxiliar} /><Linea k="Celular" v={m.celular} /><Linea k="Asientos con cinturón" v={m.asientos} />{docsMovil(d, m).map((x) => <Linea key={x.id} k={x.t} v={`Hasta el ${fechaDoc(x.vence)}`} />)}{m.paraderos.map((p) => <div key={p.id}><p className="mt-3 font-bold">{p.nombre}</p><p className="text-muted">Ida {p.ida} · vuelta {p.vuelta}</p><ul className="list-disc pl-5">{Object.entries(m.en).filter(([, x]) => x.paradero === p.id).map(([id, x]) => { const a = alumnoPor(d, id)!; const f = apoderadoPor(d, a.apoderado)!; return <li key={id}>{nombreLista(a)}, {dondeEstudia(d, a)}. {M.TRAMOS.find((y) => y.id === x.tramo)!.t}. {nombreCorto(f)}, {f.celular}</li> })}</ul></div>)}</>
   }
   if (doc.tipo === 'informe') {
     const r = doc.r

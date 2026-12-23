@@ -82,7 +82,7 @@ export function elegirRecojo(d: Datos, dni: string, alumno: string, x: Recojo, s
   if (d.salieron[clave(d, alumno)] && soloHoy) falla(`${a.nombres} ya salió`)
   if (x.modo === 'solo' && !puedeSolo(d, a)) falla('Puede salir sin compañía desde 1.° de secundaria')
   if (x.modo === 'persona' && !personasDe(d, a).some((p) => p.dni === x.quien)) falla('Esa persona no está autorizada')
-  if (x.modo === 'movilidad' && !d.moviles.some((m) => m.id === x.quien)) falla('Elige una movilidad registrada')
+  if (x.modo === 'movilidad' && !d.moviles.some((m) => m.id === x.quien && m.alumnos.includes(alumno))) falla('Primero pide su lugar en la movilidad')
   const recojos = { ...d.recojos, [soloHoy ? clave(d, alumno) : alumno]: { modo: x.modo, quien: x.quien } }
   if (!soloHoy) delete recojos[clave(d, alumno)]
   return { ...d, recojos }

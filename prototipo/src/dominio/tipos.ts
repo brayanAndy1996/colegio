@@ -1,5 +1,5 @@
 export type Nivel = 'inicial' | 'primaria' | 'secundaria'
-export type Rol = 'apoderado' | 'alumno' | 'docente' | 'secretaria' | 'direccion' | 'topico' | 'porteria'
+export type Rol = 'apoderado' | 'alumno' | 'docente' | 'secretaria' | 'direccion' | 'topico' | 'porteria' | 'comedor' | 'movilidad'
 export type Gestion = 'privada' | 'publica'
 export type Periodo = 'bimestre' | 'trimestre'
 export type Tono = 'lav' | 'peach' | 'mint' | 'sky' | 'rose' | 'coral' | 'gris'
@@ -219,7 +219,19 @@ export interface Recojo { modo: ModoRecojo; quien: string }
 export interface Restriccion { id: string; alumno: string; nombre: string; dni: string; documento: string; fecha: string; estado: 'por validar' | 'vigente' | 'levantada'; validada?: { fecha: string; por: string }; intentos: string[] }
 export interface Retiro { id: string; alumno: string; fecha: string; hora: string; motivo: string; origen: 'familia' | 'topico'; quien: string; estado: 'pedido' | 'aprobado' | 'entregado' | 'rechazado'; respuesta?: string }
 export interface SalidaDia { hora: string; modo: ModoRecojo; quien: string; dni?: string; por: string; antes?: string }
-export interface Movil { id: string; sede: string; placa: string; conductor: string; dni: string; auxiliar: string; celular: string; alumnos: string[]; vence: { autorizacion: string; credencial: string; soat: string; revision: string } }
+export interface Paradero { id: string; nombre: string; ida: string; vuelta: string }
+export type Tramo = 'ida' | 'vuelta' | 'ambos'
+/** `alumnos`: quienes regresan a casa en ella. `en`: paradero y tramo de cada uno, también de quien solo va de ida. */
+export interface Movil {
+  id: string; sede: string; placa: string; conductor: string; dni: string; auxiliar: string; auxiliarDni?: string; celular: string; alumnos: string[]; vence: { autorizacion: string; credencial: string; soat: string; revision: string }
+  ruta: string; asientos: number; anio: number; paraderos: Paradero[]; en: Record<string, { paradero: string; tramo: Tramo }>
+}
+export interface Viaje {
+  empieza: string; por: string; /** Paradero en el que está. */ va: number
+  subio: Record<string, string>; no: Record<string, string>; bajo: Record<string, { hora: string; con: string }>
+  llega?: string; recibe?: { hora: string; por: string; n: number }; incidentes: { hora: string; que: string; minutos: number }[]
+}
+export interface PedidoMovil { id: string; alumno: string; movil: string; paradero: string; tramo: Tramo; fecha: string; estado: 'enviado' | 'aceptado' | 'rechazado'; respuesta?: string }
 /** Con `solo` vale únicamente para esa fecha y ese alumno. */
 export interface Autorizado { id: string; nombre: string; parentesco: string; dni: string; celular: string; estado: 'validado' | 'por validar'; solo?: { fecha: string; alumno: string } }
 // ---------- Personal ----------
@@ -280,6 +292,21 @@ export interface Reporte {
 /** Pedido para completar una marca. La original no se toca. */
 export interface Regularizacion { id: string; dni: string; fecha: string; que: 'entrada' | 'salida'; hora: string; motivo: string; estado: 'pedida' | 'aprobada' | 'rechazada'; por?: string }
 export interface Reserva { id: string; ambiente: string; fecha: string; bloque: string; dni: string; quien: string }
+// ---------- Comedor y kiosko ----------
+export type Alergeno = 'mani' | 'leche' | 'huevo' | 'gluten' | 'pescado' | 'mariscos' | 'soya'
+export interface Plato { plato: string; alergenos: Alergeno[] }
+export interface MenuDia extends Plato { entrada: string; bebida: string; otra: Plato }
+export interface Almuerzo { plato: 'menu' | 'otra'; por: string; servido?: string }
+export interface Producto { id: string; t: string; m: number; tipo: 'fresco' | 'preparado' | 'envasado'; alergenos: Alergeno[]; registro?: string; vence?: string }
+export interface Supervision {
+  id: string; fecha: string; tipo: 'programada' | 'por una queja'; con: string; por: string; faltan: string[]; obs: string; plazo?: string
+  respuesta?: { fecha: string; texto: string; archivo: string }; cierra?: string
+}
+export interface QuejaComida { id: string; alumno: string; fecha: string; texto: string; de: string; atendida?: string }
+/** Comité de Alimentación Escolar: uno por nivel y por año. */
+export interface Cae { anio: number; nivel: Nivel; acta: string; miembros: { cargo: string; nombre: string }[] }
+export interface EntregaPae { hora: string; raciones: number; lote: string; vence: string; testigo: string; por: string; estado: 'conforme' | 'con observación' | 'rechazada'; motivos: string[]; retiran?: string }
+
 // ---------- Biblioteca, textos y bienes ----------
 export interface Libro { id: string; titulo: string; autor: string; categoria: string; niveles: Nivel[]; total: number; color: Tono; /** Qué tan pedido es, de 0 a 1. */ pide?: number; /** Se lee en la biblioteca, no sale. */ sala?: boolean }
 export interface Prestamo {
@@ -511,7 +538,20 @@ export interface Datos {
   bajas: Baja[]
   inventarios: Toma[]
   saldos: Record<string, number>
-  limites: Record<string, boolean>
+  limites: Record<string, number> // tope de gasto por día en el kiosko
+  bloqueos: Record<string, string[]> // alumno: productos que su familia no permite
+  menus: Record<string, MenuDia> // fecha: cambios al menú de siempre
+  almuerzos: Record<string, Almuerzo> // fecha|alumno
+  productos: Producto[]
+  concesion: { empresa: string; contrato: string; sanidad: string; manipulacion: string; fumigacion: string } // hasta cuándo vale cada uno
+  supervisiones: Supervision[]
+  quejasComida: QuejaComida[]
+  caes: Cae[]
+  entregasPae: Record<string, EntregaPae> // fecha|nivel
+  consumoPae: Record<string, { n: number; por: string }> // fecha|seccion
+  viajes: Record<string, Viaje> // fecha|movilidad|ida o vuelta
+  noVan: Record<string, string> // fecha|alumno|ida o vuelta: motivo
+  pedidosMovil: PedidoMovil[]
   movimientos: Movimiento[]
 }
 /** `grave`: puede poner en riesgo su vida. `plan`: qué hacer en una crisis. `limite`: lo que no puede hacer. `confirmada`: cuándo la revisó la familia. */
