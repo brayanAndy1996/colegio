@@ -2,14 +2,14 @@
 import { sumarHabiles } from './base.ts'
 import { CONFIG_BASE } from './catalogo.ts'
 import { EJEMPLO, MATEO, ROSA, SOFIA, VALENTINA } from './poblacion.ts'
-import { AUSENTES, alumnosDe2027, cobranza, cuotas, documentosPara, gradoDe, nombreCorto, notaDe, vencidas, type Moroso } from './reglas.ts'
+import { AUSENTES, alumnosDelAnio, cobranza, cuotas, documentosPara, gradoDe, nombreCorto, notaDe, vencidas, type Moroso } from './reglas.ts'
 import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, GradoId, Incidencia, Postulacion, Tarea } from './tipos.ts'
 
 /** Un alumno de ejemplo de esa sección. */
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 10
+export const VERSION = 11
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}` })
@@ -35,6 +35,13 @@ export function datosIniciales(): Datos {
   const d: Datos = {
     version: VERSION,
     hoy: HOY_INICIAL,
+    anio: 2027,
+    apertura: { carpeta: {}, local: {} },
+    nominas: {},
+    carpetas: {},
+    diagnostico: {},
+    informes: {},
+    revision: {},
     config: structuredClone(CONFIG_BASE),
     corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1, fac: 121, nc: 32, bec: 5, acu: 4, dev: 8, res: 42, inc: 16 },
     alumnos: [],
@@ -196,7 +203,7 @@ export function datosIniciales(): Datos {
 
 /** Casos de pagos y cobranza para que cada pantalla tenga algo que atender. */
 function conPagos(d: Datos): Datos {
-  const deben = cobranza(d, alumnosDe2027(d)).morosos.filter((x) => x.a.apoderado !== ROSA.dni)
+  const deben = cobranza(d, alumnosDelAnio(d)).morosos.filter((x) => x.a.apoderado !== ROSA.dni)
   const con = (ids: string) => deben.filter((x) => vencidas(d, x.a).map((c) => c.id).join() === ids)
   const [dos, uno] = [con('p03,p04'), con('p04')]
   const [a1, a2] = dos
@@ -216,7 +223,7 @@ function conPagos(d: Datos): Datos {
     acuerdo('ACU-2027-0002', a1, ['2027-05-10', '2027-06-10', '2027-07-12'], { estado: 'aprobado', fecha: '2027-05-04', resuelto: '2027-05-05', motivo: 'Tuve un gasto de salud en marzo.' }),
   ]
   const dobl = de('central-S3-B', 6)
-  const [c1, c2] = alumnosDe2027(d).filter((a) => a.apoderado !== ROSA.dni && cuotas(d, a).find((c) => c.id === 'p05')?.estado === 'pendiente' && !vencidas(d, a).length)
+  const [c1, c2] = alumnosDelAnio(d).filter((a) => a.apoderado !== ROSA.dni && cuotas(d, a).find((c) => c.id === 'p05')?.estado === 'pendiente' && !vencidas(d, a).length)
   const cobro = (n: number, a: Alumno, hora: string, medio: string): Cobro => ({ id: `cb${n}`, fecha: HOY_INICIAL, hora, quien: nombreCorto(a), alumno: a.id, cuota: 'p05', detalle: 'Pensión de mayo', medio, comprobante: `B001-00${8998 + n}`, monto: d.config.pension[gradoDe(d, a).nivel], caja: 'cj2' })
   const cobros = [cobro(2, c2, '8:40 a. m.', 'Yape'), cobro(1, c1, '8:15 a. m.', 'Efectivo')]
   return {

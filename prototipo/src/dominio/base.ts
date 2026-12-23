@@ -1,4 +1,4 @@
-// Utilidades del dominio: azar repetible, fechas del calendario 2027 y validaciones.
+// Utilidades del dominio: azar repetible, fechas del calendario escolar y validaciones.
 
 /** Número repetible a partir de un texto (los datos de ejemplo salen siempre iguales). */
 export function semilla(s: string): number {
@@ -29,8 +29,8 @@ export const diaSemana = (f: string) => aFecha(f).getUTCDay()
 export const diasEntre = (a: string, b: string) => Math.round((aFecha(b).getTime() - aFecha(a).getTime()) / 86400000)
 export const partes = (f: string) => ({ a: +f.slice(0, 4), m: +f.slice(5, 7), d: +f.slice(8, 10) })
 export const nombreMes = (m: number) => MESES[m - 1]
-/** Mes del año escolar: fuera de marzo a diciembre de 2027 se queda en el más cercano. */
-export const mesEscolar = (hoy: string) => (hoy > '2027-12-31' ? 12 : Math.max(3, +hoy.slice(5, 7)))
+/** Mes del año escolar en curso: fuera de marzo a diciembre se queda en el más cercano. */
+export const mesEscolar = ({ hoy, anio }: { hoy: string; anio: number }) => (hoy > `${anio}-12-31` ? 12 : hoy < `${anio}-03-01` ? 3 : +hoy.slice(5, 7))
 export const ultimoDia = (a: number, m: number) => new Date(Date.UTC(a, m, 0)).getUTCDate()
 
 /** Misma fecha n meses después; si ese mes es más corto, su último día. */
@@ -52,13 +52,17 @@ export function relativa(f: string, hoy: string) {
   return n === 0 ? 'hoy' : n === -1 ? 'ayer' : n === 1 ? 'mañana' : fechaMedia(f)
 }
 
-// ---------- Calendario escolar 2027 ----------
-/** Bloques lectivos de la norma del año escolar 2027. */
+// ---------- Calendario escolar ----------
+/** Bloques lectivos. Los de 2027 son de la norma; los de 2028 son provisionales, con la misma estructura. */
 export const BLOQUES_LECTIVOS = [
   { desde: '2027-03-08', hasta: '2027-07-23' },
   { desde: '2027-08-09', hasta: '2027-12-17' },
+  { desde: '2028-03-13', hasta: '2028-07-21' },
+  { desde: '2028-08-07', hasta: '2028-12-15' },
 ]
-/** Feriados nacionales de 2027 que caen entre lunes y viernes. */
+export const INICIO_CLASES = { 2027: '2027-03-08', 2028: '2028-03-13' }
+export const FIN_CLASES = { 2027: '2027-12-17', 2028: '2028-12-15' }
+/** Feriados nacionales que caen entre lunes y viernes. */
 export const FERIADOS: Record<string, string> = {
   '2027-01-01': 'Año Nuevo',
   '2027-03-25': 'Jueves Santo',
@@ -74,13 +78,24 @@ export const FERIADOS: Record<string, string> = {
   '2027-11-01': 'Todos los Santos',
   '2027-12-08': 'Inmaculada Concepción',
   '2027-12-09': 'Batalla de Ayacucho',
+  '2028-04-13': 'Jueves Santo',
+  '2028-04-14': 'Viernes Santo',
+  '2028-05-01': 'Día del Trabajo',
+  '2028-06-07': 'Batalla de Arica',
+  '2028-06-29': 'San Pedro y San Pablo',
+  '2028-07-28': 'Fiestas Patrias',
+  '2028-08-30': 'Santa Rosa de Lima',
+  '2028-11-01': 'Todos los Santos',
+  '2028-12-08': 'Inmaculada Concepción',
+  '2028-12-25': 'Navidad',
+  '2029-01-01': 'Año Nuevo',
 }
 export const esHabil = (f: string) => ![0, 6].includes(diaSemana(f)) && !FERIADOS[f]
 export const esLectivo = (f: string) => esHabil(f) && BLOQUES_LECTIVOS.some((b) => f >= b.desde && f <= b.hasta)
 
 export function siguienteLectivo(f: string) {
   let x = sumarDias(f, 1)
-  while (!esLectivo(x) && x < '2027-12-17') x = sumarDias(x, 1)
+  while (!esLectivo(x) && x < FIN_CLASES[2028]) x = sumarDias(x, 1)
   return x
 }
 export function sumarHabiles(f: string, n: number) {
@@ -92,7 +107,12 @@ export function sumarHabiles(f: string, n: number) {
   return x
 }
 /** Días hábiles que quedan hasta la fecha (negativo si ya pasó). */
+const contados = new Map<string, number>()
 export function habilesHasta(hoy: string, limite: string) {
+  // Se pregunta por las mismas fechas para cada alumno: se cuenta una vez
+  const clave = hoy + limite
+  const ya = contados.get(clave)
+  if (ya !== undefined) return ya
   const adelante = limite >= hoy
   let [x, n] = [adelante ? hoy : limite, 0]
   const fin = adelante ? limite : hoy
@@ -100,6 +120,7 @@ export function habilesHasta(hoy: string, limite: string) {
     x = sumarDias(x, 1)
     if (esHabil(x)) n++
   }
+  contados.set(clave, adelante ? n : -n)
   return adelante ? n : -n
 }
 export function lectivosEntre(desde: string, hasta: string) {
@@ -110,17 +131,32 @@ export function lectivosEntre(desde: string, hasta: string) {
 
 /** Periodos definidos por el colegio dentro de los bloques lectivos. */
 export const PERIODOS = {
-  bimestre: [
-    { n: 'I', desde: '2027-03-08', hasta: '2027-05-07' },
-    { n: 'II', desde: '2027-05-10', hasta: '2027-07-23' },
-    { n: 'III', desde: '2027-08-09', hasta: '2027-10-07' },
-    { n: 'IV', desde: '2027-10-11', hasta: '2027-12-17' },
-  ],
-  trimestre: [
-    { n: 'I', desde: '2027-03-08', hasta: '2027-06-04' },
-    { n: 'II', desde: '2027-06-08', hasta: '2027-09-10' },
-    { n: 'III', desde: '2027-09-13', hasta: '2027-12-17' },
-  ],
+  2027: {
+    bimestre: [
+      { n: 'I', desde: '2027-03-08', hasta: '2027-05-07' },
+      { n: 'II', desde: '2027-05-10', hasta: '2027-07-23' },
+      { n: 'III', desde: '2027-08-09', hasta: '2027-10-07' },
+      { n: 'IV', desde: '2027-10-11', hasta: '2027-12-17' },
+    ],
+    trimestre: [
+      { n: 'I', desde: '2027-03-08', hasta: '2027-06-04' },
+      { n: 'II', desde: '2027-06-08', hasta: '2027-09-10' },
+      { n: 'III', desde: '2027-09-13', hasta: '2027-12-17' },
+    ],
+  },
+  2028: {
+    bimestre: [
+      { n: 'I', desde: '2028-03-13', hasta: '2028-05-12' },
+      { n: 'II', desde: '2028-05-15', hasta: '2028-07-21' },
+      { n: 'III', desde: '2028-08-07', hasta: '2028-10-06' },
+      { n: 'IV', desde: '2028-10-09', hasta: '2028-12-15' },
+    ],
+    trimestre: [
+      { n: 'I', desde: '2028-03-13', hasta: '2028-06-09' },
+      { n: 'II', desde: '2028-06-12', hasta: '2028-09-08' },
+      { n: 'III', desde: '2028-09-11', hasta: '2028-12-15' },
+    ],
+  },
 }
 
 // ---------- Validaciones de formularios ----------

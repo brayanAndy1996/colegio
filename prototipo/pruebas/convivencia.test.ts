@@ -53,7 +53,7 @@ test('tardanzas: la justificada no cuenta, y la cuarta del bimestre es falta gra
   assert.equal(C.porReiteracion(ok, [a]).length, 0)
   const [r] = C.registrarCaso(d, { ...base, tipo: 'conducta', falta: 'gd', alumnos: [MATEO], papeles: { [MATEO]: 'responsable' }, descripcion: 'Cuatro tardanzas sin justificar.' })
   assert.equal(C.porReiteracion(r, [a]).length, 0, 'no se registra dos veces')
-  assert.ok(C.porReiteracion(en('2027-07-19'), R.alumnosDe2027(D)).every((x) => R.gradoDe(D, x.a).nivel !== 'inicial'), 'en inicial no es falta del niño')
+  assert.ok(C.porReiteracion(en('2027-07-19'), R.alumnosDelAnio(D)).every((x) => R.gradoDe(D, x.a).nivel !== 'inicial'), 'en inicial no es falta del niño')
 })
 
 test('ausencias seguidas: familia, DEMUNA a los 15 días y retiro a los 60', () => {
@@ -72,7 +72,7 @@ test('ausencias seguidas: familia, DEMUNA a los 15 días y retiro a los 60', () 
 })
 
 test('puerta: ingreso tarde y salida antes de hora con quien recoge', () => {
-  const falto = R.alumnosDe2027(D).find((a) => R.marcaDe(D, a, D.hoy)?.e === 'falta' && !R.AUSENTES[a.id])!
+  const falto = R.alumnosDelAnio(D).find((a) => R.marcaDe(D, a, D.hoy)?.e === 'falta' && !R.AUSENTES[a.id])!
   assert.throws(() => S.registrarIngreso(D, falto.id, '07:50', 'Secretaría'), /8:01/)
   const d = S.registrarIngreso(D, falto.id, '09:15', 'Secretaría')
   assert.deepEqual(R.marcaDe(d, al(d, falto.id), D.hoy), { e: 'tardanza', h: '9:15' })

@@ -5,7 +5,7 @@ import { toast } from '@heroui/react'
 import { empleado } from './dominio/catalogo'
 import { VERSION, datosIniciales } from './dominio/inicio'
 import { MATEO } from './dominio/poblacion'
-import { alumnoPor, apoderadoPor, avisosDe, hijosDe, iniciales, todasSecciones } from './dominio/reglas'
+import { alumnoActual, apoderadoPor, avisosDe, hijosDe, iniciales, todasSecciones } from './dominio/reglas'
 import type { Alumno, Aviso, Config, Datos, Persona, Rol, Seccion } from './dominio/tipos'
 
 const PERMISOS = {
@@ -25,7 +25,7 @@ const PERMISOS = {
   alumnos: ['docente', 'secretaria', 'direccion'], convivencia: ['apoderado', 'alumno', 'docente', 'direccion'],
   admision: ['secretaria', 'direccion'], cobranza: ['secretaria', 'direccion'],
   topico: ['secretaria', 'direccion'], personal: ['docente', 'direccion'], ambientes: ['docente', 'direccion'],
-  horarios: ['direccion'], plan: ['direccion'], reportes: ['direccion'], configuracion: ['direccion'],
+  apertura: ['docente', 'secretaria', 'direccion'], horarios: ['direccion'], plan: ['direccion'], reportes: ['direccion'], configuracion: ['direccion'],
 } satisfies Record<string, Rol[] | null>
 export type Ruta = keyof typeof PERMISOS
 const esRuta = (x: string): x is Ruta => x in PERMISOS
@@ -154,7 +154,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const dni = v.sesion?.dni ?? ''
     const rol = v.sesion?.rol ?? 'apoderado'
     const hijos = rol === 'apoderado' ? hijosDe(d, dni) : []
-    const alumno = rol === 'alumno' ? alumnoPor(d, dni) : (hijos.find((h) => h.id === v.hijo) ?? hijos.find((h) => h.id === MATEO) ?? hijos[0])
+    const alumno = rol === 'alumno' ? alumnoActual(d, dni) : (hijos.find((h) => h.id === v.hijo) ?? hijos.find((h) => h.id === MATEO) ?? hijos[0])
     const p = empleado(dni) ?? (rol === 'alumno' && alumno ? { dni, nombres: alumno.nombres, apellidos: alumno.apellidos, celular: '', correo: '' } : apoderadoPor(d, dni)) ?? { dni, nombres: 'Invitado', apellidos: '', celular: '', correo: '' }
     const cargo = empleado(dni)?.cargo ?? (rol === 'alumno' ? 'Estudiante' : (apoderadoPor(d, dni)?.parentesco ?? ''))
     const privada = d.config.gestion === 'privada'
@@ -170,7 +170,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [d, v, hacer, ir, entrar, salir, reiniciar, ver, configurar])
 
   // Si la cuenta dejó de existir (por ejemplo, al restablecer los datos en otra pestaña), se cierra la sesión
-  const sinCuenta = !!v.sesion && !empleado(v.sesion.dni) && !apoderadoPor(d, v.sesion.dni) && !alumnoPor(d, v.sesion.dni)
+  const sinCuenta = !!v.sesion && !empleado(v.sesion.dni) && !apoderadoPor(d, v.sesion.dni) && !alumnoActual(d, v.sesion.dni)
   useEffect(() => { if (sinCuenta) salir() }, [sinCuenta, salir])
 
   return <AppCtx.Provider value={valor}>{children}</AppCtx.Provider>

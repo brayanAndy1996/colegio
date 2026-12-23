@@ -7,7 +7,7 @@ import * as A from '../dominio/acciones'
 import { enumerar, fechaCorta, fechaMedia, iso, mayus, mesEscolar, nombreMes, partes, relativa, semilla, soles, sumarHabiles, sumarMeses } from '../dominio/base'
 import { NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
 import * as P from '../dominio/pagos'
-import { acuerdosDe, alumnoPor, alumnosDe2027, apoderadoPor, cobranza, cuotas, dondeEstudia, gradoDe, nombreCorto, pausaCobro, plazo, seccionPor, vencidas as vencidasDe } from '../dominio/reglas'
+import { acuerdosDe, alumnoPor, alumnosDelAnio, apoderadoPor, cobranza, cuotas, dondeEstudia, gradoDe, nombreCorto, pausaCobro, plazo, seccionPor, vencidas as vencidasDe } from '../dominio/reglas'
 import type { Alumno, Beca, Cobro, Cuota, TipoBeca, TipoGestion } from '../dominio/tipos'
 import { Cronograma, useSeleccion } from '../components/Cuotas'
 import { Documento, type Doc } from '../components/Documentos'
@@ -41,7 +41,7 @@ export function Cobranza() {
 
 const useAlumnos = () => {
   const { d, sede } = useApp()
-  return useMemo(() => alumnosDe2027(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede), [d, sede])
+  return useMemo(() => alumnosDelAnio(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede), [d, sede])
 }
 const Barra = ({ t, pct, v, color = 'bg-accent' }: { t: string; pct: number; v: string; color?: string }) => (
   <div className="flex items-center gap-3"><span className="w-28 shrink-0 text-sm font-semibold">{t}</span><span className="h-3 flex-1 overflow-hidden rounded-full bg-lav-50"><span className={`block h-full rounded-full ${color}`} style={{ width: `${pct}%` }} /></span><span className="w-24 text-right text-sm font-bold tabular">{v}</span></div>
@@ -52,7 +52,7 @@ function Resumen() {
   const { d, multiSede, ir } = useApp()
   const al = useAlumnos()
   const { r, meses, niveles } = useMemo(() => ({
-    r: cobranza(d, al), meses: P.porMes(d, al, mesEscolar(d.hoy)),
+    r: cobranza(d, al), meses: P.porMes(d, al, mesEscolar(d)),
     niveles: NIVELES.filter((n) => d.config.niveles[n]).map((n) => { const x = al.filter((a) => gradoDe(d, a).nivel === n); return { n, total: x.length, debe: x.filter((a) => vencidasDe(d, a).length).length } }),
   }), [d, al])
   const pct = r.esperado ? Math.round((r.recaudado / r.esperado) * 100) : 0
@@ -62,7 +62,7 @@ function Resumen() {
     <>
       {multiSede && <div className="mb-3"><SelectorSede compacto /></div>}
       <div className="rounded-[28px] bg-lav-100 p-5">
-        <p className="text-sm font-semibold text-lav-600">Pensiones de {nombreMes(mesEscolar(d.hoy))}</p>
+        <p className="text-sm font-semibold text-lav-600">Pensiones de {nombreMes(mesEscolar(d))}</p>
         <p className="mt-1 text-[32px] font-extrabold leading-none tracking-tight tabular">{soles(r.recaudado)}</p><p className="mt-1.5 text-sm text-muted">de {soles(r.esperado)} por cobrar este mes</p>
         <ProgressBar aria-label="Recaudación del mes" value={pct} className="mt-4" color="success"><ProgressBar.Track className="bg-white"><ProgressBar.Fill /></ProgressBar.Track></ProgressBar>
         <p className="mt-2 text-sm font-semibold">{pct}% cobrado{r.becas > 0 && ` · ${soles(r.becas)} en becas`}</p>

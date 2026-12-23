@@ -1,12 +1,13 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { UNSAFE_PortalProvider } from 'react-aria'
-import { Button, Checkbox, CheckboxGroup, Drawer, Toast, ToggleButton, ToggleButtonGroup } from '@heroui/react'
+import { Button, Checkbox, CheckboxGroup, Drawer, Spinner, Toast, ToggleButton, ToggleButtonGroup, toast } from '@heroui/react'
 import { CalendarArrowUp, RotateCcw, Sparkles } from 'lucide-react'
 import { useApp } from './store'
 import { irADia, pasarDia } from './dominio/acciones'
-import { fechaCorta, fechaLarga, mayus, sumarHabiles } from './dominio/base'
+import { pasosHasta2028 } from './dominio/apertura'
+import { fechaCorta, fechaLarga, mayus, partes, sumarHabiles } from './dominio/base'
 import { NIVELES, NIVEL_NOMBRE, SEDES_BASE } from './dominio/catalogo'
-import { hitos } from './dominio/reglas'
+import { hitos, nivelesAbiertos, sedesAbiertas } from './dominio/reglas'
 import { DemoCtx, MenuProvider } from './components/ui'
 import { Bienvenida, CUENTAS, Ingreso, Perfil } from './screens/Acceso'
 import { AsistenciaFamilia, InicioFamilia, NotasFamilia } from './screens/Familia'
@@ -18,6 +19,7 @@ import { InicioDocente, RegistroNotas, TomarAsistencia } from './screens/Docente
 import { Cierre } from './screens/Cierre'
 import { Configuracion, InicioDireccion } from './screens/Direccion'
 import { Postular, Ratificacion, Seguimiento } from './screens/Matricula'
+import { Apertura } from './screens/Apertura'
 import { Plan } from './screens/Plan'
 import { Admision, InicioSecretaria } from './screens/Secretaria'
 import { Directorio, FichaFamilia } from './screens/Alumnos'
@@ -29,7 +31,7 @@ import { Biblioteca, Comedor, Movilidad } from './screens/Vida'
 import { Ambientes, Personal, Reportes, Topico } from './screens/Operacion'
 
 function Ruteo() {
-  const { ruta, rol, alumno } = useApp()
+  const { d, ruta, rol, alumno } = useApp()
   switch (ruta) {
     case 'bienvenida': return <Bienvenida />
     case 'ingreso': return <Ingreso />
@@ -46,7 +48,8 @@ function Ruteo() {
     case 'notas': return <NotasFamilia />
     case 'registro': return <RegistroNotas />
     case 'cierre': return <Cierre />
-    case 'plan': return <Plan />
+    case 'apertura': return <Apertura />
+    case 'plan': return d.anio === 2027 ? <Plan /> : <Apertura />
     case 'tareas': return <Tareas />
     case 'pagos': return <Pagos key={alumno?.id} />
     case 'horario': return <Horario />
@@ -76,12 +79,33 @@ function Ruteo() {
   }
 }
 
+/** Hasta aquí llega el calendario de la prueba. */
+const FIN_PRUEBA = '2029-02-16'
 const Grupo = ({ titulo, children }: { titulo: string; children: ReactNode }) => <div className="flex flex-col gap-2"><p className="text-sm font-bold">{titulo}</p>{children}</div>
 
 /** Controles de la prueba: con quién entrar, qué día es y qué tipo de colegio se simula. */
 function PanelPrueba({ listo }: { listo?: () => void }) {
-  const { d, dni, entrar, hacer, configurar, reiniciar, ver } = useApp()
+  const { d, dni, entrar, hacer, configurar, ir, reiniciar, sesion, ver } = useApp()
   const [seguro, setSeguro] = useState(false)
+  const [preparando, setPreparando] = useState('')
+  // El plan, los horarios y la matrícula se completan por partes para que la pantalla siga respondiendo
+  const vivo = useRef(true)
+  useEffect(() => { vivo.current = true; return () => { vivo.current = false } }, [])
+  const abrir2028 = () => {
+    const t = pasosHasta2028(d)
+    const seguir = () => {
+      if (!vivo.current) return // se cerró el panel: no se cambia nada
+      try {
+        const x = t.next()
+        if (!x.done) { setPreparando(x.value); setTimeout(seguir, 0); return }
+        const ok = hacer((y) => { if (y !== d) throw new Error('Cambiaste algo mientras se preparaba el año. Inténtalo otra vez.'); return x.value }, 'Hoy es el primer día de clases de 2028', 'El año 2027 quedó archivado.')
+        if (ok) { if (sesion) ir('inicio'); listo?.() }
+      } catch (e) { toast.warning((e as Error).message) }
+      setPreparando('')
+    }
+    setPreparando('Empezando')
+    setTimeout(seguir, 30)
+  }
   const c = d.config
   const niveles = NIVELES.filter((n) => c.niveles[n])
   const grupo = '[&_.toggle-button:not([data-selected=true])]:bg-white'
@@ -99,14 +123,19 @@ function PanelPrueba({ listo }: { listo?: () => void }) {
         </div>
       </Grupo>
       <Grupo titulo={mayus(fechaLarga(d.hoy))}>
-        <Button variant="secondary" fullWidth className="bg-white" isDisabled={d.hoy >= '2028-02-14'} onPress={() => hacer(pasarDia, `Hoy es ${fechaLarga(sumarHabiles(d.hoy, 1))}`)}><CalendarArrowUp className="size-4" /> Pasar al siguiente día hábil</Button>
-        {hitos(d).map((h) => <button key={h.f} type="button" onClick={() => hacer((x) => irADia(x, h.f), `Hoy es ${fechaLarga(h.f)}`)} className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2.5 text-left text-sm hover:bg-lav-200"><span className="font-semibold">{h.t}</span><span className="shrink-0 text-muted">{fechaCorta(h.f)}{h.f > '2028' ? ' 2028' : ''}</span></button>)}
+        <Button variant="secondary" fullWidth className="bg-white" isDisabled={d.hoy >= FIN_PRUEBA || !!preparando} onPress={() => hacer(pasarDia, `Hoy es ${fechaLarga(sumarHabiles(d.hoy, 1))}`)}><CalendarArrowUp className="size-4" /> Pasar al siguiente día hábil</Button>
+        {hitos(d).map((h) => (
+          <button key={h.f} type="button" disabled={!!preparando} onClick={() => (h.completa ? abrir2028() : hacer((x) => irADia(x, h.f), `Hoy es ${fechaLarga(h.f)}`))} className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2.5 text-left text-sm hover:bg-lav-200 disabled:opacity-60">
+            <span className="min-w-0"><span className="block font-semibold">{h.t}</span>{h.completa && <span className="block text-xs text-muted" role="status">{preparando ? `${preparando}…` : 'Completa solo lo que falte'}</span>}</span>
+            {h.completa && preparando ? <Spinner size="sm" /> : <span className="shrink-0 text-muted">{fechaCorta(h.f)}{partes(h.f).a !== d.anio ? ` ${partes(h.f).a}` : ''}</span>}
+          </button>
+        ))}
       </Grupo>
       <Grupo titulo="Colegio">
         <ToggleButtonGroup fullWidth disallowEmptySelection className={grupo} selectedKeys={[c.gestion]} onSelectionChange={(k) => configurar({ gestion: [...k][0] as 'privada' })} aria-label="Tipo de gestión"><ToggleButton id="privada">Privado</ToggleButton><ToggleButton id="publica"><ToggleButtonGroup.Separator />Público</ToggleButton></ToggleButtonGroup>
-        <ToggleButtonGroup fullWidth disallowEmptySelection className={grupo} selectedKeys={[c.sedes.length > 1 ? 'varias' : 'una']} onSelectionChange={(k) => { ver({ sede: 'todas' }); configurar({ sedes: [...k][0] === 'una' ? [SEDES_BASE[0]] : SEDES_BASE }) }} aria-label="Sedes"><ToggleButton id="una">Una sede</ToggleButton><ToggleButton id="varias"><ToggleButtonGroup.Separator />Varias sedes</ToggleButton></ToggleButtonGroup>
+        <ToggleButtonGroup fullWidth disallowEmptySelection className={grupo} selectedKeys={[c.sedes.length > 1 ? 'varias' : 'una']} onSelectionChange={(k) => { ver({ sede: 'todas' }); configurar({ sedes: [...k][0] === 'una' ? [SEDES_BASE[0]] : SEDES_BASE.filter((s) => !d.curso || sedesAbiertas(d).has(s.id)) }) }} aria-label="Sedes"><ToggleButton id="una">Una sede</ToggleButton><ToggleButton id="varias"><ToggleButtonGroup.Separator />Varias sedes</ToggleButton></ToggleButtonGroup>
         <CheckboxGroup aria-label="Niveles" value={niveles} onChange={(v) => v.length && configurar({ niveles: { inicial: v.includes('inicial'), primaria: v.includes('primaria'), secundaria: v.includes('secundaria') } })}>
-          <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">{NIVELES.map((n) => <Checkbox key={n} value={n}><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>{NIVEL_NOMBRE[n]}</Checkbox.Content></Checkbox>)}</div>
+          <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">{nivelesAbiertos(d).map((n) => <Checkbox key={n} value={n}><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>{NIVEL_NOMBRE[n]}</Checkbox.Content></Checkbox>)}</div>
         </CheckboxGroup>
       </Grupo>
       <Grupo titulo="Datos">

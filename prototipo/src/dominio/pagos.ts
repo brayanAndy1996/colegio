@@ -110,7 +110,7 @@ export function pedirBeca(d: Datos, f: { alumno: string; tipo: TipoBeca; motivo:
     if (!f.hecho || f.hecho > d.hoy) falla('Indica la fecha en que ocurrió')
     if (!f.jurada) falla('Falta la declaración jurada')
   }
-  const id = cod('BEC', 2027, d.corr.bec)
+  const id = cod('BEC', d.anio, d.corr.bec)
   const x: Beca = {
     id, alumno: a.id, tipo: f.tipo, pct: f.tipo === 'orfandad' ? 100 : 50, desde: f.tipo === 'orfandad' ? f.hecho! : iso(partes(d.hoy).a, partes(d.hoy).m, 1), estado: 'pendiente',
     motivo: f.motivo.trim(), sustento: f.sustento, jurada: f.jurada, pide: dni, fecha: d.hoy, limite: sumarHabiles(d.hoy, 10),
@@ -120,7 +120,7 @@ export function pedirBeca(d: Datos, f: { alumno: string; tipo: TipoBeca; motivo:
 /** Aplica una beca. Si alcanza cuotas ya pagadas, las anula y deja la devolución por pagar. */
 function aplicarBeca(d: Datos, b: Beca): Datos {
   const a = alumnoPor(d, b.alumno)!
-  const resolucion = `RD-2027-${String(d.corr.res).padStart(3, '0')}`
+  const resolucion = `RD-${d.anio}-${String(d.corr.res).padStart(3, '0')}`
   const alcanza = cuotas(d, a).filter((c) => c.pago && cubre({ ...b, estado: 'aprobada' }, c.id, c.vence))
   const pagadas = b.tipo === 'orfandad' ? alcanza : []
   const nueva: Beca = { ...b, estado: 'aprobada', resolucion, resuelta: d.hoy }
@@ -141,7 +141,7 @@ export function resolverBeca(d: Datos, id: string, que: 'aprobar' | 'observar' |
     if (b.tipo === 'orfandad') return aplicarBeca(d, { ...b, pct: 100 })
     const pct = f.pct ?? b.pct
     if (!(pct >= 5 && pct <= 100)) falla('El beneficio va de 5% a 100%')
-    return aplicarBeca(d, { ...b, pct, desde: f.desde ?? b.desde, hasta: '2027-12-31', respuesta: f.respuesta })
+    return aplicarBeca(d, { ...b, pct, desde: f.desde ?? b.desde, hasta: `${d.anio}-12-31`, respuesta: f.respuesta })
   }
   const texto = (f.respuesta ?? '').trim()
   if (texto.length < 10) falla(que === 'observar' ? 'Indica qué documento falta' : 'Explica el motivo')
@@ -160,8 +160,8 @@ export function otorgarBeca(d: Datos, f: { alumno: string; tipo: TipoBeca; pct: 
   if (becaEnCurso(d, f.alumno)) falla('Hay una solicitud de la familia por responder')
   if (!(f.pct >= 5 && f.pct <= 100)) falla('El beneficio va de 5% a 100%')
   if (f.motivo.trim().length < 5) falla('Escribe el motivo')
-  const id = cod('BEC', 2027, d.corr.bec)
-  return [aplicarBeca({ ...d, corr: { ...d.corr, bec: d.corr.bec + 1 } }, { id, alumno: f.alumno, tipo: f.tipo, pct: f.pct, desde: f.desde, hasta: '2027-12-31', estado: 'aprobada', motivo: f.motivo.trim(), sustento: '', pide: dni, fecha: d.hoy, limite: d.hoy }), id]
+  const id = cod('BEC', d.anio, d.corr.bec)
+  return [aplicarBeca({ ...d, corr: { ...d.corr, bec: d.corr.bec + 1 } }, { id, alumno: f.alumno, tipo: f.tipo, pct: f.pct, desde: f.desde, hasta: `${d.anio}-12-31`, estado: 'aprobada', motivo: f.motivo.trim(), sustento: '', pide: dni, fecha: d.hoy, limite: d.hoy }), id]
 }
 /** Termina un beneficio al cierre del mes. */
 export function terminarBeca(d: Datos, id: string, motivo: string): Datos {
@@ -193,9 +193,9 @@ export function pedirAcuerdo(d: Datos, alumno: string, f: { n: number; primera: 
   if (!s.cuotas.length) falla('No hay pensiones vencidas')
   if (f.n < 2 || f.n > d.config.cobranza.partes) falla(`El acuerdo puede tener de 2 a ${d.config.cobranza.partes} cuotas`)
   if (f.primera <= d.hoy || diasEntre(d.hoy, f.primera) > 15) falla('La primera cuota se paga dentro de los próximos 15 días')
-  if (s.partes.at(-1)!.vence > '2028-02-29') falla('El acuerdo debe terminar antes del año escolar 2028: elige menos cuotas')
+  if (s.partes.at(-1)!.vence > `${d.anio + 1}-02-28`) falla(`El acuerdo debe terminar antes del año escolar ${d.anio + 1}: elige menos cuotas`)
   if (f.motivo.trim().length < 10) falla('Cuéntanos por qué lo necesitas')
-  const id = cod('ACU', 2027, d.corr.acu)
+  const id = cod('ACU', d.anio, d.corr.acu)
   const x: Acuerdo = { id, alumno, cuotas: s.cuotas, conceptos: s.conceptos, capital: s.capital, interes: s.interes, partes: s.partes, motivo: f.motivo.trim(), pide: dni, fecha: d.hoy, estado: 'pendiente' }
   return [avisar({ ...d, corr: { ...d.corr, acu: d.corr.acu + 1 }, acuerdos: [x, ...d.acuerdos] }, DIRECCION, 'Acuerdo de pago por aprobar', `${nombreCorto(a)} · ${soles(s.total)} en ${f.n} cuotas`, { ruta: 'cobranza' }), id]
 }

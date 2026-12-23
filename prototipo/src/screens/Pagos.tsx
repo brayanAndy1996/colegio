@@ -5,7 +5,7 @@ import { useApp } from '../store'
 import * as A from '../dominio/acciones'
 import { enumerar, fechaCorta, fechaDoc, fechaMedia, mayus, relativa, semilla, soles, soloDigitos, sumarDias, sumarHabiles } from '../dominio/base'
 import * as P from '../dominio/pagos'
-import { acuerdosDe, becasDe, cuotas, depositosDe, interesAl, nombreCorto, vencidas as vencidasDe } from '../dominio/reglas'
+import { acuerdosDe, alumnoActual, becasDe, cuotas, depositosDe, interesAl, nombreCorto, vencidas as vencidasDe } from '../dominio/reglas'
 import type { Alumno, TipoBeca } from '../dominio/tipos'
 import { Cronograma, useSeleccion } from '../components/Cuotas'
 import { Documento, type Doc } from '../components/Documentos'
@@ -73,6 +73,7 @@ export function Pagos() {
         {vencidas.length > 0 && !enAcuerdo && <Fila icono={<HandCoins className="size-5" />} titulo="Pedir un acuerdo de pago" detalle="Divide lo vencido en cuotas" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => setHoja('acuerdo')} />}
         {!P.becaEnCurso(d, a.id) && !P.becaVigente(d, a.id) && <Fila icono={<HeartHandshake className="size-5" />} color="bg-rose-100 text-rose-700" titulo="Pedir una beca" detalle="Por orfandad o situación económica" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => setHoja('beca')} />}
         <Fila icono={<FileText className="size-5" />} color="bg-sky-100 text-sky-700" titulo="Estado de cuenta" detalle="Para copiar o imprimir" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => setDoc({ tipo: 'estado-cuenta', alumno: a.id })} />
+        {d.previo && alumnoActual(d.previo, a.id) && <Fila icono={<FileText className="size-5" />} titulo="Estado de cuenta 2027" detalle="Como quedó al cerrar el año" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => setDoc({ tipo: 'estado-cuenta', alumno: a.id, archivo: true })} />}
       </div>
       <Alert className="mt-4"><Alert.Indicator><ShieldCheck className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>Una deuda nunca bloquea clases, evaluaciones ni libretas. Si algo no está bien, usa el <button type="button" className="font-semibold text-lav-600" onClick={() => ir('tramites', 'libro')}>Libro de Reclamaciones</button>.</Alert.Description></Alert.Content></Alert>
 

@@ -170,7 +170,10 @@ export interface Prestamo { id: string; libro: string; alumno: string; vence: st
 export interface Movimiento { id: string; alumno: string; detalle: string; fecha: string; hora: string; monto: number }
 
 // ---------- Horarios ----------
+/** Con qué límites se armó un horario. Se revisa siempre con los suyos. */
+export interface LimitesHorario { losa: number; maxHoras: number }
 export interface VersionHorario {
+  limites?: LimitesHorario
   id: string; sede: string; desde: string; publicado: string; por: string
   celdas: Record<string, string> // seccion → códigos de área, hora por hora
   docentes: Record<string, string> // seccion|area → DNI, solo lo que cambió
@@ -223,10 +226,38 @@ export interface Config {
   cobranza: { interes: boolean; retiene: boolean; partes: number }
 }
 
+// ---------- Apertura del año 2028 ----------
+/** Lo que se hace antes de abrir el año. */
+export interface Apertura {
+  matricula?: string // fecha en que se cerró la matrícula
+  carpeta: Record<string, string> // documento → archivo
+  enviada?: string
+  local: Record<string, { fecha: string; por: string }> // sede|requisito
+}
+/** Con qué arranca 2028: lo que salió del plan y de la matrícula. */
+export interface Curso {
+  abierto: string; por: string
+  secciones: Seccion[]; docentes: Record<string, string>; celdas: Record<string, Record<string, string>>; equipo: Record<string, string[]>; limites: Record<string, LimitesHorario>
+  nomina: Record<string, string> // alumno → sección
+  ingresan: Record<string, number> // sección → nuevos simulados
+  saldos: Record<string, number> // deuda de 2027 que sigue pendiente
+  condicionales: Record<string, string>
+}
+export type NivelDx = 'inicio' | 'proceso' | 'logrado'
+
 /** Todo lo que se guarda. Lo que no está aquí se calcula. */
 export interface Datos {
   version: number
   hoy: string
+  anio: Anio // año escolar en curso
+  apertura: Apertura
+  curso?: Curso // solo desde que se abre 2028
+  previo?: Datos // 2027 completo, tal como quedó
+  nominas: Record<string, string> // sección → nómina aprobada en SIAGIE
+  carpetas: Record<string, string> // apoderado → fecha en que la recibió
+  diagnostico: Record<string, NivelDx> // alumno|área
+  informes: Record<string, { texto: string; fecha: string; por: string }> // alumno → recomendaciones para su docente del año siguiente
+  revision: Record<string, string> // sección → cuándo revisó la tutoría esa información
   config: Config
   corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat' | 'fac' | 'nc' | 'bec' | 'acu' | 'dev' | 'res' | 'inc', number>
   alumnos: Alumno[] // matriculados durante la prueba

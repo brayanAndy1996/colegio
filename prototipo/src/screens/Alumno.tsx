@@ -49,7 +49,7 @@ export function Carne() {
   return (
     <Pantalla encabezado={<Encabezado titulo="Carné digital" />}>
       <div className="overflow-hidden rounded-[32px] bg-white shadow-sm">
-        <div className="bg-accent px-5 pb-12 pt-5 text-white"><p className="text-sm font-semibold text-white/80">{nombreColegio}</p><p className="text-lg font-extrabold">Carné de estudiante 2027</p></div>
+        <div className="bg-accent px-5 pb-12 pt-5 text-white"><p className="text-sm font-semibold text-white/80">{nombreColegio}</p><p className="text-lg font-extrabold">Carné de estudiante {d.anio}</p></div>
         <div className="-mt-9 flex flex-col items-center px-5 pb-6">
           <Avatar className="size-20 text-2xl ring-4 ring-white" variant="soft" color="accent"><Avatar.Fallback>{iniciales(a)}</Avatar.Fallback></Avatar>
           <p className="mt-3 text-center text-xl font-extrabold">{a.nombres} {a.apellidos}</p><p className="text-sm text-muted">{dondeEstudia(d, a)}</p>

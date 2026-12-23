@@ -56,7 +56,10 @@ export const PERSONAL: Empleado[] = [
 const PLANTEL = new Map<string, Empleado>()
 export const empleado = (dni: string) => PERSONAL.find((x) => x.dni === dni) ?? PLANTEL.get(dni)
 /** Agrega al personal a alguien contratado durante la prueba, o una plaza por cubrir. */
-export const registrarPersonal = (x: Empleado) => { PLANTEL.set(x.dni, x) }
+const TEMPORAL = new Set<string>()
+export const registrarPersonal = (x: Empleado) => { PLANTEL.set(x.dni, x); TEMPORAL.add(x.dni) }
+/** Ya trabajaba en el colegio al empezar la prueba. */
+export const esDePlanta = (dni: string) => !!empleado(dni) && !TEMPORAL.has(dni)
 /** Cuentas de docente que se manejan a mano en la prueba; a los demás los simula el sistema. */
 export const CUENTAS_DOCENTE = ['99200001', '99200002']
 

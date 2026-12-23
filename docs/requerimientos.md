@@ -1,6 +1,6 @@
 # Requerimientos y reglas del sistema
 
-Lo que el sistema debe cumplir y cómo lo resuelve la versión de prueba. Última revisión: 22 de diciembre de 2026.
+Lo que el sistema debe cumplir y cómo lo resuelve la versión de prueba. Última revisión: 23 de diciembre de 2026.
 
 **De dónde sale cada regla**
 
@@ -16,9 +16,9 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 | --- | --- |
 | Familia | Postula, paga, pide becas y acuerdos de pago, justifica faltas, autoriza, ve notas y tareas, pide constancias, reclama |
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, reporta un hecho a dirección, usa el carné, la biblioteca y el comedor |
-| Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, crea tareas, envía comunicados, registra faltas y reconocimientos |
+| Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, crea tareas, envía comunicados, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar |
 | Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, planifica el año siguiente, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, aprueba permisos, configura |
+| Dirección | Ve indicadores, planifica y abre el año siguiente, aprueba las nóminas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, aprueba permisos, configura |
 
 ## 2. Matrícula de un alumno nuevo
 
@@ -163,6 +163,28 @@ Pasos: secciones y vacantes → alumnos por sección → docentes → horario �
 
 En la prueba, las familias simuladas responden de a poco desde que se informan los costos: cerca del 5% dice que no continúa. Ese porcentaje es inventado y no sirve para estimar un caso real.
 
+### 3.6. Inicio del año
+
+Antes de abrir: cerrar 2027 → plan 2028 → matrícula → carpeta a las familias → local listo. Dirección abre el año y cada alumno pasa a su nuevo grado, con los horarios y costos informados. Después: nóminas, primera semana y diagnóstico.
+
+No existe todavía una norma del año escolar 2028: se usa la de 2027 como referencia.
+
+| Regla | Origen |
+| --- | --- |
+| Antes de terminar el año, cada docente entrega al director la información de cada estudiante: aprendizaje, asistencia, conducta, apoyos y recomendaciones | Oficial, norma técnica 2027, 6.1.1 g) y Anexo 3 [32] |
+| En la primera semana, cada docente revisa la información que recibió | Oficial, 6.1.2 [32] |
+| Conducta anual desaprobada: matrícula condicional automática | Oficial, 6.1.1 a) [32] |
+| Se reservan al menos 2 vacantes por aula para estudiantes con discapacidad leve o moderada | Oficial, 6.1.1 b) y Ley 32289 [32] |
+| Cada familia recibe una carpeta: reglamento, guía para padres, calendario, normas y cartillas de disciplina, y formatos de trámites. Puede ir por correo | Oficial, 6.1.1 c) [32] |
+| Antes de empezar: mensajes de buen trato, señales en escaleras y pasillos, aulas limpias y botiquín | Oficial, 6.1.1 d), e) y f) [32] |
+| En el colegio público los docentes asisten desde el primer día hábil de marzo | Oficial, 6.1.1 [32]; la prueba usa esa fecha para abrir el año en ambos casos |
+| La nómina de cada sección la genera y aprueba el director en SIAGIE | UGEL 01 [36] y guía de Micole, que cita la RM 010-2026 [37] |
+| La evaluación diagnóstica cubre inicial de 5 años, primaria y secundaria, en Matemática y Comunicación. Cada colegio aprueba su cronograma y no es una nota | Oficio de la UGEL 06 para 2026 [38]; los niveles «en inicio, en proceso, logrado» son del colegio |
+| El año no se abre si falta algún paso, y después 2027 ya no se modifica | Colegio |
+| Quien no completa su matrícula pierde la vacante; quien tiene deuda paga o firma un acuerdo | Colegio, en línea con [21] |
+| Una deuda de 2028 no retiene el certificado de 2027 | Se deduce de [3] |
+| Notas, libretas, certificado y estado de cuenta de 2027 se siguen viendo, también si el alumno egresó o se fue | Colegio |
+
 ## 4. Pagos, cobranza y reclamos (solo gestión privada)
 
 ### 4.1. Cobros y comprobantes
@@ -283,7 +305,8 @@ Son siete, con sus tareas, documentos y plazos en días hábiles, según la RM 3
 - **Funciona:** los datos se guardan en el navegador, se comparten entre perfiles y pestañas, y las reglas de este documento se aplican de verdad.
 - **Simulado:** reportes al SíseVe, avisos a la UGEL y la DEMUNA, pagos, boletas ante SUNAT, correos, códigos QR, ubicación de la movilidad y registro en SIAGIE. El archivo de notas que descarga secretaría es una tabla propia, no el formato oficial. De los archivos adjuntos solo se guarda el nombre.
 - **Fijo, sin edición:** inventario, menú y catálogo de biblioteca.
-- **Límites:** la prueba termina en febrero de 2028; el plan se prepara y se informa, pero el año 2028 no llega a empezar. El generador trabaja una sede a la vez y no cambia tutores.
+- **Año 2028:** los alumnos que ya estaban pasan de grado con sus datos. Los ingresantes que faltan para llegar a lo previsto en el plan son simulados, igual que el diagnóstico y los informes de los docentes sin cuenta.
+- **Límites:** la prueba llega hasta el cierre de 2028 y su recuperación, en febrero de 2029; no incluye la matrícula 2029. Guarda un solo año anterior. El generador trabaja una sede a la vez y no cambia tutores.
 
 ## 7. Requisitos para el sistema real
 
@@ -303,7 +326,9 @@ Son siete, con sus tareas, documentos y plazos en días hábiles, según la RM 3
 5. Con un contador: si la pensión va en la boleta como inafecta o exonerada (las fuentes no coinciden), y si SUNAT prorroga otra vez los recibos.
 6. Tasa de interés legal vigente en cada fecha: cambia a diario y la publica la SBS. La prueba usa una fija.
 7. RM 010-2026-MINEDU: plazos exactos de la DEMUNA y del retiro por inasistencia.
-8. Ajuste del DS 004-2018-MINEDU a los nuevos lineamientos de disciplina: el decreto lo ordenó y aún no lo encontramos publicado.
+8. Plazo para aprobar la nómina de matrícula en SIAGIE: no lo encontramos. Solo vimos el de las nóminas adicionales, 60 días antes de terminar el año, en una nota de 2020 [36].
+9. Diagnóstico de 2028: materiales, áreas y si hay que reportarlo.
+10. Ajuste del DS 004-2018-MINEDU a los nuevos lineamientos de disciplina: el decreto lo ordenó y aún no lo encontramos publicado.
 
 ## Fuentes
 
@@ -342,3 +367,6 @@ Son siete, con sus tareas, documentos y plazos en días hábiles, según la RM 3
 33. [Protocolos de atención de violencia escolar, RM 383-2025-MINEDU](https://www.colegiosgarcilaso.edu.pe/visor/PROT_ATEN_VIOL_ESCOLAR_CR26.pdf)
 34. [UGEL 07: oficio múltiple 106-2026 sobre asistencia](https://www.ugel07.gob.pe/wp-content/uploads/2026/05/OFICIO_MULTIPLE-00106-2026-MINEDU-VMGI-DRELM-UGEL07-DIR-ASGESE.pdf) (el archivo no se pudo abrir desde aquí)
 35. [Directorio: traslados y retiros en SIAGIE 2026](https://directorio.com.pe/informes-progreso-certificados-estudios-traslados-siagie-2026/)
+36. [UGEL 01: aprobación de nóminas adicionales en SIAGIE](https://www.gob.pe/institucion/ugelsanjuandemiraflores/noticias/732398-aprobacion-de-nominas-adicionales-via-siagie) (2020; cita la RM 665-2018-MINEDU)
+37. [Micole: qué es el SIAGIE y qué datos registra](https://www.micole.net/pe/articulos/escolarizacion-y-eleccion-de-centro/guia-para-elegir-colegio/siagie-que-es-que-datos-registra-y-como-consultarlo)
+38. [UGEL 06: oficio múltiple 55-2026 sobre la evaluación diagnóstica](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00055-2026-mineduvmgi-drelm-ugel06dir-agebre-1774531306.pdf)

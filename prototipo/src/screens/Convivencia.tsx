@@ -6,7 +6,7 @@ import { useApp } from '../store'
 import { fechaCorta, fechaMedia, mayus, relativa, sumarDias, sumarHabiles } from '../dominio/base'
 import * as C from '../dominio/disciplina'
 import { FALTAS, MEDIDAS, faltaPor, protocoloPor, SIN_PLAZO } from '../dominio/faltas'
-import { alumnoPor, alumnosDe2027, dondeEstudia, nombreCorto, plazo, seccionPor, seccionesDocente } from '../dominio/reglas'
+import { alumnoPor, alumnosDelAnio, dondeEstudia, nombreCorto, plazo, seccionPor, seccionesDocente } from '../dominio/reglas'
 import type { Gravedad, Incidencia, Papel, TipoMedida } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
 import { Botonera, BuscarAlumno, Campo, Datos2, Elegir, Encabezado, Fila, Hoja, Pantalla, Pastillas, SelectorHijo, Titulo, Vacio } from '../components/ui'
@@ -43,7 +43,7 @@ function Libro() {
   const [m, setM] = useState({ alumno: '', texto: '' })
   const { visibles, alumnos, repite } = useMemo(() => {
     const mias = seccionesDocente(d, dni)
-    const alumnos = alumnosDe2027(d).filter((a) => !docente || mias.some((s) => s.id === a.seccion))
+    const alumnos = alumnosDelAnio(d).filter((a) => !docente || mias.some((s) => s.id === a.seccion))
     const tutoria = docente ? alumnos.filter((a) => mias.some((s) => s.id === a.seccion && s.tutor === dni)) : alumnos
     return {
       alumnos, repite: C.porReiteracion(d, tutoria),
@@ -92,7 +92,7 @@ function Nuevo() {
   const previo = C.casoPor(d, x1)
   const falta0 = faltaPor(x1)?.id ?? ''
   const mias = seccionesDocente(d, dni)
-  const alumnos = alumnosDe2027(d).filter((a) => rol !== 'docente' || mias.some((s) => s.id === a.seccion))
+  const alumnos = alumnosDelAnio(d).filter((a) => rol !== 'docente' || mias.some((s) => s.id === a.seccion))
   const [tipo, setTipo] = useState<'conducta' | 'violencia' | 'accidente' | 'otro'>('conducta')
   const [grado, setGrado] = useState<Gravedad | 'duda'>(faltaPor(falta0)?.g ?? 'leve')
   const [falta, setFalta] = useState(falta0)
@@ -130,7 +130,7 @@ function Nuevo() {
               {conPapel && <div className="mt-2 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={`Papel de ${a.nombres}`}>{(Object.keys(PAPEL) as Papel[]).map((k) => <button key={k} type="button" role="radio" aria-checked={papeles[x] === k} onClick={() => setPapeles({ ...papeles, [x]: k })} className={`h-9 rounded-xl text-xs font-semibold ${papeles[x] === k ? 'bg-accent text-white' : 'bg-lav-50'}`}>{PAPEL[k]}</button>)}</div>}
             </div>
           ) })}
-          {ids.length < 6 && <BuscarAlumno key={ids.length} alumnos={alumnosDe2027(d).filter((a) => !ids.includes(a.id) && (rol !== 'docente' || ids.length > 0 || alumnos.includes(a)))} etiqueta={ids.length ? 'Agregar a otro estudiante' : 'Estudiante'} valor="" onChange={agregar} />}
+          {ids.length < 6 && <BuscarAlumno key={ids.length} alumnos={alumnosDelAnio(d).filter((a) => !ids.includes(a.id) && (rol !== 'docente' || ids.length > 0 || alumnos.includes(a)))} etiqueta={ids.length ? 'Agregar a otro estudiante' : 'Estudiante'} valor="" onChange={agregar} />}
         </div>
         <div className="grid grid-cols-2 gap-3"><Campo id="cv-f" label="Fecha" tipo="date" max={d.hoy} min={sumarDias(d.hoy, -30)} valor={f.fecha} onChange={(v) => setF({ ...f, fecha: v })} /><Campo id="cv-h" label="Hora" tipo="time" valor={f.hora} onChange={(v) => setF({ ...f, hora: v })} /></div>
         <Elegir label="Lugar" valor={f.lugar} onChange={(v) => setF({ ...f, lugar: v })} opciones={LUGARES.map((x) => ({ id: x, t: x }))} />

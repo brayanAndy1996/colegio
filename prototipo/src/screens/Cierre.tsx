@@ -7,8 +7,8 @@ import * as C from '../dominio/cierre'
 import { fechaCorta, fechaMedia, miles } from '../dominio/base'
 import { CONDUCTA, GRADO, NIVEL_NOMBRE } from '../dominio/catalogo'
 import {
-  NOTA_MINIMA, RECUPERACION, SITUACION, alumnoPor, alumnosDe2027, areasCierre, cierreDe, conductaAnual, dondeEstudia, escalaDe, esBaja, fechasCierre, libretaRevisada, lista, nombreCorto, nombrePeriodo, notaDe,
-  periodoActual, periodoEnCierre, periodos, plazo, quienRegistra, registroDe, seccionPor, situacionDe, ultimoPeriodo,
+  NOTA_MINIMA, SITUACION, alumnoPor, alumnosDelAnio, areasCierre, cierreDe, conductaAnual, dondeEstudia, escalaDe, esBaja, fechasCierre, libretaRevisada, lista, nombreCorto, nombrePeriodo, notaDe,
+  periodoActual, periodoEnCierre, periodos, recuperacionDe, plazo, quienRegistra, registroDe, seccionPor, situacionDe, ultimoPeriodo,
 } from '../dominio/reglas'
 import type { Alumno, Datos, Rectificacion, Registro, Seccion } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
@@ -284,7 +284,7 @@ function FinDeAnio() {
   const [n, setN] = useState(8)
   const x = useMemo(() => C.resumenAnual(d, sede), [d, sede])
   const cs = sel ? C.porRecuperar(d, sel) : []
-  const abierta = d.hoy >= RECUPERACION.evalua
+  const abierta = d.hoy >= recuperacionDe(d).evalua
   return (
     <>
       <Titulo>Situación final</Titulo>
@@ -295,7 +295,7 @@ function FinDeAnio() {
         {!x[ver].length && <Vacio>Ningún alumno.</Vacio>}
         {x[ver].slice(0, n).map(({ a, x: y }) => <Fila key={a.id} titulo={nombreCorto(a)} detalle={<>{dondeEstudia(d, a)}<span className="block">{ver === 'condicionales' ? `Conducta anual: ${conductaAnual(d, a)}` : y.areas.join(', ')}</span></>} derecha={ver === 'recuperacion' && <Button size="sm" variant="secondary" isDisabled={!abierta} onPress={() => { setSel(a); setNotas({}) }}>Resultado</Button>} />)}
         {x[ver].length > n && <Button variant="secondary" className="bg-white shadow-sm" onPress={() => setN(n + 20)}>Ver más ({x[ver].length - n})</Button>}
-        {ver === 'recuperacion' && !abierta && x.recuperacion.length > 0 && <p className="text-sm text-muted">La recuperación va del {fechaMedia(RECUPERACION.desde)} al {fechaMedia(RECUPERACION.hasta)} de 2028. Los resultados se registran al terminar.</p>}
+        {ver === 'recuperacion' && !abierta && x.recuperacion.length > 0 && <p className="text-sm text-muted">La recuperación va del {fechaMedia(recuperacionDe(d).desde)} al {fechaMedia(recuperacionDe(d).hasta)} de {d.anio + 1}. Los resultados se registran al terminar.</p>}
       </div>
       <Hoja abierta={!!sel} cerrar={() => setSel(null)} titulo="Resultado de la recuperación" detalle={sel ? `${nombreCorto(sel)} · ${dondeEstudia(d, sel)}` : ''}
         pie={<Button fullWidth size="lg" isDisabled={cs.some((c) => !notas[`${c.area}|${c.comp}`] || Number(notas[`${c.area}|${c.comp}`]) > 20)} onPress={() => { if (sel && hacer((y) => C.registrarRecuperacion(y, sel.id, Object.fromEntries(Object.entries(notas).map(([k, v]) => [k, Number(v)])), dni), 'Resultado registrado', (t) => t)) setSel(null) }}>Registrar</Button>}>
@@ -346,7 +346,7 @@ function CierreSecretaria() {
       </div>
       <Titulo>Imprimir una libreta</Titulo>
       <div className="rounded-[24px] bg-white p-4 shadow-sm">
-        <BuscarAlumno alumnos={alumnosDe2027(d)} valor={alumno} onChange={setAlumno} />
+        <BuscarAlumno alumnos={alumnosDelAnio(d)} valor={alumno} onChange={setAlumno} />
         {a && <div className="mt-3 flex flex-wrap gap-2">{cerrados.map((i) => <Button key={i} size="sm" variant="secondary" onPress={() => setDoc({ tipo: 'libreta', alumno: a.id, periodo: i })}><FileText className="size-4" /> {nombrePeriodo(d, i)}</Button>)}{!cerrados.length && <p className="text-sm text-muted">Aún no tiene libretas de este año.</p>}</div>}
       </div>
       <Documento doc={doc} cerrar={() => setDoc(null)} />

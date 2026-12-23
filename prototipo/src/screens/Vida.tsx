@@ -5,7 +5,7 @@ import { useApp } from '../store'
 import * as A from '../dominio/acciones'
 import { diaSemana, diasEntre, fechaMedia, mayus, relativa, semilla, sinTildes, soles, sumarDias } from '../dominio/base'
 import { DIAS_PRESTAMO, KIOSKO, LIBROS, MENU, RUTA, type Libro } from '../dominio/servicios'
-import { alumnoPor, alumnosDe2027, dondeEstudia, nombreCorto } from '../dominio/reglas'
+import { alumnoPor, alumnosDelAnio, dondeEstudia, nombreCorto } from '../dominio/reglas'
 import { HojaPago } from '../components/Pago'
 import { Botonera, BuscarAlumno, Encabezado, Fila, Hoja, Interruptor, Pantalla, Pastillas, SelectorHijo, TONO, Titulo, Vacio } from '../components/ui'
 
@@ -73,7 +73,7 @@ export function Comedor() {
   return (
     <Pantalla encabezado={<Encabezado titulo={oficina ? 'Kiosko' : esPrivada ? 'Comedor y kiosko' : 'Alimentación'} />}>
       <SelectorHijo />
-      {oficina && <BuscarAlumno alumnos={alumnosDe2027(d)} valor={quien} onChange={setQuien} etiqueta="Alumno (carné)" />}
+      {oficina && <BuscarAlumno alumnos={alumnosDelAnio(d)} valor={quien} onChange={setQuien} etiqueta="Alumno (carné)" />}
       {esPrivada && a ? (
         <div className="mt-3 rounded-[28px] bg-lav-100 p-5">
           <p className="text-sm font-semibold text-lav-600">Saldo de {a.nombres}</p><p className="mt-1 text-[38px] font-extrabold leading-none tracking-tight tabular">{soles(saldo)}</p>

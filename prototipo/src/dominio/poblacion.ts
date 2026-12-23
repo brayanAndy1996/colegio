@@ -1,8 +1,8 @@
 // Población de ejemplo generada: nombres ficticios, siempre los mismos.
 // Los DNI empiezan en 98 o 99, series que no corresponden a personas reales de esa edad.
-import { azar, elegir, iso, semilla, sinTildes } from './base.ts'
+import { INICIO_CLASES, azar, elegir, iso, semilla, sinTildes } from './base.ts'
 import { GRADO, SEDES_BASE, ocupacionInicial, seccionesDe } from './catalogo.ts'
-import type { Alumno, Apoderado, Salud } from './tipos.ts'
+import type { Alumno, Apoderado, GradoId, Salud } from './tipos.ts'
 
 const NINAS = ['Luciana', 'Camila', 'Valeria', 'Daniela', 'Ariana', 'Fernanda', 'Isabella', 'Mía', 'Antonella', 'Emma', 'Renata', 'Alessia', 'Kiara', 'Zoe', 'Micaela', 'Briana', 'Nicole', 'Ximena', 'Killa', 'Abigail', 'Romina', 'Danna', 'Gabriela', 'Milagros', 'Naomi', 'Rafaela', 'Samira', 'Yamileth', 'Adriana', 'Celeste']
 const NINOS = ['Thiago', 'Adrián', 'Sebastián', 'Leonardo', 'Joaquín', 'Gael', 'Santiago', 'Matías', 'Rodrigo', 'Bruno', 'Amaru', 'Dylan', 'Fabricio', 'Liam', 'Iker', 'Benjamín', 'Piero', 'Alonso', 'Inti', 'Emiliano', 'Diego', 'Gonzalo', 'Kevin', 'Luis', 'André', 'Franco', 'Jhosep', 'Nicolás', 'Ángel', 'Renzo']
@@ -17,6 +17,22 @@ export const ROSA: Apoderado = { dni: '98100001', nombres: 'Rosa', apellidos: 'Q
 export const MATEO = '99400001'
 export const VALENTINA = '99400002'
 export const SOFIA = '99400003'
+
+/** Alumno ficticio con su familia; la misma clave da siempre la misma persona. */
+function persona(c: string, grado: GradoId, sede: string, n: number, anio: number, dni: string) {
+  const sexo: 'F' | 'M' = azar(`sx${c}`) < 0.5 ? 'F' : 'M'
+  const [p, m] = [elegir(APELLIDOS, `ap${c}`), elegir(APELLIDOS, `am${c}`)]
+  const madre = azar(`md${c}`) < 0.72
+  const nom = elegir(madre ? ADULTAS : ADULTOS, `an${c}`)
+  const ape = `${madre ? m : p} ${elegir(APELLIDOS, `ax${c}`)}`
+  const apoderado: Apoderado = {
+    dni, nombres: nom, apellidos: ape, parentesco: madre ? 'Madre' : 'Padre', celular: `9000${String(10000 + n).slice(-5)}`,
+    correo: correoDe(nom, ape, n), direccion: `${elegir(CALLES, `ca${c}`)} ${100 + (semilla(`nu${c}`) % 900)}, ${SEDES_BASE.find((x) => x.id === sede)!.distrito}`,
+  }
+  // Cumple la edad del grado al 31 de marzo de ese año
+  const nacimiento = new Date(Date.UTC(anio - GRADO[grado].edad - 1, 3, 1 + (semilla(`na${c}`) % 365))).toISOString().slice(0, 10)
+  return { sexo, nombres: elegir(sexo === 'F' ? NINAS : NINOS, `no${c}`), apellidos: `${p} ${m}`, nacimiento, apoderado }
+}
 
 function crear() {
   const alumnos: Alumno[] = []
@@ -36,26 +52,37 @@ function crear() {
     if (s.id === 'central-S2-B') { de(SOFIA, 'Sofía', 'F', '2013-06-21'); k = 1 }
     for (; k < total; k++) {
       n++
-      const c = `${s.id}#${k}`
-      const sexo = azar(`sx${c}`) < 0.5 ? 'F' : 'M'
-      const [p, m] = [elegir(APELLIDOS, `ap${c}`), elegir(APELLIDOS, `am${c}`)]
-      const madre = azar(`md${c}`) < 0.72
-      const dniApo = String(98500000 + n)
-      const nom = elegir(madre ? ADULTAS : ADULTOS, `an${c}`)
-      const ape = `${madre ? m : p} ${elegir(APELLIDOS, `ax${c}`)}`
-      apoderados[dniApo] = {
-        dni: dniApo, nombres: nom, apellidos: ape, parentesco: madre ? 'Madre' : 'Padre', celular: `9000${String(10000 + n).slice(-5)}`,
-        correo: correoDe(nom, ape, n), direccion: `${elegir(CALLES, `ca${c}`)} ${100 + (semilla(`nu${c}`) % 900)}, ${SEDES_BASE.find((x) => x.id === s.sede)!.distrito}`,
-      }
-      // Cumple la edad del grado al 31 de marzo de 2027
-      const dia = semilla(`na${c}`) % 365
-      const nac = new Date(Date.UTC(2027 - GRADO[s.grado].edad - 1, 3, 1 + dia)).toISOString().slice(0, 10)
-      alumnos.push(base(String(99500000 + n), elegir(sexo === 'F' ? NINAS : NINOS, `no${c}`), `${p} ${m}`, sexo, nac, s.id, dniApo, n))
+      const p = persona(`${s.id}#${k}`, s.grado, s.sede, n, 2027, String(98500000 + n))
+      apoderados[p.apoderado.dni] = p.apoderado
+      alumnos.push(base(String(99500000 + n), p.nombres, p.apellidos, p.sexo, p.nacimiento, s.id, p.apoderado.dni, n))
     }
   }
   return { alumnos, apoderados }
 }
 export const EJEMPLO = crear()
+
+/** Familias nuevas de 2028, para poder buscarlas por su DNI. */
+export const NUEVOS: { apoderados: Record<string, Apoderado> } = { apoderados: {} }
+const hechos = new Map<string, Alumno[]>()
+/** Alumnos nuevos simulados de 2028: cuántos entran a cada sección. */
+export function ingresantes(cuantos: Record<string, number>): Alumno[] {
+  const clave = JSON.stringify(cuantos)
+  const ya = hechos.get(clave)
+  if (ya) return ya
+  let n = 0
+  const r = Object.entries(cuantos).flatMap(([seccion, total]) => Array.from({ length: total }, (_, k): Alumno => {
+    n++
+    const [sede, grado] = seccion.split('-') as [string, GradoId]
+    const p = persona(`28${seccion}#${k}`, grado, sede, 3000 + n, 2028, String(98700000 + n))
+    NUEVOS.apoderados[p.apoderado.dni] = p.apoderado
+    return {
+      id: String(99700000 + n), nombres: p.nombres, apellidos: p.apellidos, sexo: p.sexo, nacimiento: p.nacimiento, seccion, apoderado: p.apoderado.dni, ingreso: INICIO_CLASES[2028], estado: 'matriculado', ejemplo: true,
+      matricula: { codigo: `MAT-2028-${String(1800 + n)}`, fecha: iso(2028, 1, 12 + (n % 18)), tipo: 'ingresante' }, siagie: { estado: 'registrado' },
+    }
+  }))
+  hechos.set(clave, r)
+  return r
+}
 
 export function saludEjemplo(a: Alumno): Salud {
   const fijo: Record<string, Partial<Salud>> = {

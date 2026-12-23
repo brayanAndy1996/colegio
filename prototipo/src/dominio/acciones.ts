@@ -1,6 +1,6 @@
 // Acciones: reciben los datos, aplican la regla y devuelven los datos nuevos.
 // Ninguna modifica lo recibido. Si algo no se puede hacer, lanzan un Error con el motivo.
-import { centavos, diaSemana, diasEntre, enumerar, esLectivo, fechaMedia, relativa, soles, sumarDias, sumarHabiles, titulo, validar as formato } from './base.ts'
+import { FIN_CLASES, INICIO_CLASES, centavos, diaSemana, diasEntre, enumerar, esLectivo, fechaMedia, relativa, soles, sumarDias, sumarHabiles, titulo, validar as formato } from './base.ts'
 import { AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, LIBRE_BASE, empleado } from './catalogo.ts'
 import { REGLAS_BASE, conHorario, revisarCuadro, validar } from './horario.ts'
 import { ROSA } from './poblacion.ts'
@@ -9,7 +9,7 @@ import {
   hijosDe, interesAl, liquidacionDe, nombreCorto, pausaCobro, perfilesDe, porPagar, problemaDe, puedeEvaluarse, revisarGrado, seccionPor, secciones2028, tarifa, vacantesSeccion, versionHorario,
 } from './reglas.ts'
 import type {
-  Alumno, Apoderado, Atencion, Audiencia, BorradorHorario, Caja, Cobro, Comunicado, Cuota, Datos, Devolucion, NotaCredito, EstadoDoc, Justificacion, Marca, NotaReg, Postulacion, Reclamo, Tarea, Tramite, VersionHorario,
+  Alumno, Anio, Apoderado, Atencion, Audiencia, BorradorHorario, Caja, Cobro, Comunicado, Cuota, Datos, Devolucion, NotaCredito, EstadoDoc, Justificacion, Marca, NotaReg, Postulacion, Reclamo, Tarea, Tramite, VersionHorario,
 } from './tipos.ts'
 
 export function horaActual() {
@@ -129,11 +129,11 @@ export function matricular(d: Datos, codigo: string, seccion: string, primerDia:
   if (p.etapa !== 'pagada') falla('Falta el pago de la matrícula')
   const abre = matriculaAbierta(d, p.anio)
   if (!abre.abierta) falla(abre.motivo)
-  const s = (p.anio === 2028 ? secciones2028(d).find((x) => x.id === seccion) : seccionPor(d, seccion)) ?? falla('Elige una sección')
+  const s = (p.anio > d.anio ? secciones2028(d).find((x) => x.id === seccion) : seccionPor(d, seccion)) ?? falla('Elige una sección')
   if (s.grado !== p.grado || s.sede !== p.sede) falla('La sección no corresponde al grado o la sede')
-  if (p.anio === 2027 && vacantesSeccion(d, s) <= 0) falla(`${s.nombre} ya está completa`)
+  if (p.anio === d.anio && vacantesSeccion(d, s) <= 0) falla(`${s.nombre} ya está completa`)
   const matCod = cod('MAT', p.anio, d.corr.mat)
-  const traslado = p.anio === 2027 && !!p.procedencia
+  const traslado = p.anio === d.anio && !!p.procedencia && primerDia > INICIO_CLASES[d.anio]
   const pendientes = p.docs.filter((x) => x.estado === 'falta' || x.estado === 'observado').map((x) => x.nombre)
   const al: Alumno = {
     id: p.alumno.dni, nombres: p.alumno.nombres, apellidos: p.alumno.apellidos, sexo: p.alumno.sexo, nacimiento: p.alumno.nacimiento, apoderado: p.apoderado.dni,
@@ -150,7 +150,7 @@ export function matricular(d: Datos, codigo: string, seccion: string, primerDia:
   let r = cambiarPost(d, codigo, { etapa: 'matriculada', seccion }, quien, `Matrícula ${matCod} registrada en ${s.nombre}`)
   r = { ...r, alumnos: [...r.alumnos, al], pagos, corr: { ...r.corr, mat: r.corr.mat + 1 } }
   r = avisar(r, p.apoderado.dni, `Matrícula completa: ${al.nombres}`, `Código ${matCod}. ${dondeEstudia(r, al)}, desde el ${fechaMedia(primerDia)}. Ya puedes ver su horario, asistencia y pagos.`, { ruta: 'inicio', alumno: al.id })
-  if (p.anio === 2027) r = avisar(r, s.tutor, `Nuevo alumno en ${s.nombre}`, `${nombreCorto(al)} empieza el ${fechaMedia(primerDia)}.${p.nee ? ' Requiere apoyos educativos.' : ''}`, { ruta: 'alumnos' })
+  if (p.anio === d.anio) r = avisar(r, s.tutor, `Nuevo alumno en ${s.nombre}`, `${nombreCorto(al)} empieza el ${fechaMedia(primerDia)}.${p.nee ? ' Requiere apoyos educativos.' : ''}`, { ruta: 'alumnos' })
   return r
 }
 export const enSiagie = (d: Datos, id: string): Datos => cambiarAlumno(d, id, { siagie: { estado: 'registrado' } })
@@ -245,20 +245,20 @@ export function guardarNotas(d: Datos, seccion: string, per: number, area: strin
 /** Empieza a preparar un cambio a partir del horario que rige. */
 export const prepararHorario = (d: Datos, sede: string): Datos => {
   const v = versionHorario(d, sede, '2099-01-01')
-  return { ...d, borradores: { ...d.borradores, [sede]: { docentes: { ...v?.docentes }, libre: structuredClone(v?.libre ?? LIBRE_BASE), noDisponible: {}, reglas: { ...REGLAS_BASE, conservar: true }, fijas: [] } } }
+  return { ...d, borradores: { ...d.borradores, [sede]: { docentes: { ...v?.docentes }, libre: structuredClone(v?.libre ?? LIBRE_BASE), noDisponible: {}, reglas: { ...REGLAS_BASE, ...(v?.limites ?? d.curso?.limites[sede]), conservar: true }, fijas: [] } } }
 }
 export const editarBorrador = (d: Datos, sede: string, x: Partial<BorradorHorario>): Datos => ({ ...d, borradores: { ...d.borradores, [sede]: { ...d.borradores[sede], ...x } } })
 export const descartarHorario = (d: Datos, sede: string): Datos => { const borradores = { ...d.borradores }; delete borradores[sede]; return { ...d, borradores } }
 /** Próximos lunes con clases, desde los que puede empezar a regir un horario. */
-export function lunesDisponibles(hoy: string): string[] {
+export function lunesDisponibles(hoy: string, anio: Anio = 2027): string[] {
   const r: string[] = []
-  for (let f = sumarDias(hoy, 1); f <= '2027-12-10' && r.length < 3; f = sumarDias(f, 1)) if (diaSemana(f) === 1 && [0, 1, 2, 3, 4].some((n) => esLectivo(sumarDias(f, n)))) r.push(f)
+  for (let f = sumarDias(hoy, 1); f <= sumarDias(FIN_CLASES[anio], -7) && r.length < 3; f = sumarDias(f, 1)) if (diaSemana(f) === 1 && [0, 1, 2, 3, 4].some((n) => esLectivo(sumarDias(f, n)))) r.push(f)
   return r
 }
 export function publicarHorario(d: Datos, sede: string, desde: string, dni: string): [Datos, { secciones: number; docentes: number }] {
   const b = d.borradores[sede] ?? falla('No hay un horario en preparación')
   if (!b.celdas) falla('Primero genera el horario')
-  if (!lunesDisponibles(d.hoy).includes(desde)) falla('Elige desde qué lunes empieza')
+  if (!lunesDisponibles(d.hoy, d.anio).includes(desde)) falla('Elige desde qué lunes empieza')
   const p = problemaDe(d, sede, b)
   const v = validar(p, b.celdas!)
   v.problemas.push(...revisarCuadro(p))
@@ -267,7 +267,7 @@ export function publicarHorario(d: Datos, sede: string, desde: string, dni: stri
   const cambio = conHorario(p.secciones).filter((s) => p.actual![s.id] !== b.celdas![s.id] || AREAS[GRADO[s.grado].nivel].some((x) => p.docente(s, x.nombre) !== antes.docente(s, x.nombre)))
   if (!cambio.length) falla('El horario es igual al actual')
   const e = empleado(dni)!
-  const version: VersionHorario = { id: nuevoId('h'), sede, desde, publicado: d.hoy, por: nombreCorto(e), celdas: b.celdas!, docentes: b.docentes, libre: b.libre, cambios: v.cambios }
+  const version: VersionHorario = { id: nuevoId('h'), sede, desde, publicado: d.hoy, por: nombreCorto(e), celdas: b.celdas!, docentes: b.docentes, libre: b.libre, limites: { losa: b.reglas.losa, maxHoras: b.reglas.maxHoras }, cambios: v.cambios }
   // Reemplaza a otro cambio publicado que aún no empezaba
   let r: Datos = descartarHorario({ ...d, horarios: [...d.horarios.filter((x) => x.sede !== sede || x.desde <= d.hoy), version] }, sede)
   for (const s of cambio) r = avisar(r, `sec:${s.id}`, `Nuevo horario desde el ${fechaMedia(desde)}`, `${s.nombre}: revisa los cambios en Horario.`, { ruta: 'horario' })
@@ -392,7 +392,7 @@ export function emitirNota(d: Datos, a: Alumno, c: Cuota, motivo: string, por: s
 /** Registra lo que el colegio debe devolver a una familia. */
 export function crearDevolucion(d: Datos, a: Alumno, concepto: string, filas: [string, number][], limite: string): Datos {
   const monto = centavos(filas.reduce((n, [, x]) => n + x, 0))
-  const x: Devolucion = { id: cod('DEV', 2027, d.corr.dev), alumno: a.id, para: a.apoderado, concepto, filas, monto, fecha: d.hoy, limite, estado: monto > 0 ? 'por pagar' : 'sin saldo' }
+  const x: Devolucion = { id: cod('DEV', d.anio, d.corr.dev), alumno: a.id, para: a.apoderado, concepto, filas, monto, fecha: d.hoy, limite, estado: monto > 0 ? 'por pagar' : 'sin saldo' }
   const r = { ...d, corr: { ...d.corr, dev: d.corr.dev + 1 }, devoluciones: [x, ...d.devoluciones] }
   return avisar(r, a.apoderado, concepto, monto > 0 ? `Te devolveremos ${soles(monto)} hasta el ${fechaMedia(limite)}.` : monto < 0 ? `Queda un saldo por pagar de ${soles(-monto)}. No impide el traslado.` : 'No queda saldo.', { ruta: 'pagos', alumno: a.id, canal: 'correo' })
 }
@@ -437,7 +437,7 @@ export function solicitarTramite(d: Datos, dni: string, alumno: string, tipo: st
   const def = TRAMITES.find((x) => x.id === tipo)!
   if (motivo.trim().length < 4) falla(tipo === 'traslado' ? 'Indica el colegio de destino' : 'Cuéntanos el motivo')
   const a = alumnoPor(d, alumno)!
-  const codigo = cod('TR', 2027, d.corr.tra)
+  const codigo = cod('TR', d.anio, d.corr.tra)
   const x: Tramite = { codigo, tipo, alumno, solicita: dni, motivo: motivo.trim(), fecha: d.hoy, limite: sumarHabiles(d.hoy, def.plazo), estado: 'recibido', cita }
   const r = { ...d, corr: { ...d.corr, tra: d.corr.tra + 1 }, tramites: [x, ...d.tramites] }
   return [avisar(r, tipo === 'cita' ? seccionPor(d, a.seccion)!.tutor : SECRETARIA, `${def.t}`, `${nombreCorto(a)} · ${codigo}`, { ruta: 'tramites' }), codigo]
@@ -454,7 +454,7 @@ export function moverTramite(d: Datos, codigo: string, estado: Tramite['estado']
 export function reclamar(d: Datos, f: Pick<Reclamo, 'tipo' | 'dni' | 'nombre' | 'alumno' | 'detalle' | 'pedido' | 'monto'>): [Datos, string] {
   if (f.detalle.trim().length < 10) falla('Describe qué pasó')
   if (f.pedido.trim().length < 4) falla('Indica qué pides')
-  const codigo = cod('LR', 2027, d.corr.rec)
+  const codigo = cod('LR', d.anio, d.corr.rec)
   const x: Reclamo = { ...f, codigo, fecha: d.hoy, limite: sumarHabiles(d.hoy, 15), estado: 'pendiente' }
   return [avisar({ ...d, corr: { ...d.corr, rec: d.corr.rec + 1 }, reclamos: [x, ...d.reclamos] }, DIRECCION, `Nuevo ${f.tipo} en el Libro`, codigo, { ruta: 'cobranza' }), codigo]
 }
@@ -491,6 +491,7 @@ export function consumir(d: Datos, alumno: string, detalle: string, monto: numbe
 /** Adelanta la fecha de la prueba, nunca hacia atrás. */
 export function irADia(d: Datos, fecha: string): Datos {
   if (fecha <= d.hoy) return d
+  if (d.anio === 2027 && fecha >= INICIO_CLASES[2028]) falla('Antes hay que abrir el año 2028: entra como Patricia y ve a Apertura 2028')
   // Al saltar varios días, secretaría ya cerró la caja que quedó abierta
   const c = cajaAbierta(d)
   const cajas = c && diasEntre(c.fecha, fecha) > 4 ? d.cajas.map((x) => (x.id === c.id ? { ...x, cierra: '4:30 p. m.', esperado: efectivoEn(d, c), contado: efectivoEn(d, c) } : x)) : d.cajas

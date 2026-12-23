@@ -240,8 +240,62 @@ const casos = {
     await entrar('99300001'); await ir('tramites'); await tarjeta.getByRole('button', { name: 'Registrar salida' }).click(); await ve('Queda por pagar'); await foto('liquidacion'); await p.getByRole('dialog').getByRole('button', { name: 'Registrar salida' }).click(); await ve('Traslado registrado')
     await entrar('98100001'); await ir('pagos'); await ve('Liquidación por traslado'); await boton(/Liquidación por traslado/).click(); await ve(/No impide el traslado/); await foto('liquidacion-familia')
   },
+  async 'apertura 2028 paso a paso: recuperación, informes, matrícula, carpeta, local y nómina'({ entrar, ir, boton, ve, campo, p, foto, noVe }) {
+    // 2027 cerrado y el plan 2028 listo; lo demás se hace aquí
+    const d = structuredClone(await en2028()).previo
+    await poner(p, { ...d, hoy: '2028-02-18', recuperacion: {}, informes: {}, ratificaciones: {}, apertura: { carpeta: {}, local: {} }, pagos: Object.fromEntries(Object.entries(d.pagos).filter(([k]) => !k.endsWith('|m28'))) })
+    await entrar('99300002'); await boton(/Apertura 2028/).click(); await ve('1 de 5 pasos'); await foto('ap-pasos'); if (await boton('Abrir el año 2028').isEnabled()) throw new Error('no debía dejar abrir')
+    await boton(/^Registrar los \d+ que faltan/).click(); await ve(/resultados registrados/); await ve(/Falta la información de/); await boton('Recordar a los docentes').click(); await ve(/Aviso enviado a/)
+    await entrar('99200001'); await boton(/^Informe para 2028/).click(); await foto('informe'); await p.locator('#pantalla button').filter({ hasText: 'Huamán Quispe, Mateo' }).click(); await campo('inf-t', 'Corto'); await foto('informe-alumno'); await boton('Listo').click(); await boton('Entregar a dirección').click(); await ve('Escribe una recomendación para Mateo Huamán')
+    await p.locator('#pantalla button').filter({ hasText: 'Huamán Quispe, Mateo' }).click(); await campo('inf-t', 'Le motiva explicar sus soluciones a sus compañeros.'); await boton('Listo').click(); await boton('Entregar a dirección').click(); await ve(/^Entregado el/)
+    await entrar('99200002'); await boton(/^Informe para 2028/).click(); await boton('Entregar a dirección').click(); await ve(/^Entregado el/); await entrar('99300002'); await ir('apertura'); await ve('2 de 5 pasos')
+    await boton(/Matrícula/).click(); await ve('Familias de la prueba por resolver'); await foto('ap-matricula'); await boton('Cerrar la matrícula').click(); await ve(/tienen hasta el jue 24 feb/)
+    await entrar('98100001'); await ir('matricula'); await boton('Continuar').click(); await boton('Continuar').click(); await p.getByText(/^(Confirmo|Acepto|Leí)/).first().click(); await boton(/^Confirmar/).click(); await ve('Decisión registrada')
+    for (const n of ['Mateo', 'Valentina', 'Sofía']) { await ir('pagos'); await p.getByRole('button', { name: new RegExp(n) }).or(p.getByRole('radio', { name: new RegExp(n) })).first().click(); await ve(/Matrícula 2028/); await boton('Pagar ahora').click(); await p.getByRole('dialog').getByRole('button', { name: /^(Pagar|Ya pagué|Simular)/ }).last().click(); await p.getByRole('dialog').getByText(/Pago recibido|Listo|Pagado/).first().waitFor().catch(() => {}); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('[role=dialog]')) }
+    await saltar(p, '2028-03-01'); await entrar('99300002'); await ir('apertura'); await boton(/Matrícula/).click(); await noVe('Familias de la prueba por resolver'); await boton('Cerrar la matrícula').click(); await ve('3 de 5 pasos')
+    await boton(/Carpeta para las familias/).click(); await boton('Enviar a las familias').click(); await ve(/Falta adjuntar/); await foto('ap-carpeta')
+    for (const n of ['guia.pdf', 'cartillas.pdf', 'formatos.pdf']) { await p.locator('#pantalla input[type=file]').nth(['guia.pdf', 'cartillas.pdf', 'formatos.pdf'].indexOf(n)).setInputFiles({ name: n, mimeType: 'application/pdf', buffer: Buffer.from('x') }); await ve(n) }
+    await p.getByRole('button', { name: 'Ver', exact: true }).first().click(); await p.getByRole('dialog').getByText('Fechas provisionales', { exact: false }).waitFor(); await foto('ap-calendario'); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('[role=dialog]'))
+    await boton('Enviar a las familias').click(); await ve('4 de 5 pasos')
+    await boton(/Preparar el local/).click(); for (const c of await p.getByRole('checkbox').all()) await c.click(); await foto('ap-local'); await boton('Volver').click(); await ve('5 de 5 pasos'); await foto('ap-listo')
+    await boton('Abrir el año 2028').click(); await foto('ap-confirmar'); await p.getByRole('dialog').getByRole('button', { name: 'Abrir', exact: true }).click(); await ve('Año 2028 abierto', { exact: false }); await foto('ap-abierto')
+    await boton(/^Aprobar \d+ nóminas/).click(); await ve('Todas aprobadas'); await entrar('99300001'); await boton(/Inicio de clases/).click(); await ve('Todas aprobadas')
+    await entrar('98100001'); await ve(/empieza el lun 13 mar/); await ve('Carpeta 2028')
+  },
+  async 'salto al primer día de clases 2028 desde el panel, y lo que ve cada perfil'({ entrar, ir, boton, ve, p, foto, noVe }) {
+    const dlg = p.getByRole('dialog'); const cerrar = async () => { await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('[role=dialog]')) }
+    await entrar('99300002'); await boton('Abrir menú').click(); await boton('Opciones de la prueba').click(); await dlg.getByRole('button', { name: /Primer día de clases 2028/ }).click(); await dlg.getByText(/Armando el horario|Cerrando el año|Definiendo/).first().waitFor(); await foto('salto')
+    await p.getByText('Hoy es el primer día de clases de 2028').first().waitFor({ timeout: 40000 }); await p.waitForFunction(() => !document.querySelector('[role=dialog]')); await p.locator('#pantalla').getByText('Lunes 13 de marzo').waitFor(); await noVe('Planificación 2028')
+    // Docente: conoce a su aula, toma asistencia y registra el diagnóstico
+    await entrar('99200001'); await boton(/Mi aula 2028/).click(); await ve(/con algo que atender/); await p.locator('#pantalla button').filter({ hasText: /Promedio/ }).first().click(); await dlg.getByText('Información para el docente de 2028').waitFor(); await dlg.getByText('Asistencia y conducta').waitFor(); await foto('trayectoria'); await cerrar(); await boton('Ya revisé a mis alumnos').click(); await ve(/Revisaste la información/)
+    await p.getByRole('radio', { name: 'Diagnóstico' }).click(); await foto('diagnostico'); await boton(/4.° A · Matemática/).click(); await p.getByRole('radiogroup', { name: /^Diagnóstico de/ }).first().waitFor(); const g = await p.getByRole('radiogroup', { name: /^Diagnóstico de/ }).all(); for (const [i, x] of g.entries()) await x.getByRole('radio').nth(i % 3).click(); await foto('diagnostico-aula'); await boton('Guardar').click(); await ve('Diagnóstico guardado')
+    await ir('asistencia'); await boton('El resto, presente').click(); await boton('Guardar asistencia').click(); await ve(/Asistencia guardada|guardada/)
+    // Familia: carpeta, notas y cuenta de 2027
+    await entrar('98100001'); await ve('Hoy asistió'); await boton(/Carpeta 2028/).click(); await foto('carpeta'); await boton('La recibí').click(); await ve('Gracias por confirmar')
+    await ir('notas'); await ve('Aún no hay notas publicadas.'); await p.getByRole('radio', { name: '2027', exact: true }).click(); await ve('Pasa a 5.° de primaria'); await foto('notas-2027'); await noVe('Ya la revisé'); await boton('Ver libreta').click(); await dlg.getByText(/4.° de primaria A/).first().waitFor(); await foto('libreta-2027'); await cerrar()
+    await ir('pagos'); await ve('Pensión de marzo'); await boton(/Estado de cuenta 2027/).click(); await dlg.getByText('Matrícula 2028').first().waitFor(); await foto('cuenta-2027'); await cerrar(); await ir('horario'); await p.locator('#pantalla').getByText(/Raúl|Lucía/).first().waitFor(); await foto('horario-2028')
+    // Dirección y secretaría
+    await entrar('99300002'); await ir('apertura'); await ve('1 familia confirmó', { exact: false }); await ve('1 de 64 tutores conocen a su grupo'); await ve(/29 de 1,4/); await ir('alumnos'); await p.getByPlaceholder(/Nombre, apellido/).fill('99400001'); await boton(/Huamán Quispe, Mateo/).click(); await boton('Cómo le fue en 2027').click(); await dlg.getByText('4.° de primaria A, con Carlos Mendoza').waitFor()
+    await entrar('99300001'); await ir('alumnos'); await p.getByPlaceholder(/Nombre, apellido/).fill('99400003'); await boton(/Sofía/).click(); await p.getByRole('tab', { name: 'Matrícula' }).click(); await boton('Certificado').click(); await dlg.getByText(/cursó/).waitFor(); await foto('certificado-2027')
+    await entrar('99400003'); await ve(/3.° de secundaria|Hola, Sofía/); await ir('carne'); await ve('Carné de estudiante 2028')
+  },
+  async 'quien no continúa en 2028 conserva sus documentos de 2027'({ entrar, ir, boton, ve, p, foto, noVe }) {
+    const { cerrarMatricula, abrirAnio } = await import('../src/dominio/apertura.ts')
+    const d = structuredClone(await en2028()).previo
+    const r = { ...d.ratificaciones }; for (const k of ['99400001', '99400002', '99400003']) r[k] = { ...r[k], continua: false }
+    await poner(p, { ...abrirAnio(cerrarMatricula({ ...d, ratificaciones: r, apertura: { ...d.apertura, matricula: undefined } }), 'Patricia Salazar'), hoy: '2028-03-13' })
+    await entrar('98100001'); await ve('Estudiaron aquí en 2027'); await foto('sin-hijos'); await boton('Certificado').click(); await p.getByRole('dialog').getByText(/calificaciones finales/).waitFor(); await foto('certificado'); await noVe('Carpeta 2028')
+    await p.goto(URL + '#ingreso'); await p.evaluate(() => sessionStorage.clear()); await p.reload(); await p.locator('#usuario input, input#usuario').first().fill('99400003'); await p.locator('#codigo-acceso input, input#codigo-acceso').first().fill(CLAVE); await p.getByRole('button', { name: 'Ingresar', exact: true }).click(); await noVe('Carné digital')
+  },
 }
 /** Cambia la fecha de la prueba, como lo hace el panel. */
+let listo
+/** 2028 recién abierto, calculado una sola vez. */
+const en2028 = () => (listo ??= Promise.all([import('../src/dominio/apertura.ts'), import('../src/dominio/inicio.ts')]).then(([a, i]) => a.completarHasta2028(i.datosIniciales())))
+async function poner(p, d) {
+  if (p.url() === 'about:blank') await p.goto(URL)
+  await p.evaluate((x) => localStorage.setItem('colegio-prueba-datos', x), JSON.stringify(d))
+}
 async function saltar(p, hoy) {
   const { datosIniciales } = await import('../src/dominio/inicio.ts')
   if (p.url() === 'about:blank') await p.goto(URL)
@@ -279,6 +333,8 @@ async function saltar(p, hoy) {
     await ctx.close()
   }
   const lista = Object.entries(casos).filter(([n]) => !solo || n.includes(solo))
+  // Armar 2028 ocupa a este programa unos segundos: se hace antes para no gastar la espera de los demás
+  if (lista.some(([, f]) => /en2028/.test(String(f)))) await en2028()
   // Cinco a la vez: cuando uno termina, empieza el siguiente
   const cola = [...lista]
   await Promise.all(Array.from({ length: 5 }, async () => { while (cola.length) await probar(cola.shift()) }))

@@ -3,10 +3,10 @@ import { Button, Chip, SearchField, Tabs } from '@heroui/react'
 import { FileText, HeartPulse, Pencil, Plus, QrCode, ShieldCheck, Trash2 } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { fechaCorta, fechaDoc, fechaMedia, iso, miles, soles, soloDigitos, titulo, validar, mesEscolar } from '../dominio/base'
+import { INICIO_CLASES, fechaCorta, fechaDoc, fechaMedia, iso, miles, soles, soloDigitos, titulo, validar, mesEscolar } from '../dominio/base'
 import { GRADO, NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
 import {
-  alertas, alumnosDe2027, apoderadoPor, areasEnRiesgo, buscarAlumnos, cuotas, deuda, dondeEstudia, gradoDe, nombreCorto, nombreLista, periodos, promedio, resumenAsistencia, saludDe, seccionPor, seccionesDocente, situacionDe, SITUACION, ultimoPeriodo,
+  alertas, alumnoActual, alumnosDelAnio, apoderadoPor, areasEnRiesgo, buscarAlumnos, cuotas, deuda, dondeEstudia, gradoDe, nombreCorto, nombreLista, periodos, promedio, resumenAsistencia, saludDe, seccionPor, seccionesDocente, situacionDe, SITUACION, ultimoPeriodo,
 } from '../dominio/reglas'
 import { historial, textoHistorial } from '../dominio/disciplina'
 import type { Alumno, Nivel, Salud } from '../dominio/tipos'
@@ -92,7 +92,7 @@ export function Directorio() {
   const [id, setId] = useState(param)
   const docente = rol === 'docente'
   const mias = seccionesDocente(d, dni).map((x) => x.id)
-  const base = useMemo(() => alumnosDe2027(d).filter((a) => { const s = seccionPor(d, a.seccion)!; return docente ? mias.includes(s.id) : sede === 'todas' || s.sede === sede }), [d, sede, docente, mias.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const base = useMemo(() => alumnosDelAnio(d).filter((a) => { const s = seccionPor(d, a.seccion)!; return docente ? mias.includes(s.id) : sede === 'todas' || s.sede === sede }), [d, sede, docente, mias.join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const enAlerta = useMemo(() => new Map(alertas(d, base).map((x) => [x.a.id, x.motivo])), [d, base])
   const lista = useMemo(() => buscarAlumnos(base, q).filter((a) => (nivel === 'todos' ? true : nivel === 'alerta' ? enAlerta.has(a.id) : gradoDe(d, a).nivel === nivel) && (sec === 'todas' || a.seccion === sec)).sort((x, y) => nombreLista(x).localeCompare(nombreLista(y), 'es')), [d, base, q, nivel, sec, enAlerta])
   useEffect(() => setTope(30), [q, nivel, sec, sede])
@@ -122,12 +122,12 @@ export function Directorio() {
 function FichaAlumno({ id, cerrar, alerta }: { id: string; cerrar: () => void; alerta?: string }) {
   const { d, rol, esPrivada, hacer, ir } = useApp()
   const [doc, setDoc] = useState<Doc | null>(null)
-  const a: Alumno | undefined = alumnosDe2027(d).find((x) => x.id === id)
+  const a: Alumno | undefined = alumnosDelAnio(d).find((x) => x.id === id)
   if (!a) return null
   const per = ultimoPeriodo(d)
   const fin = situacionDe(d, a)
-  const mes = resumenAsistencia(d, a, iso(2027, mesEscolar(d.hoy), 1), d.hoy)
-  const anio = resumenAsistencia(d, a, '2027-03-08', d.hoy)
+  const mes = resumenAsistencia(d, a, iso(d.anio, mesEscolar(d), 1), d.hoy)
+  const anio = resumenAsistencia(d, a, INICIO_CLASES[d.anio], d.hoy)
   const apo = apoderadoPor(d, a.apoderado)!
   const s = saludDe(d, a)
   const pr = promedio(d, a, per)
@@ -147,6 +147,7 @@ function FichaAlumno({ id, cerrar, alerta }: { id: string; cerrar: () => void; a
               <div className="rounded-2xl bg-lav-50 p-3">{pr !== null ? <p className="text-xl font-extrabold tabular">{pr.toFixed(1)}</p> : <Nota valor={null} />}<p className="text-xs font-semibold text-muted">Promedio {periodos(d)[per].n} {d.config.periodo}</p></div>
             </div>
             <div className="mt-2"><Datos2 filas={[['Este mes', `${mes.falta} faltas · ${mes.tardanza} tardanzas`], ['Por debajo de 11', riesgo.length ? riesgo.map((x) => x.nombre).join(', ') : 'Ninguna área'], ['Situación final', fin.estado === 'pendiente' ? '' : `${SITUACION[fin.estado].t}${fin.condicional ? ', matrícula condicional' : ''}`], ['Inclusión', a.nee ? 'Requiere apoyos' : ''], ...(rol === 'docente' || rol === 'direccion' ? [['Convivencia', `${textoHistorial(h)}${h.meritos ? ` · ${h.meritos} ${h.meritos === 1 ? 'reconocimiento' : 'reconocimientos'}` : ''}`] as [string, string]] : []), ...(oficina && esPrivada ? [['Pensiones', debe ? `${soles(debe)} vencidos` : 'Al día'] as [string, string]] : [])]} /></div>
+            {d.anio === 2028 && <Button fullWidth variant="secondary" className="mt-3" onPress={() => setDoc({ tipo: 'trayectoria', alumno: a.id })}><FileText className="size-4" /> {d.previo && alumnoActual(d.previo, a.id) ? 'Cómo le fue en 2027' : 'Ficha de llegada'}</Button>}
           </Tabs.Panel>
           <Tabs.Panel id="Familia" className="pt-3"><Datos2 filas={[['Apoderado', `${apo.nombres} ${apo.apellidos}`], ['Parentesco', apo.parentesco], ['Celular', <a key="t" className="text-lav-600" href={`tel:+51${apo.celular}`}>{apo.celular}</a>], ['Correo', apo.correo], ...(oficina ? [['Dirección', apo.direccion] as [string, string]] : [])]} /></Tabs.Panel>
           <Tabs.Panel id="Salud" className="pt-3"><Datos2 filas={[['Alergias', s.alergias || 'Ninguna registrada'], ['Condiciones', s.condiciones || 'Ninguna registrada'], ['Sangre', s.sangre || 'Por completar'], ['Seguro', s.seguro || 'Por completar'], ['Emergencia', s.emergencia || apo.celular]]} /><p className="mt-2 text-xs text-muted">Información reservada: la ven dirección, tutoría, secretaría y tópico.</p></Tabs.Panel>

@@ -4,8 +4,8 @@ import { Clock3, Copy, Fingerprint, HeartPulse, Plus, TriangleAlert, Wrench } fr
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
 import { fechaLarga, fechaMedia, iso, lectivosEntre, mayus, miles, nombreMes, partes, relativa, sumarDias, sumarHabiles, ultimoDia, esHabil, mesEscolar } from '../dominio/base'
-import { AREAS, NIVELES, NIVEL_NOMBRE, plantelDe } from '../dominio/catalogo'
-import { alumnoPor, alumnosDe2027, apoderadoPor, areasEnRiesgo, asistenciaGrupo, dondeEstudia, gradoDe, nombreCorto, notaArea, periodos, saludDe, seccionPor, seccionesDocente, ultimoPeriodo } from '../dominio/reglas'
+import { AREAS, NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
+import { alumnoPor, alumnosDelAnio, apoderadoPor, areasEnRiesgo, asistenciaGrupo, dondeEstudia, gradoDe, nombreCorto, notaArea, periodos, plantel, saludDe, seccionPor, seccionesDocente, ultimoPeriodo } from '../dominio/reglas'
 import { AMBIENTES, BLOQUES_DIA, INVENTARIO } from '../dominio/servicios'
 import type { Nivel } from '../dominio/tipos'
 import { IlusSede } from '../components/Ilustraciones'
@@ -18,7 +18,7 @@ export function Topico() {
   const [nueva, setNueva] = useState(false)
   const V = { alumno: '', motivo: MOTIVOS[0], accion: '', familia: true }
   const [f, setF] = useState(V)
-  const alumnos = alumnosDe2027(d)
+  const alumnos = alumnosDelAnio(d)
   const hoy = d.atenciones.filter((x) => x.fecha === d.hoy)
   const antes = d.atenciones.filter((x) => x.fecha !== d.hoy)
   const a = f.alumno ? alumnoPor(d, f.alumno) : undefined
@@ -89,7 +89,7 @@ function MiAsistencia() {
 }
 function PersonalDireccion() {
   const { d, hacer, secciones } = useApp()
-  const total = d.config.sedes.reduce((n, s) => n + plantelDe(s.id).filter((x) => secciones.some((y) => y.tutor === x.dni) || seccionesDocente(d, x.dni).length).length, 0)
+  const total = d.config.sedes.reduce((n, s) => n + plantel(d, s.id).filter((x) => secciones.some((y) => y.tutor === x.dni) || seccionesDocente(d, x.dni).length).length, 0)
   const pend = d.permisos.filter((p) => p.estado === 'pendiente')
   const hoy = d.permisos.filter((p) => p.estado === 'aprobado' && p.fecha === d.hoy)
   const marcaron = Object.entries(d.marcaciones).filter(([k, v]) => k.endsWith(d.hoy) && v.entrada)
@@ -204,7 +204,7 @@ function GraficoAsistencia({ niveles, datos }: { niveles: Nivel[]; datos: Mes[] 
       </svg>
       {activo !== null && (
         <div className="pointer-events-none absolute top-0 rounded-xl bg-white px-3 py-2 text-xs shadow-lg" style={{ left: Math.min(Math.max(x(activo) - 60, 0), ancho - 130) }}>
-          <p className="font-bold">{datos[activo].mes} 2027</p>
+          <p className="font-bold">{datos[activo].mes}</p>
           {niveles.map((n) => (
             <p key={n} className="flex items-center gap-1.5">
               <span className="size-2 rounded-full" style={{ background: COLOR_NIVEL[n] }} />
@@ -222,12 +222,12 @@ export function Reportes() {
   const [tabla, setTabla] = useState(false)
   const niveles = NIVELES.filter((n) => d.config.niveles[n])
   const x = useMemo(() => {
-    const al = alumnosDe2027(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
+    const al = alumnosDelAnio(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
     const por = (n: Nivel) => al.filter((a) => gradoDe(d, a).nivel === n)
     const grupos = { inicial: por('inicial'), primaria: por('primaria'), secundaria: por('secundaria') }
     const meses: Mes[] = []
-    for (let m = 3; m <= mesEscolar(d.hoy); m++) {
-      const dias = lectivosEntre(iso(2027, m, 1), d.hoy < iso(2027, m, ultimoDia(2027, m)) ? d.hoy : iso(2027, m, ultimoDia(2027, m)))
+    for (let m = 3; m <= mesEscolar(d); m++) {
+      const dias = lectivosEntre(iso(d.anio, m, 1), d.hoy < iso(d.anio, m, ultimoDia(d.anio, m)) ? d.hoy : iso(d.anio, m, ultimoDia(d.anio, m)))
       if (!dias.length) continue
       // Se toma un día de cada tres: basta para la tendencia y mantiene ágil la pantalla
       const muestra = dias.filter((_, i) => i % 3 === 0)
@@ -252,7 +252,7 @@ export function Reportes() {
   return (
     <Pantalla encabezado={<Encabezado titulo="Reportes" />}>
       {multiSede && <div className="mb-3"><SelectorSede compacto /></div>}
-      {x.total > 0 && <div className="rounded-[28px] bg-lav-100 p-5"><p className="text-sm font-semibold text-lav-600">{p.n} {d.config.periodo} 2027</p><p className="mt-1 text-[38px] font-extrabold leading-none tracking-tight tabular">{Math.round((x.bien / x.total) * 100)}%</p><p className="mt-1.5 text-sm text-muted">aprobó todas las áreas: {miles(x.bien)} de {miles(x.total)} alumnos con notas de 0 a 20</p></div>}
+      {x.total > 0 && <div className="rounded-[28px] bg-lav-100 p-5"><p className="text-sm font-semibold text-lav-600">{p.n} {d.config.periodo} {d.anio}</p><p className="mt-1 text-[38px] font-extrabold leading-none tracking-tight tabular">{Math.round((x.bien / x.total) * 100)}%</p><p className="mt-1.5 text-sm text-muted">aprobó todas las áreas: {miles(x.bien)} de {miles(x.total)} alumnos con notas de 0 a 20</p></div>}
       <div className="mt-3 rounded-[28px] bg-white p-4 shadow-sm">
         <div className="flex items-start justify-between gap-2"><div><p className="font-bold">Asistencia por nivel</p><p className="text-sm text-muted">Porcentaje mensual. Toca un mes para ver el detalle.</p></div><Button size="sm" variant="ghost" onPress={() => setTabla(!tabla)}>{tabla ? 'Ver gráfico' : 'Ver tabla'}</Button></div>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-muted" aria-hidden="true">{niveles.map((n) => <span key={n} className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded-full" style={{ background: COLOR_NIVEL[n] }} />{NIVEL_NOMBRE[n]}</span>)}</div>

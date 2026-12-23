@@ -10,14 +10,14 @@ import { IlusBienvenida, IlusDireccion, IlusDocente, IlusFamilia, IlusLibros, Il
 import { Campo } from '../components/ui'
 
 export function Bienvenida() {
-  const { ir, nombreColegio, sesion } = useApp()
+  const { d, ir, nombreColegio, sesion } = useApp()
   return (
     <div className="no-scrollbar flex h-full flex-col overflow-y-auto">
       <div className="relative flex flex-1 items-end justify-center rounded-b-[40px] bg-lav-100 px-6 pb-6 pt-10">
         <IlusBienvenida className="w-full max-w-[340px]" />
       </div>
       <div className="flex flex-1 flex-col px-7 pb-7 pt-6">
-        <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-peach-700"><Sparkles className="size-4" aria-hidden="true" /> Año escolar 2027</p>
+        <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-peach-700"><Sparkles className="size-4" aria-hidden="true" /> Año escolar {d.anio}</p>
         <h1 className="text-[32px] font-extrabold leading-[1.08] tracking-tight">Todo tu colegio en un solo lugar</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-muted">Asistencia, notas, tareas y comunicados de {nombreColegio}, al día y desde el celular.</p>
         <div className="mt-auto flex flex-col gap-2.5 pt-6">

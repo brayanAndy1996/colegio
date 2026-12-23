@@ -37,14 +37,14 @@ const listo = conHorarios(cubrirPlazas(P.confirmarSecciones(en('2027-10-18', con
 
 test('la proyección cuenta a quienes pasan de grado y detecta el cuello de botella', () => {
   const f = fila(D, 'norte', 'S1')
-  assert.equal(f.siguen, R.alumnosDe2027(D).filter((a) => /^norte-P6/.test(a.seccion)).length)
+  assert.equal(f.siguen, R.alumnosDelAnio(D).filter((a) => /^norte-P6/.test(a.seccion)).length)
   assert.match(f.error, /Faltan 23 lugares/)
   assert.deepEqual(P.problemasSecciones(D).length, 1)
   assert.throws(() => P.confirmarSecciones(D), /Sede Norte, 1.° de secundaria/)
   assert.equal(P.sugeridas(f), 2)
   // Nadie se pierde: cada alumno que no egresa está en una sola fila
   const siguen = SEDES.flatMap((s) => P.proyeccion(D, s)).reduce((n, x) => n + x.siguen, 0)
-  assert.equal(siguen, R.alumnosDe2027(D).filter((a) => R.gradoDe(D, a).id !== 'S5').length)
+  assert.equal(siguen, R.alumnosDelAnio(D).filter((a) => R.gradoDe(D, a).id !== 'S5').length)
 })
 
 test('secciones: aulas disponibles, topes y sugerencia', () => {
@@ -174,7 +174,7 @@ test('la matrícula 2028 no se cobra ni se registra antes de abrir', () => {
   const [pago] = A.pagarAdmision(en('2028-01-10', antes), c, 'Yape')
   const fin = A.matricular(pago, c, 'central-P1-B', '2028-03-13', 'Nelly')
   assert.ok(P.nomina2028(fin).get('central-P1-B')!.some((e) => e.nuevo && e.a.nombres === 'Amaru'))
-  assert.equal(R.cuotas(fin, R.alumnosDe2028(fin)[0])[0].pago!.monto, 1500)
+  assert.equal(R.cuotas(fin, R.alumnosDelProximo(fin)[0])[0].pago!.monto, 1500)
 })
 
 test('colegio público: sin costos, y la matrícula abre en enero', () => {

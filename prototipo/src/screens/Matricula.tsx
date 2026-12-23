@@ -74,7 +74,7 @@ export function Postular() {
   const { d, ir, hacer, sesion, rol, dni, multiSede, nombreColegio } = useApp()
   const oficina = !!sesion && (rol === 'secretaria' || rol === 'direccion')
   const conCuenta = sesion && rol === 'apoderado' ? apoderadoPor(d, dni) : undefined
-  const [f, setF] = useState(VACIO)
+  const [f, setF] = useState({ ...VACIO, anio: String(d.anio) })
   const [a, setA] = useState<Apoderado>(conCuenta ?? { dni: '', nombres: '', apellidos: '', parentesco: 'Madre', celular: '', correo: '', direccion: '' })
   const [archivos, setArchivos] = useState<Record<string, string>>({})
   const [acepta, setAcepta] = useState({ regl: false, datos: false })
@@ -113,7 +113,7 @@ export function Postular() {
 
   const ejemplo = () => {
     const n = d.corr.adm
-    setF({ ...VACIO, anio: '2027', nacimiento: '2017-09-10', grado: 'P4', sede: d.config.sedes[0].id, procedencia: 'I.E. San Gabriel', nombres: ['Lucía Belén', 'Mauricio', 'Ivanna', 'Rodrigo Said'][n % 4], apellidos: ['Torres Vega', 'Salinas Prado', 'Cueva Ramírez'][n % 3], dni: String(99600000 + n), sexo: n % 2 ? 'F' : 'M' })
+    setF({ ...VACIO, anio: String(d.anio), nacimiento: `${d.anio - 10}-09-10`, grado: 'P4', sede: d.config.sedes[0].id, procedencia: 'I.E. San Gabriel', nombres: ['Lucía Belén', 'Mauricio', 'Ivanna', 'Rodrigo Said'][n % 4], apellidos: ['Torres Vega', 'Salinas Prado', 'Cueva Ramírez'][n % 3], dni: String(99600000 + n), sexo: n % 2 ? 'F' : 'M' })
     if (!conCuenta) setA({ dni: String(98600000 + n), nombres: 'Ana María', apellidos: 'Vega Ruiz', parentesco: 'Madre', celular: `9000200${String(n).padStart(2, '0')}`, correo: `ana.vega${n}@correo.example`, direccion: 'Av. San Luis 1840, San Borja' })
     setArchivos({ 'dni-alumno': 'dni-alumno.jpg', 'dni-apoderado': 'dni-apoderado.jpg' })
   }
@@ -146,9 +146,9 @@ export function Postular() {
       titulo: 'Año, edad y grado', falta: falta(1, e1),
       contenido: (
         <div className="flex flex-col gap-4">
-          <Botonera etiqueta="¿Cuándo empezaría?" cols={2} valor={f.anio} onChange={(v) => p({ anio: v, grado: '' })} opciones={[{ id: '2027', t: 'Este año (2027)' }, { id: '2028', t: 'Marzo de 2028' }]} />
+          {d.anio === 2027 && <Botonera etiqueta="¿Cuándo empezaría?" cols={2} valor={f.anio} onChange={(v) => p({ anio: v, grado: '' })} opciones={[{ id: '2027', t: 'Este año (2027)' }, { id: '2028', t: 'Marzo de 2028' }]} />}
           <Campo id="m-nac" label="Fecha de nacimiento del alumno" tipo="date" valor={f.nacimiento} onChange={(v) => p({ nacimiento: v, grado: '' })} min="2008-01-01" max={d.hoy} error={err(1, e1.nacimiento)} ayuda={conFecha ? `Al 31 de marzo de ${anio} ${anio === 2027 ? 'tenía' : 'tendrá'} ${edadAl31Marzo(f.nacimiento, anio)} años.` : 'La edad se cuenta al 31 de marzo del año escolar.'} />
-          <Elegir label={anio === 2027 ? 'Grado que cursa' : 'Grado para 2028'} valor={grado} onChange={(v) => p({ grado: v })} opciones={grados.map((g) => ({ id: g.id, t: g.nivel === 'inicial' ? `${g.nombre} de inicial` : g.nombre }))} />
+          <Elegir label={anio === d.anio ? 'Grado que cursa' : 'Grado para 2028'} valor={grado} onChange={(v) => p({ grado: v })} opciones={grados.map((g) => ({ id: g.id, t: g.nivel === 'inicial' ? `${g.nombre} de inicial` : g.nombre }))} />
           {(rev.error || (visto[1] && e1.grado)) && <Mensaje tono="mal" error>{e1.grado}</Mensaje>}
           {rev.aviso && <Mensaje tono="aviso">{rev.aviso}</Mensaje>}
           {vieneDeOtro && <Campo id="m-proc" label="Colegio de procedencia" valor={f.procedencia} onChange={(v) => p({ procedencia: v })} error={err(1, e1.procedencia)} placeholder="Nombre del colegio actual" />}
@@ -303,7 +303,7 @@ export function Seguimiento() {
           <p className="text-sm text-muted">{GRADO[p.grado].nombre} · {p.anio} · {p.codigo}</p>
           {p.motivo && ['espera', 'no-admitida', 'desistida'].includes(p.etapa) && <p className="mt-2 text-sm">{p.motivo}</p>}
           {p.etapa === 'admitida' && costos && (abre.abierta ? <Button fullWidth size="lg" className="mt-4" onPress={() => setPagar(true)}>Pagar {soles(costos.total)}</Button> : <p className="mt-3 text-sm">Tu vacante está separada. {abre.motivo}</p>)}
-          {d.plan.informado && p.anio === 2028 && <Button fullWidth variant="secondary" className="mt-3 bg-white" onPress={() => setInfo({ tipo: 'informacion-2028' })}>Ver la información 2028</Button>}
+          {d.plan.informado && p.anio > d.anio && <Button fullWidth variant="secondary" className="mt-3 bg-white" onPress={() => setInfo({ tipo: 'informacion-2028' })}>Ver la información 2028</Button>}
           {p.etapa === 'pagada' && <p className="mt-3 text-sm">Listo de tu lado. Secretaría asignará la sección y registrará la matrícula.</p>}
           {p.etapa === 'matriculada' && !sesion && <Button fullWidth size="lg" className="mt-4" onPress={() => ir('ingreso')}>Entrar con mi cuenta</Button>}
         </div>
@@ -365,6 +365,7 @@ export function Ratificacion() {
   const conDeuda = hijos.filter((h) => si[h.id] && cuotas(d, h).some((x) => x.estado === 'vencido'))
   const e2 = { celular: validar.celular(c.celular), correo: validar.correo(c.correo), direccion: c.direccion.trim().length < 6 ? 'Escribe la dirección' : '' }
 
+  if (d.anio > 2027) return <Pantalla encabezado={<Encabezado titulo="Matrícula" />}><div className="flex flex-col items-center rounded-[28px] bg-white px-6 py-8 text-center shadow-sm"><IlusExito className="h-28" /><p className="mt-3 text-xl font-extrabold">Año 2028 en curso</p><p className="mt-1 text-sm text-muted">La matrícula 2029 se abriría en noviembre, después de informar los costos. La prueba llega hasta el cierre de 2028.</p></div></Pantalla>
   if (hechas.length === hijos.length && hijos.length > 0 && !cambiar) {
     return (
       <Pantalla encabezado={<Encabezado titulo="Matrícula 2028" />}>

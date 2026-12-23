@@ -6,7 +6,7 @@ import { useApp } from '../store'
 import { esLectivo, fechaCorta, fechaLarga, fechaMedia, mayus, mesEscolar, miles, nombreMes, relativa, sumarHabiles } from '../dominio/base'
 import { GRADO, NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
 import * as S from '../dominio/asistencia'
-import { alumnoPor, alumnosDe2027, apoderadoPor, dondeEstudia, marcaDe, nombreCorto, seccionPor } from '../dominio/reglas'
+import { alumnoPor, alumnosDelAnio, apoderadoPor, dondeEstudia, marcaDe, nombreCorto, seccionPor } from '../dominio/reglas'
 import type { TipoSeguimiento } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
 import { BuscarAlumno, Botonera, Campo, Datos2, Elegir, Encabezado, Fila, Hoja, Pantalla, Pastillas, SelectorSede, Titulo, Vacio } from '../components/ui'
@@ -40,7 +40,7 @@ function Hoy() {
   const suma = (k: 'total' | 'faltas' | 'tardanzas') => listas.reduce((n, x) => n + x[k], 0)
   const total = suma('total')
   const pct = total ? Math.round(((total - suma('faltas')) / total) * 1000) / 10 : 0
-  const alumnos = alumnosDe2027(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
+  const alumnos = alumnosDelAnio(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
   const a = al ? alumnoPor(d, al) : undefined
   const apo = a && apoderadoPor(d, a.apoderado)
   const personas = apo ? [{ id: `${apo.nombres} ${apo.apellidos}`, t: `${apo.nombres} ${apo.apellidos}`, d: apo.parentesco }, ...(d.autorizados[apo.dni] ?? []).filter((x) => x.estado === 'validado').map((x) => ({ id: x.nombre, t: x.nombre, d: x.parentesco }))] : []
@@ -122,7 +122,7 @@ function Ausencias() {
 function Mes() {
   const { d, sede, rol, hacer, secciones } = useApp()
   const pend = S.mesesPorRegistrar(d, sede)
-  const [mes, setMes] = useState(String(pend[0]?.mes ?? mesEscolar(d.hoy)))
+  const [mes, setMes] = useState(String(pend[0]?.mes ?? mesEscolar(d)))
   const mias = secciones.filter((s) => sede === 'todas' || s.sede === sede)
   const [sid, setSid] = useState('')
   const s = mias.find((x) => x.id === sid) ?? mias[0]
@@ -131,7 +131,7 @@ function Mes() {
   const h = useMemo(() => (s ? S.hojaMensual(d, s.id, m) : null), [d, s, m])
   if (!s || !h) return <Vacio>No hay secciones activas.</Vacio>
   const reg = S.enSiagieMes(d, s.id, m)
-  const cierra = d.hoy > (m === 12 ? '2027-12-17' : S.finDeMes(m))
+  const cierra = d.hoy > S.finDeMes(d, m)
   const faltan = pend.find((x) => x.mes === m)?.secs ?? []
   const t = (k: 'faltas' | 'justificadas' | 'tardanzas') => h.filas.reduce((n, f) => n + f[k], 0)
   const bajar = () => {
@@ -147,7 +147,7 @@ function Mes() {
     <>
       {pend.length > 0 && <div className="mb-4 rounded-[28px] bg-peach-100 p-5"><p className="text-sm font-semibold text-peach-700">Por registrar en SIAGIE</p><p className="mt-1 text-[22px] font-extrabold leading-tight">{pend.map((x) => `${mayus(nombreMes(x.mes))}: ${x.secs.length} secciones`).join(' · ')}</p></div>}
       <div className="flex flex-col gap-3">
-        <Elegir label="Mes" valor={mes} onChange={setMes} opciones={Array.from({ length: mesEscolar(d.hoy) - 2 }, (_, i) => ({ id: String(i + 3), t: mayus(nombreMes(i + 3)) }))} />
+        <Elegir label="Mes" valor={mes} onChange={setMes} opciones={Array.from({ length: mesEscolar(d) - 2 }, (_, i) => ({ id: String(i + 3), t: mayus(nombreMes(i + 3)) }))} />
         <Elegir label="Sección" valor={s.id} onChange={setSid} opciones={mias.map((x) => ({ id: x.id, t: `${x.nombre} · ${NIVEL_NOMBRE[GRADO[x.grado].nivel].toLowerCase()}`, d: d.config.sedes.find((y) => y.id === x.sede)?.nombre }))} />
       </div>
       <div className="mt-3"><Datos2 filas={[['Días de clase', h.dias.length], ['Faltas', t('faltas')], ['Justificadas', t('justificadas')], ['Tardanzas', t('tardanzas')], ['SIAGIE', reg ? `Registrado el ${fechaCorta(reg)}` : cierra ? 'Por registrar' : 'El mes sigue abierto']]} /></div>

@@ -1,10 +1,10 @@
 // Asistencia del colegio: ausencias prolongadas, ingresos y salidas fuera de hora y registro mensual.
-import { diasEntre, esLectivo, fechaMedia, iso, lectivosEntre, nombreMes, sumarDias, ultimoDia } from './base.ts'
+import { FIN_CLASES, diasEntre, esLectivo, fechaMedia, iso, lectivosEntre, nombreMes, sumarDias, ultimoDia } from './base.ts'
 import { DIRECCION, SECRETARIA, avisar, falla, horaActual, nuevoId, salir } from './acciones.ts'
-import { alumnoPor, alumnosDe2027, asistenciaPendiente, lista, marcaDe, memo, nombreCorto, nombreLista, seccionPor, todasSecciones } from './reglas.ts'
+import { alumnoPor, alumnosDelAnio, asistenciaPendiente, lista, marcaDe, memo, nombreCorto, nombreLista, seccionPor, todasSecciones } from './reglas.ts'
 import type { Alumno, Datos, Marca, Seguimiento, TipoSeguimiento } from './tipos.ts'
 
-const enSede = (d: Datos, sede: string) => alumnosDe2027(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
+const enSede = (d: Datos, sede: string) => alumnosDelAnio(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
 
 // ---------- Ausencias seguidas ----------
 export interface Ausencia { a: Alumno; desde: string; clases: number; dias: number; etapa: 'seguir' | 'demuna' | 'retiro'; gestiones: Seguimiento[] }
@@ -89,12 +89,13 @@ export const recordarAsistencia = (d: Datos): [Datos, number] => {
   const l = hoyPorSeccion(d).filter((x) => x.falta)
   return [l.reduce((r, x) => avisar(r, x.s.tutor, 'Falta tomar asistencia', x.s.nombre, { ruta: 'asistencia' }), d), l.length]
 }
-export const finDeMes = (m: number) => iso(2027, m, ultimoDia(2027, m))
+/** Último día del mes; en diciembre, el último de clases. */
+export const finDeMes = (d: Datos, m: number) => (m === 12 ? FIN_CLASES[d.anio] : iso(d.anio, m, ultimoDia(d.anio, m)))
 const letra = (m: Marca | null) => (!m ? '' : m.s ? 'S' : { presente: '•', tardanza: m.j ? 'U' : 'T', falta: 'F', justificada: 'J' }[m.e])
 /** Cuadro del mes: una fila por alumno y una columna por día de clase. */
 export function hojaMensual(d: Datos, seccion: string, mes: number) {
-  const fin = finDeMes(mes)
-  const dias = lectivosEntre(iso(2027, mes, 1), fin < d.hoy ? fin : d.hoy)
+  const fin = finDeMes(d, mes)
+  const dias = lectivosEntre(iso(d.anio, mes, 1), fin < d.hoy ? fin : d.hoy)
   return {
     dias, filas: lista(d, seccion).map((a) => {
       const ms = dias.map((f) => marcaDe(d, a, f))
@@ -108,16 +109,16 @@ export function csvAsistencia(d: Datos, seccion: string, mes: number) {
   const c = (v: string | number) => { const t = String(v).replace('•', 'A'); return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t }
   return [['DNI', 'Estudiante', ...h.dias.map((f) => +f.slice(8)), 'Faltas', 'Justificadas', 'Tardanzas'], ...h.filas.map((x) => [x.a.id, nombreLista(x.a), ...x.celdas, x.faltas, x.justificadas, x.tardanzas])].map((f) => f.map(c).join(';')).join('\r\n')
 }
-const clave = (mes: number, s: string) => `2027-${String(mes).padStart(2, '0')}|${s}`
+const clave = (d: Datos, mes: number, s: string) => `${d.anio}-${String(mes).padStart(2, '0')}|${s}`
 /** Los meses anteriores a la prueba ya estaban registrados. */
-export const enSiagieMes = (d: Datos, s: string, mes: number) => d.siagieAsistencia[clave(mes, s)] ?? (mes <= 4 ? finDeMes(mes) : undefined)
+export const enSiagieMes = (d: Datos, s: string, mes: number) => d.siagieAsistencia[clave(d, mes, s)] ?? (d.anio === 2027 && mes <= 4 ? finDeMes(d, mes) : undefined)
 /** Meses ya terminados que falta registrar en SIAGIE. */
-export const mesesPorRegistrar = (d: Datos, sede = 'todas') => [5, 6, 7, 8, 9, 10, 11, 12].filter((m) => (m === 12 ? d.hoy > '2027-12-17' : d.hoy > finDeMes(m))).flatMap((mes) => {
+export const mesesPorRegistrar = (d: Datos, sede = 'todas') => [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter((m) => d.hoy > finDeMes(d, m)).flatMap((mes) => {
   const secs = todasSecciones(d).filter((s) => (sede === 'todas' || s.sede === sede) && !enSiagieMes(d, s.id, mes))
   return secs.length ? [{ mes, secs }] : []
 })
 export function registrarMes(d: Datos, mes: number, secs: string[]): Datos {
-  if (d.hoy <= (mes === 12 ? '2027-12-17' : finDeMes(mes))) falla(`${nombreMes(mes)} todavía no termina`)
-  return { ...d, siagieAsistencia: { ...d.siagieAsistencia, ...Object.fromEntries(secs.map((s) => [clave(mes, s), d.hoy])) } }
+  if (d.hoy <= finDeMes(d, mes)) falla(`${nombreMes(mes)} todavía no termina`)
+  return { ...d, siagieAsistencia: { ...d.siagieAsistencia, ...Object.fromEntries(secs.map((s) => [clave(d, mes, s), d.hoy])) } }
 }
 export { DIRECCION, SECRETARIA }

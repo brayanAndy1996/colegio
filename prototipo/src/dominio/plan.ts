@@ -2,12 +2,12 @@
 import { avisar, descartarHorario, falla, nuevoId } from './acciones.ts'
 import { diasEntre, fechaMedia, soles, sumarDias, titulo, validar as campos } from './base.ts'
 import {
-  AREAS, DE_AULA, ESPECIALIDADES, GRADO, GRADOS, LIBRE_BASE, MAX_HORAS, NIVELES, NIVEL_NOMBRE, TUTORIA, aulasDe, conTutor, empleado, horasDe, medidaBase, plantelDe, registrarPersonal, seccionesDe,
+  AREAS, DE_AULA, ESPECIALIDADES, GRADO, GRADOS, LIBRE_BASE, MAX_HORAS, NIVELES, NIVEL_NOMBRE, TUTORIA, aulasDe, conTutor, empleado, esDePlanta, horasDe, medidaBase, plantelDe, registrarPersonal, seccionesDe,
   type Empleado, type Medida,
 } from './catalogo.ts'
 import { REGLAS_BASE, conHorario, revisarCuadro, validar, type Celdas, type Problema } from './horario.ts'
 import {
-  FECHAS_2028, alumnoPor, alumnosDe2028, clasesDe, decision, docenteId, lista, medida2028, memo, nombreCorto, pasanA, problemaDe, promedio, seccionPor, secciones2028, situacionDe, todasSecciones, ultimoPeriodo, vacantes,
+  FECHAS_2028, alumnoPor, alumnosDelProximo, clasesDe, decision, docenteId, lista, medida2028, memo, nombreCorto, pasanA, problemaDe, promedio, seccionPor, secciones2028, situacionDe, todasSecciones, ultimoPeriodo, vacantes,
   versionHorario, type Clase, type Decision,
 } from './reglas.ts'
 import type { Alumno, BorradorHorario, Contratado, Costos, Datos, GradoId, Nivel, Plan2028, Seccion, VersionHorario } from './tipos.ts'
@@ -107,7 +107,7 @@ export const nomina2028 = (d: Datos): Map<string, EnNomina[]> => memo(d, 'nom28'
     const poner = (e: EnNomina, id?: string) => { const s = id && r.has(id) ? id : menos().id; r.get(s)!.push(e) }
     const l: EnNomina[] = pasanA(d, sede.id, g.id).filter((a) => decision(d, a) !== 'no').map((a) => ({ a, de: seccionPor(d, a.seccion)!.nombre, repite: situacionDe(d, a).estado === 'permanece', nuevo: false, dec: decision(d, a) }))
     const fijo = (a: Alumno) => (secs.some((s) => s.id === d.plan.mover[a.id]) ? d.plan.mover[a.id] : undefined)
-    for (const a of alumnosDe2028(d)) if (secs.some((s) => s.id === a.seccion)) poner({ a, de: 'Nuevo', repite: false, nuevo: true, dec: 'inscrito' }, fijo(a) ?? a.seccion)
+    for (const a of alumnosDelProximo(d)) if (secs.some((s) => s.id === a.seccion)) poner({ a, de: 'Nuevo', repite: false, nuevo: true, dec: 'inscrito' }, fijo(a) ?? a.seccion)
     for (const e of l) { const id = fijo(e.a); if (id) poner(e, id) }
     const resto = l.filter((e) => !fijo(e.a))
     if (d.plan.modo === 'mantener') {
@@ -120,7 +120,8 @@ export const nomina2028 = (d: Datos): Map<string, EnNomina[]> => memo(d, 'nom28'
       sobran.forEach((e) => poner(e))
       // Una sección nueva recibe alumnos de las demás hasta quedar pareja
       const total = secs.reduce((n, s) => n + r.get(s.id)!.length, 0)
-      for (const s of secs.filter((x) => !r.get(x.id)!.length)) while (r.get(s.id)!.length < Math.floor(total / secs.length)) {
+      const conGrupo = (s: Seccion) => l.some((e) => !e.repite && seccionPor(d, e.a.seccion)!.letra === s.letra)
+      for (const s of secs.filter((x) => !conGrupo(x))) while (r.get(s.id)!.length < Math.floor(total / secs.length)) {
         const mas = [...secs].sort((x, y) => r.get(y.id)!.length - r.get(x.id)!.length)[0]
         const i = r.get(mas.id)!.findLastIndex((e) => !fijo(e.a) && !e.nuevo)
         if (i < 0) break
@@ -225,7 +226,7 @@ export function contratar(d: Datos, x: Contratado, verificado: boolean): Datos {
   abierto(d)
   const e = campos.texto(x.nombres, 'los nombres') || campos.texto(x.apellidos, 'los apellidos') || campos.dni(x.dni) || campos.celular(x.celular) || campos.correo(x.correo)
   if (e) falla(e)
-  if (empleado(x.dni) || alumnoPor(d, x.dni)) falla('Ya hay una persona registrada con ese DNI')
+  if (esDePlanta(x.dni) || d.plan.contratados.some((y) => y.dni === x.dni) || alumnoPor(d, x.dni)) falla('Ya hay una persona registrada con ese DNI')
   if (!verificado) falla('Confirma que revisaste su título y sus antecedentes')
   return cambiar(d, { contratados: [...d.plan.contratados, { ...x, nombres: titulo(x.nombres), apellidos: titulo(x.apellidos) }] })
 }
@@ -244,7 +245,7 @@ export function problema2028(d: Datos, sede: string, b?: BorradorHorario): Probl
   return {
     secciones: secciones2028(d).filter((s) => s.sede === sede).map((s) => ({ ...s, tutor: c.tutor[s.id] })),
     docente: (s, area) => (area === TUTORIA.nombre ? undefined : cambios[`${s.id}|${area}`]) ?? c.docente[`${s.id}|${area}`] ?? c.tutor[s.id],
-    libre: b?.libre ?? v?.libre ?? LIBRE_BASE, noDisponible: b?.noDisponible ?? {}, reglas: b?.reglas ?? REGLAS_BASE, fijas: b?.fijas ?? [], actual: v?.celdas,
+    libre: b?.libre ?? v?.libre ?? LIBRE_BASE, noDisponible: b?.noDisponible ?? {}, reglas: b?.reglas ?? { ...REGLAS_BASE, ...v?.limites }, fijas: b?.fijas ?? [], actual: v?.celdas,
   }
 }
 /** El problema de este año o el de 2028, según la clave de la sede. */
@@ -254,7 +255,7 @@ export function prepararHorario2028(d: Datos, sede: string): Datos {
   abierto(d)
   if (!d.plan.confirmado) falla('Primero confirma las secciones de 2028')
   const v = versionHorario(d, clave2028(sede), '2099-01-01')
-  return { ...d, borradores: { ...d.borradores, [clave2028(sede)]: { docentes: { ...v?.docentes }, libre: structuredClone(v?.libre ?? LIBRE_BASE), noDisponible: {}, reglas: { ...REGLAS_BASE, conservar: !!v }, fijas: [], celdas: v?.celdas } } }
+  return { ...d, borradores: { ...d.borradores, [clave2028(sede)]: { docentes: { ...v?.docentes }, libre: structuredClone(v?.libre ?? LIBRE_BASE), noDisponible: {}, reglas: { ...REGLAS_BASE, ...v?.limites, conservar: !!v }, fijas: [], celdas: v?.celdas } } }
 }
 export function guardarHorario2028(d: Datos, sede: string, dni: string): Datos {
   const k = clave2028(sede)
@@ -264,7 +265,7 @@ export function guardarHorario2028(d: Datos, sede: string, dni: string): Datos {
   const v = validar(p, b.celdas!)
   const mal = [...v.problemas, ...revisarCuadro(p)][0]
   if (mal) falla(`No se puede guardar: ${mal}`)
-  const version: VersionHorario = { id: nuevoId('h'), sede: k, desde: FECHAS_2028.inicio, publicado: d.hoy, por: nombreCorto(empleado(dni)!), celdas: b.celdas!, docentes: b.docentes, libre: b.libre, cambios: v.bloques }
+  const version: VersionHorario = { id: nuevoId('h'), sede: k, desde: FECHAS_2028.inicio, publicado: d.hoy, por: nombreCorto(empleado(dni)!), celdas: b.celdas!, docentes: b.docentes, libre: b.libre, limites: { losa: b.reglas.losa, maxHoras: b.reglas.maxHoras }, cambios: v.bloques }
   return descartarHorario({ ...d, horarios: [...d.horarios.filter((x) => x.sede !== k), version] }, k)
 }
 export type EstadoHorario = 'falta' | 'listo' | 'desactualizado'

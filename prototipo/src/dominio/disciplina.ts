@@ -16,7 +16,7 @@ const edad = (a: Alumno, hoy: string) => Math.floor(diasEntre(a.nacimiento, hoy)
 
 // ---------- Historial ----------
 /** Faltas de un alumno en el año o en un tramo de fechas. */
-export const faltasDe = (d: Datos, alumno: string, desde = '2027-01-01', hasta = '2027-12-31') =>
+export const faltasDe = (d: Datos, alumno: string, desde = `${d.anio}-01-01`, hasta = `${d.anio}-12-31`) =>
   d.incidencias.filter((i) => i.papeles[alumno] === 'responsable' && gravedadDe(i) && i.fecha >= desde && i.fecha <= hasta && !i.decisiones.some((m) => m.alumno === alumno && m.reconsidera?.resultado === 'revoca'))
 const deGravedad = (l: Incidencia[], g: Gravedad) => l.filter((i) => gravedadDe(i) === g)
 export const suspensionesDe = (d: Datos, alumno: string) => d.incidencias.flatMap((i) => i.decisiones.filter((m) => m.alumno === alumno && m.tipo === 'suspension'))
@@ -91,7 +91,7 @@ export function registrarCaso(d: Datos, f: FormCaso): [Datos, string] {
   const g = f.duda ? undefined : faltaPor(f.falta)?.g
   const previo = f.reporte ? casoPor(d, f.reporte) : undefined
   const i: Incidencia = {
-    id: previo?.id ?? nuevoId('i'), codigo: previo?.codigo ?? cod('LRI', 2027, d.corr.inc), fecha: f.fecha, hora: f.hora, lugar: f.lugar.trim(), tipo: f.tipo, falta: f.falta, protocolo: pr,
+    id: previo?.id ?? nuevoId('i'), codigo: previo?.codigo ?? cod('LRI', d.anio, d.corr.inc), fecha: f.fecha, hora: f.hora, lugar: f.lugar.trim(), tipo: f.tipo, falta: f.falta, protocolo: pr,
     ...(f.duda ? { duda: sumarHabiles(d.hoy, 3) } : {}), alumnos: f.alumnos, papeles: f.papeles, seccion: (alumnoPor(d, resp[0] ?? f.alumnos[0]))!.seccion,
     descripcion: f.descripcion.trim(), medidas: f.medidas.trim(), registra: f.registra, familia: true, reporta: previo?.reporta, estado: 'abierta', versiones: [], decisiones: [], tareas: {},
     seguimiento: previo ? [{ fecha: d.hoy, quien: f.registra, texto: 'Reporte revisado y clasificado' }] : [],
@@ -110,7 +110,7 @@ export function reportar(d: Datos, f: { alumno: string; dni: string; de: 'Famili
   if (f.texto.trim().length < 15) falla('Cuéntanos qué pasó con un poco más de detalle')
   const a = alumnoPor(d, f.alumno)!
   const i: Incidencia = {
-    id: nuevoId('i'), codigo: cod('LRI', 2027, d.corr.inc), fecha: d.hoy, hora: '', lugar: f.lugar.trim(), tipo: 'reporte', alumnos: [a.id], papeles: { [a.id]: f.papel }, seccion: a.seccion,
+    id: nuevoId('i'), codigo: cod('LRI', d.anio, d.corr.inc), fecha: d.hoy, hora: '', lugar: f.lugar.trim(), tipo: 'reporte', alumnos: [a.id], papeles: { [a.id]: f.papel }, seccion: a.seccion,
     descripcion: f.texto.trim(), medidas: '', registra: f.de, reporta: f.dni, familia: false, estado: 'abierta', versiones: [], decisiones: [], tareas: {}, seguimiento: [],
   }
   return [avisar({ ...d, incidencias: [i, ...d.incidencias], corr: { ...d.corr, inc: d.corr.inc + 1 } }, DIRECCION, 'Reporte de convivencia por revisar', i.codigo, { ruta: 'convivencia' }), i.codigo]

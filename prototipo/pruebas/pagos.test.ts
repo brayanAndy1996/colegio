@@ -184,7 +184,7 @@ test('matrícula 2028: quien ratificó la paga cuando se abre', () => {
 })
 
 test('cobranza: los tramos suman lo vencido y los montos por medio, lo recaudado', () => {
-  const co = R.cobranza(en('2027-10-18'), R.alumnosDe2027(D))
+  const co = R.cobranza(en('2027-10-18'), R.alumnosDelAnio(D))
   const s = (l: number[]) => Math.round(l.reduce((n, x) => n + x, 0))
   assert.equal(s(co.tramos.map((x) => x.monto)), Math.round(co.vencido))
   assert.equal(s(Object.values(co.medios)), Math.round(co.recaudado))

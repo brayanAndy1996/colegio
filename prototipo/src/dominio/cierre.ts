@@ -3,8 +3,8 @@ import { avisar, faltaTexto, falla, notaValida, nuevoId } from './acciones.ts'
 import { fechaMedia } from './base.ts'
 import { CONDUCTA, empleado, type Area } from './catalogo.ts'
 import {
-  NE, RECUPERACION, SITUACION, alumnoPor, alumnosDe2027, areasCierre, areasDe, cargoDe, cierreDe, claveNota, comentarioDe, esBaja, fechasCierre, gradoDe, lista,
-  nombreCorto, nombreLista, nombrePeriodo, notaAnual, notaArea, notaDe, periodos, quienRegistra, registroDe, seccionPor, situacionDe, todasSecciones,
+  NE, SITUACION, alumnoPor, alumnosDelAnio, areasCierre, areasDe, cargoDe, cierreDe, claveNota, comentarioDe, esBaja, fechasCierre, gradoDe, lista,
+  nombreCorto, nombreLista, nombrePeriodo, notaAnual, notaArea, notaDe, periodos, quienRegistra, recuperacionDe, registroDe, seccionPor, situacionDe, todasSecciones,
 } from './reglas.ts'
 import type { Alumno, Datos, NotaReg, Rectificacion, Seccion } from './tipos.ts'
 
@@ -193,7 +193,7 @@ export function archivoNotas(d: Datos, per: number, seccion: string, sep = ';'):
 // ---------- Fin de año ----------
 export function resumenAnual(d: Datos, sede = 'todas') {
   const per = periodos(d).length - 1
-  const al = alumnosDe2027(d).filter((a) => (sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede) && cierreDe(d, per, a.seccion)).map((a) => ({ a, x: situacionDe(d, a) }))
+  const al = alumnosDelAnio(d).filter((a) => (sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede) && cierreDe(d, per, a.seccion)).map((a) => ({ a, x: situacionDe(d, a) }))
   const de = (e: string) => al.filter((y) => y.x.estado === e)
   return { total: al.length, promovidos: de('promovido').length, recuperacion: de('recuperacion'), permanecen: de('permanece'), condicionales: al.filter((y) => y.x.condicional), egresan: de('promovido').filter((y) => gradoDe(d, y.a).id === 'S5').length }
 }
@@ -203,7 +203,7 @@ export const porRecuperar = (d: Datos, a: Alumno) =>
 export function registrarRecuperacion(d: Datos, alumno: string, notas: Record<string, number | string>, dni: string): [Datos, string] {
   const a = alumnoPor(d, alumno)!
   if (situacionDe(d, a).estado !== 'recuperacion') falla(`${nombreCorto(a)} no está en recuperación`)
-  if (d.hoy < RECUPERACION.evalua) falla(`La recuperación termina el ${fechaMedia(RECUPERACION.hasta)} de 2028. El resultado se registra después.`)
+  if (d.hoy < recuperacionDe(d).evalua) falla(`La recuperación termina el ${fechaMedia(recuperacionDe(d).hasta)} de ${d.anio + 1}. El resultado se registra después.`)
   const s = seccionPor(d, a.seccion)!
   for (const c of porRecuperar(d, a)) {
     const v = notas[`${c.area}|${c.comp}`]
@@ -212,6 +212,6 @@ export function registrarRecuperacion(d: Datos, alumno: string, notas: Record<st
   }
   const r: Datos = { ...d, recuperacion: { ...d.recuperacion, [alumno]: { fecha: d.hoy, por: nombreCorto(empleado(dni)!), notas } } }
   const x = situacionDe(r, a)
-  const texto = `${SITUACION[x.estado].t}${x.cargo ? `, con ${x.cargo} por subsanar hasta diciembre de 2028` : ''}`
+  const texto = `${SITUACION[x.estado].t}${x.cargo ? `, con ${x.cargo} por subsanar hasta diciembre de ${d.anio + 1}` : ''}`
   return [avisar(r, a.apoderado, `Resultado de la recuperación de ${a.nombres}`, texto, { ruta: 'notas', alumno }), texto]
 }

@@ -65,7 +65,7 @@ function TramitesFamilia() {
         <Campo id="tr-m" label={tipo === 'traslado' ? 'Colegio de destino' : tipo === 'cita' ? 'De qué quieres conversar' : 'Para qué la necesitas'} valor={motivo} onChange={setMotivo} />
         {tipo === 'traslado' && <p className="rounded-2xl bg-peach-100 p-3 text-sm text-peach-700">El colegio de destino debe confirmar la vacante y registrar el traslado en SIAGIE. Aquí {a.nombres} deja de figurar cuando secretaría lo atienda.</p>}
         {tipo === 'traslado' && esPrivada && <Liquidacion a={a} />}
-        {tipo === 'certificado' && certificadoRetenido(d, a) && <p className="rounded-2xl bg-peach-100 p-3 text-sm text-peach-700">Hay pensiones vencidas: el certificado de 2027 se emite cuando pagues o tengas un acuerdo al día. Una constancia sí se entrega.</p>}
+        {tipo === 'certificado' && certificadoRetenido(d, a) && <p className="rounded-2xl bg-peach-100 p-3 text-sm text-peach-700">Hay pensiones vencidas: el certificado de {d.previo ? 2027 : d.anio} se emite cuando pagues o tengas un acuerdo al día. Una constancia sí se entrega.</p>}
       </Hoja>
       <Hoja abierta={libro} cerrar={() => setLibro(false)} titulo="Libro de Reclamaciones" detalle={`${yo.nombres} ${yo.apellidos} · DNI ${dni}`} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => A.reclamar(x, { ...r, monto: r.tipo === 'reclamo' && r.monto ? r.monto : undefined, dni, nombre: `${yo.nombres} ${yo.apellidos}`, alumno: a.id }), 'Registrado en el libro', (c) => `Código ${c}. Respuesta en máximo 15 días hábiles.`)) { setLibro(false); setR({ tipo: 'reclamo', detalle: '', pedido: '', monto: '' }) } }}>Registrar</Button>}>
         <Botonera etiqueta="Tipo" cols={2} valor={r.tipo} onChange={(v) => setR({ ...r, tipo: v })} opciones={[{ id: 'reclamo', t: 'Reclamo' }, { id: 'queja', t: 'Queja' }]} />
@@ -116,7 +116,7 @@ function TramitesColegio() {
           return (
             <div key={t.codigo} className="rounded-[22px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="font-semibold">{docente ? nombreCorto(a) : A.nombreTramite(t.tipo)}</p><p className="text-sm text-muted">{docente ? `${mayus(fechaMedia(t.cita!.fecha))}, ${t.cita!.hora}` : `${nombreCorto(a)} · ${dondeEstudia(d, a)}`}</p><p className="mt-1 text-sm">“{t.motivo}”</p></div><Chip size="sm" variant="soft" color={abierto(t) && t.limite <= d.hoy ? 'danger' : COLOR[t.estado]}>{abierto(t) && !docente ? plazo(d.hoy, t.limite) : mayus(t.estado === 'listo' && docente ? 'confirmada' : t.estado)}</Chip></div>
-              {abierto(t) && t.tipo === 'certificado' && certificadoRetenido(d, a) && <p className="mt-2 rounded-2xl bg-peach-100 p-2.5 text-sm text-peach-700">Debe pensiones de 2027: se puede retener este certificado, no la libreta ni las constancias.</p>}
+              {abierto(t) && t.tipo === 'certificado' && certificadoRetenido(d, a) && <p className="mt-2 rounded-2xl bg-peach-100 p-2.5 text-sm text-peach-700">Debe pensiones de {d.previo ? 2027 : d.anio}: se puede retener este certificado, no la libreta ni las constancias.</p>}
               {abierto(t) && (
                 <div className="mt-3 flex gap-2">
                   {docente ? (

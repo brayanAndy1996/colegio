@@ -288,7 +288,7 @@ export function MenuLateral() {
   const { abierto, cerrar } = useMenu()
   const abrirDemo = useContext(DemoCtx)
   const { d, rol, dni, ruta, ir, salir, esPrivada, nombreColegio, multiSede, yo: p, hijos, alumno } = useApp()
-  const { menu } = itemsDeRol(rol, esPrivada, hijos.length > 0)
+  const { menu } = itemsDeRol(rol, esPrivada, d.anio, hijos.length > 0)
   const varios = perfilesDe(d, dni).length > 1
   const navegar = (r: Ruta) => {
     cerrar()
@@ -350,7 +350,7 @@ export function MenuLateral() {
           </Drawer.Body>
           <Drawer.Footer className="flex-col items-start gap-0 pb-6">
             <p className="text-sm font-semibold">{nombreColegio}</p>
-            <p className="text-xs text-muted">Año escolar 2027</p>
+            <p className="text-xs text-muted">Año escolar {d.anio}</p>
           </Drawer.Footer>
         </Drawer.Dialog>
       </Drawer.Content>
@@ -392,9 +392,9 @@ export function Encabezado({ titulo, atras, derecha }: { titulo?: ReactNode; atr
 }
 
 export function NavInferior() {
-  const { rol, ruta, ir, esPrivada, hijos } = useApp()
+  const { d, rol, ruta, ir, esPrivada, hijos } = useApp()
   const { abrir } = useMenu()
-  const { nav } = itemsDeRol(rol, esPrivada, hijos.length > 0)
+  const { nav } = itemsDeRol(rol, esPrivada, d.anio, hijos.length > 0)
   return (
     <nav aria-label="Navegación principal" className="absolute inset-x-0 bottom-0 z-10 rounded-t-[28px] bg-white px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_30px_rgba(30,27,57,0.07)]">
       <ul className="flex items-stretch justify-around">

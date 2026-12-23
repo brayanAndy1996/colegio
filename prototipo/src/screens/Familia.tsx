@@ -10,14 +10,15 @@ import { CONDUCTA, GRADO } from '../dominio/catalogo'
 import { confirmarLibreta } from '../dominio/cierre'
 import { tardanzasDe } from '../dominio/disciplina'
 import {
-  LETRA_TEXTO, NE, RECUPERACION, SITUACION, areasDe, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, estadoTarea, fechasCierre, gradoDe, leyo, libretaRevisada, marcaDe, meLlega, nombreCorto,
-  nombrePeriodo, notaArea, notaDe, periodoActual, periodos, promedio, racha, resumenAsistencia, siguienteDe, situacionDe, tareasDe, ultimoCerrado, versionLibreta,
+  LETRA_TEXTO, NE, SITUACION, alumnoActual, areasDe, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, estadoTarea, fechasCierre, gradoDe, leyo, libretaRevisada, marcaDe, meLlega, nombreCorto,
+  nombrePeriodo, notaArea, notaDe, periodoActual, periodos, promedio, racha, recuperacionDe, resumenAsistencia, siguienteDe, situacionDe, tareasDe, ultimoCerrado, versionLibreta,
 } from '../dominio/reglas'
-import type { EstadoAsistencia } from '../dominio/tipos'
+import type { Alumno, Datos, EstadoAsistencia } from '../dominio/tipos'
 import { CuentaCerrada } from './Pagos'
 import { Documento, type Doc } from '../components/Documentos'
 import { IlusDiana, IlusFamilia } from '../components/Ilustraciones'
-import { Anillo, Archivo, Campo, Encabezado, EtiquetaEstado, Fila, Hoja, LITERAL, Nota, Pantalla, Pastillas, SelectorHijo, TONO, Titulo, Vacio } from '../components/ui'
+import { CarpetaFamilia, HijosDe2027 } from './Apertura'
+import { Anillo, Archivo, Botonera, Campo, Encabezado, EtiquetaEstado, Fila, Hoja, LITERAL, Nota, Pantalla, Pastillas, SelectorHijo, TONO, Titulo, Vacio } from '../components/ui'
 
 const DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 export const ESTILO_DIA: Record<EstadoAsistencia, string> = {
@@ -45,6 +46,7 @@ export function InicioFamilia() {
       <Pantalla encabezado={<Encabezado />}>
         {saludo}
         <CuentaCerrada />
+        <HijosDe2027 />
         {post.length > 0 && <div className="mb-3 flex items-center gap-3 rounded-[28px] bg-lav-100 p-5"><div className="flex-1"><p className="text-xl font-extrabold leading-tight">Te damos la bienvenida</p><p className="mt-1 text-sm text-muted">Cuando se complete la matrícula verás aquí la asistencia, las notas y los pagos.</p></div><IlusFamilia className="h-24 w-24 shrink-0" /></div>}
         <div className="flex flex-col gap-2">{postulaciones}</div>
       </Pantalla>
@@ -81,6 +83,7 @@ export function InicioFamilia() {
           <IlusDiana className="h-24 w-28 shrink-0" />
         </button>
       )}
+      <CarpetaFamilia />
       {libreta && (
         <button type="button" onClick={() => ir('notas')} className="mt-3 flex w-full items-center gap-3 rounded-[24px] bg-mint-100 p-4 text-left">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-mint-700"><GraduationCap className="size-5" aria-hidden="true" /></span>
@@ -118,7 +121,7 @@ export function InicioFamilia() {
           <Button size="sm" onPress={() => ir('pagos')}>Pagar</Button>
         </div>
       )}
-      {hijos.some((h) => !d.ratificaciones[h.id] && h.ingreso < '2028') && (
+      {d.anio === 2027 && hijos.some((h) => !d.ratificaciones[h.id] && h.ingreso < '2028') && (
         <button type="button" onClick={() => ir('matricula')} className="mt-3 flex w-full items-center gap-3 rounded-[24px] bg-peach-100 p-4 text-left">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-peach-700"><ClipboardSignature className="size-5" aria-hidden="true" /></span>
           <span className="min-w-0 flex-1"><span className="block font-bold">Matrícula 2028</span><span className="block text-sm text-peach-700">Confirma quiénes continúan</span></span><ChevronRight className="size-5 text-peach-700" aria-hidden="true" />
@@ -131,6 +134,7 @@ export function InicioFamilia() {
         ))}
         {!coms.length && <Vacio>Aún no hay comunicados.</Vacio>}
       </div>
+      <HijosDe2027 />
       <button type="button" onClick={() => ir('postular')} className="mt-4 h-11 w-full text-sm font-semibold text-lav-600">Matricular a otro hijo</button>
     </Pantalla>
   )
@@ -139,7 +143,7 @@ export function InicioFamilia() {
 // ---------- Asistencia (familia y alumno) ----------
 export function AsistenciaFamilia() {
   const { d, alumno, hacer, rol } = useApp()
-  const [mes, setMes] = useState(mesEscolar(d.hoy))
+  const [mes, setMes] = useState(mesEscolar(d))
   const [falta, setFalta] = useState<string | null>(null)
   const [mas, setMas] = useState<string[]>([])
   const [aviso, setAviso] = useState(false)
@@ -148,16 +152,16 @@ export function AsistenciaFamilia() {
   const [motivo, setMotivo] = useState('')
   const [archivo, setArchivo] = useState('')
   const a = alumno!
-  const primero = iso(2027, mes, 1)
-  const fin = iso(2027, mes, ultimoDia(2027, mes))
+  const primero = iso(d.anio, mes, 1)
+  const fin = iso(d.anio, mes, ultimoDia(d.anio, mes))
   const r = resumenAsistencia(d, a, primero, fin)
-  const dias = Array.from({ length: partes(fin).d }, (_, i) => iso(2027, mes, i + 1))
+  const dias = Array.from({ length: partes(fin).d }, (_, i) => iso(d.anio, mes, i + 1))
   const casos = dias.map((f) => ({ f, m: marcaDe(d, a, f) })).filter((x) => x.m && x.m.e !== 'presente').reverse()
   // Otros días que todavía se pueden justificar junto con el elegido
   const otros = casos.filter(({ f, m }) => (m!.e === 'falta' || (m!.e === 'tardanza' && !m!.j)) && d.hoy <= sumarHabiles(f, A.PLAZO_JUSTIFICAR) && !d.justificaciones.some((j) => j.alumno === a.id && A.fechasDe(j).includes(f))).map((x) => x.f)
   const proximas = desdeAviso && hastaAviso >= desdeAviso ? lectivosEntre(desdeAviso, hastaAviso) : []
   const tardes = tardanzasDe(d, a, periodoActual(d))
-  const desde = Math.max(3, a.ingreso < '2028' ? partes(a.ingreso).m : 3)
+  const desde = Math.max(3, partes(a.ingreso).a === d.anio ? partes(a.ingreso).m : 3)
 
   return (
     <Pantalla encabezado={<Encabezado titulo="Asistencia" />}>
@@ -165,8 +169,8 @@ export function AsistenciaFamilia() {
       <div className="mt-4 rounded-[28px] bg-white p-4 shadow-sm">
         <div className="mb-3 flex items-center justify-between">
           <Button isIconOnly size="sm" variant="ghost" aria-label="Mes anterior" isDisabled={mes <= desde} onPress={() => setMes(mes - 1)}><ChevronLeft className="size-5" /></Button>
-          <p className="font-bold">{mayus(nombreMes(mes))} 2027</p>
-          <Button isIconOnly size="sm" variant="ghost" aria-label="Mes siguiente" isDisabled={mes >= mesEscolar(d.hoy)} onPress={() => setMes(mes + 1)}><ChevronRight className="size-5" /></Button>
+          <p className="font-bold">{mayus(nombreMes(mes))} {d.anio}</p>
+          <Button isIconOnly size="sm" variant="ghost" aria-label="Mes siguiente" isDisabled={mes >= mesEscolar(d)} onPress={() => setMes(mes + 1)}><ChevronRight className="size-5" /></Button>
         </div>
         <div className="grid grid-cols-7 gap-y-2 text-center">
           {DIAS.map((x) => <span key={x} className="text-xs font-semibold text-muted">{x}</span>)}
@@ -220,8 +224,20 @@ export function AsistenciaFamilia() {
 
 // ---------- Notas (familia y alumno) ----------
 export function NotasFamilia() {
-  const { d, alumno, rol, hacer } = useApp()
-  const a = alumno!
+  const { d, alumno } = useApp()
+  const antes = d.previo && alumnoActual(d.previo, alumno!.id)
+  const [anio, setAnio] = useState(String(d.anio))
+  const ver = antes && anio === '2027'
+  return (
+    <Pantalla encabezado={<Encabezado titulo="Notas" />}>
+      <SelectorHijo />
+      {antes && <div className="mt-3"><Botonera etiqueta="Año" cols={2} valor={anio} onChange={setAnio} opciones={[{ id: '2028', t: '2028' }, { id: '2027', t: '2027' }]} /></div>}
+      <NotasAnio key={`${alumno!.id}${anio}`} d={ver ? d.previo! : d} a={ver ? antes : alumno!} archivo={!!ver} />
+    </Pantalla>
+  )
+}
+function NotasAnio({ d, a, archivo }: { d: Datos; a: Alumno; archivo: boolean }) {
+  const { rol, hacer } = useApp()
   const ps = periodos(d)
   const cerradoUlt = ultimoCerrado(d, a.seccion)
   const [per, setPer] = useState(String(Math.max(0, cerradoUlt)))
@@ -242,16 +258,15 @@ export function NotasFamilia() {
   const cn = notaDe(d, a, p, CONDUCTA.nombre, 0)
   const conducta = cn?.pub ? cn : null
   return (
-    <Pantalla encabezado={<Encabezado titulo="Notas" />}>
-      <SelectorHijo />
+    <>
       <div className="mt-3"><Pastillas etiqueta="Periodo" valor={String(p)} onChange={setPer} opciones={ps.map((x, i) => ({ id: String(i), t: `${x.n} ${d.config.periodo}` }))} /></div>
       {fin.estado !== 'pendiente' && p === ps.length - 1 && (
         <div className={`mt-3 rounded-[28px] p-5 ${fin.estado === 'promovido' ? 'bg-mint-100' : 'bg-peach-100'}`}>
-          <p className={`text-sm font-semibold ${fin.estado === 'promovido' ? 'text-mint-700' : 'text-peach-700'}`}>Situación final 2027</p>
+          <p className={`text-sm font-semibold ${fin.estado === 'promovido' ? 'text-mint-700' : 'text-peach-700'}`}>Situación final {d.anio}</p>
           <p className="mt-1 text-[24px] font-extrabold leading-tight">{fin.estado === 'promovido' ? (sig ? `Pasa a ${sig.nombre}` : 'Concluyó la secundaria') : SITUACION[fin.estado].t}</p>
-          {fin.estado === 'recuperacion' && <p className="mt-1.5 text-sm">Del {fechaMedia(RECUPERACION.desde)} al {fechaMedia(RECUPERACION.hasta)} de 2028: {fin.areas.join(', ')}.</p>}
-          {fin.cargo && <p className="mt-1.5 text-sm">Debe subsanar {fin.cargo} hasta diciembre de 2028.</p>}
-          {fin.condicional && <p className="mt-1.5 text-sm">Matrícula 2028 condicional: {d.condicionales[a.id]?.motivo.toLowerCase() ?? `la conducta anual es ${conductaAnual(d, a)}`}. Tutoría coordinará un compromiso con la familia.</p>}
+          {fin.estado === 'recuperacion' && <p className="mt-1.5 text-sm">Del {fechaMedia(recuperacionDe(d).desde)} al {fechaMedia(recuperacionDe(d).hasta)} de {d.anio + 1}: {fin.areas.join(', ')}.</p>}
+          {fin.cargo && <p className="mt-1.5 text-sm">Debe subsanar {fin.cargo} hasta diciembre de {d.anio + 1}.</p>}
+          {fin.condicional && <p className="mt-1.5 text-sm">Matrícula {d.anio + 1} condicional: {d.condicionales[a.id]?.motivo.toLowerCase() ?? `la conducta anual es ${conductaAnual(d, a)}`}. Tutoría coordinará un compromiso con la familia.</p>}
         </div>
       )}
       {!hay ? (
@@ -270,8 +285,8 @@ export function NotasFamilia() {
               <div className="flex items-start justify-between gap-3"><p className="font-bold">Libreta del {nombrePeriodo(d, p)}</p>{version > 1 && <Chip size="sm" variant="soft" color="warning">Versión {version}</Chip>}</div>
               {comentario && <p className="mt-1.5 text-sm"><span className="text-muted">Tutoría:</span> {comentario}</p>}
               <div className="mt-3 flex gap-2">
-                <Button variant="secondary" className="flex-1" onPress={() => setDoc({ tipo: 'libreta', alumno: a.id, periodo: p })}><Download className="size-4" /> Ver libreta</Button>
-                {rol === 'apoderado' && !visto && <Button className="flex-1" onPress={() => hacer((x) => confirmarLibreta(x, a.id, p), 'Gracias por revisarla', 'El colegio ya lo sabe.')}><Check className="size-4" /> Ya la revisé</Button>}
+                <Button variant="secondary" className="flex-1" onPress={() => setDoc({ tipo: 'libreta', alumno: a.id, periodo: p, archivo })}><Download className="size-4" /> Ver libreta</Button>
+                {rol === 'apoderado' && !visto && !archivo && <Button className="flex-1" onPress={() => hacer((x) => confirmarLibreta(x, a.id, p), 'Gracias por revisarla', 'El colegio ya lo sabe.')}><Check className="size-4" /> Ya la revisé</Button>}
               </div>
               {visto && <p className="mt-2 text-sm text-muted">La revisaste el {fechaMedia(visto)}.</p>}
             </div>
@@ -308,6 +323,6 @@ export function NotasFamilia() {
         </>
       )}
       <Documento doc={doc} cerrar={() => setDoc(null)} />
-    </Pantalla>
+    </>
   )
 }

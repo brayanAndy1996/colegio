@@ -1,17 +1,18 @@
 import {
   BookOpen, CalendarRange, Bus, CalendarCheck, CalendarClock, ChartColumn, ClipboardCheck, ClipboardSignature, DoorOpen, FileCheck2, FileText, Fingerprint, GraduationCap, HeartHandshake, HeartPulse, House, IdCard,
-  LayoutDashboard, Library, Megaphone, PenLine, Settings, ShieldAlert, UserPlus, Users, UtensilsCrossed, Wallet, type LucideIcon,
+  LayoutDashboard, Library, Megaphone, PenLine, School, Settings, ShieldAlert, UserPlus, Users, UtensilsCrossed, Wallet, type LucideIcon,
 } from 'lucide-react'
 import type { Ruta } from '../store'
-import type { Rol } from '../dominio/tipos'
+import type { Anio, Rol } from '../dominio/tipos'
 
 export interface ItemNav { ruta: Ruta; texto: string; icono: LucideIcon; grupo?: string }
 const i = (ruta: Ruta, texto: string, icono: LucideIcon): ItemNav => ({ ruta, texto, icono })
 const g = (grupo: string, items: (ItemNav | false)[]) => items.filter((x): x is ItemNav => !!x).map((x) => ({ ...x, grupo }))
 
-export function itemsDeRol(rol: Rol, privada: boolean, conHijos = true): { nav: ItemNav[]; menu: ItemNav[] } {
+export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = true): { nav: ItemNav[]; menu: ItemNav[] } {
   const inicio = i('inicio', 'Inicio', House)
   const comunicados = i('comunicados', 'Comunicados', Megaphone)
+  const apertura = i('apertura', anio === 2027 ? 'Apertura 2028' : 'Inicio de clases', School)
   const comedor = i('comedor', privada ? 'Comedor y kiosko' : 'Alimentación', UtensilsCrossed)
   if (rol === 'alumno') {
     const nav = [inicio, i('tareas', 'Tareas', BookOpen), i('notas', 'Notas', GraduationCap), i('horario', 'Horario', CalendarClock)]
@@ -22,7 +23,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, conHijos = true): { nav: 
     return {
       nav,
       menu: [
-        ...g('Mis clases', [...nav, i('cierre', 'Cierre de notas', FileCheck2), i('alumnos', 'Mis alumnos', Users), i('horario', 'Mi horario', CalendarClock)]),
+        ...g('Mis clases', [...nav, i('cierre', 'Cierre de notas', FileCheck2), i('alumnos', 'Mis alumnos', Users), i('apertura', anio === 2028 ? 'Mi aula 2028' : 'Informe para 2028', School), i('horario', 'Mi horario', CalendarClock)]),
         ...g('Colegio', [i('convivencia', 'Convivencia', ShieldAlert), comunicados, i('tramites', 'Citas con familias', FileText), i('ambientes', 'Reservar ambientes', DoorOpen), i('personal', 'Mi asistencia y permisos', Fingerprint)]),
       ],
     }
@@ -32,7 +33,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, conHijos = true): { nav: 
     return {
       nav,
       menu: [
-        ...g('Secretaría', [...nav, i('asistencia', 'Asistencia', CalendarCheck), i('cierre', 'Notas y libretas', FileCheck2), comunicados]),
+        ...g('Secretaría', [...nav, i('asistencia', 'Asistencia', CalendarCheck), i('cierre', 'Notas y libretas', FileCheck2), apertura, comunicados]),
         ...g('Servicios', [privada && i('cobranza', 'Caja y pensiones', Wallet), i('topico', 'Tópico', HeartPulse), i('biblioteca', 'Biblioteca', Library), privada && i('comedor', 'Kiosko', UtensilsCrossed)]),
       ],
     }
@@ -44,7 +45,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, conHijos = true): { nav: 
       nav: [panel, i('alumnos', 'Alumnos', Users), privada ? i('cobranza', 'Cobranza', Wallet) : conv, i('reportes', 'Reportes', ChartColumn)],
       menu: [
         ...g('Alumnos y familias', [panel, i('alumnos', 'Alumnos', Users), i('asistencia', 'Asistencia', CalendarCheck), i('admision', 'Admisión y matrícula', UserPlus), privada && i('cobranza', 'Cobranza y reclamos', Wallet), conv, i('topico', 'Tópico', HeartPulse), i('tramites', 'Trámites', FileText), comunicados]),
-        ...g('Gestión', [i('plan', 'Planificación 2028', CalendarRange), i('cierre', 'Cierre de notas', FileCheck2), i('personal', 'Personal', Fingerprint), i('horarios', 'Horarios', CalendarClock), i('ambientes', 'Ambientes e inventario', DoorOpen), i('reportes', 'Reportes', ChartColumn), i('configuracion', 'Configuración', Settings)]),
+        ...g('Gestión', [anio === 2027 && i('plan', 'Planificación 2028', CalendarRange), apertura, i('cierre', 'Cierre de notas', FileCheck2), i('personal', 'Personal', Fingerprint), i('horarios', 'Horarios', CalendarClock), i('ambientes', 'Ambientes e inventario', DoorOpen), i('reportes', 'Reportes', ChartColumn), i('configuracion', 'Configuración', Settings)]),
       ],
     }
   }
@@ -55,7 +56,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, conHijos = true): { nav: 
     menu: [
       ...g('Día a día', [...nav, i('convivencia', 'Convivencia', HeartHandshake), comunicados, i('horario', 'Horario', CalendarClock)]),
       ...g('Servicios', [privada && i('pagos', 'Pagos', Wallet), comedor, i('movilidad', 'Movilidad', Bus), i('biblioteca', 'Biblioteca', Library), i('ficha', 'Ficha y recojo', IdCard)]),
-      ...g('Gestiones', [i('tramites', 'Trámites', FileText), i('matricula', 'Matrícula 2028', ClipboardSignature)]),
+      ...g('Gestiones', [i('tramites', 'Trámites', FileText), anio === 2027 && i('matricula', 'Matrícula 2028', ClipboardSignature)]),
     ],
   }
 }

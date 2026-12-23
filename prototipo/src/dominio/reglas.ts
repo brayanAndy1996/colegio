@@ -1,10 +1,10 @@
 // Reglas y consultas: todo lo que se calcula a partir de los datos guardados.
 import {
-  PERIODOS, azar, centavos, diaSemana, diasEntre, elegir, esLectivo, fechaCorta, fechaMedia, habilesHasta, iso, lectivosEntre, mesEscolar, nombreMes, partes, semilla, sinTildes, sumarDias, sumarHabiles, ultimoDia,
+  INICIO_CLASES, PERIODOS, azar, centavos, diaSemana, diasEntre, elegir, esLectivo, fechaCorta, fechaMedia, habilesHasta, iso, lectivosEntre, mesEscolar, nombreMes, partes, semilla, sinTildes, sumarDias, sumarHabiles, ultimoDia,
 } from './base.ts'
-import { AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, GRADOS, LIBRE_BASE, areaPor, armarSecciones, docenteBase, empleado, medidaBase, secciones, siguienteGrado, type Area, type Medida } from './catalogo.ts'
+import { NIVELES, AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, GRADOS, LIBRE_BASE, areaPor, armarSecciones, docenteBase, empleado, medidaBase, plantelDe, registrarPersonal, secciones, siguienteGrado, type Area, type Empleado, type Medida } from './catalogo.ts'
 import { HORAS_DIA, JORNADA_INICIAL, RECREO, REGLAS_BASE, TALLERES_INICIAL, bloquesDe, horarioBase, lugar, type Celdas, type Problema } from './horario.ts'
-import { EJEMPLO, MATEO, ROSA, SOFIA, VALENTINA, saludEjemplo } from './poblacion.ts'
+import { EJEMPLO, NUEVOS, ingresantes, MATEO, ROSA, SOFIA, VALENTINA, saludEjemplo } from './poblacion.ts'
 import type {
   Alumno, Anio, Apoderado, Aviso, Beca, BorradorHorario, Cierre, Comunicado, Cuota, Datos, DocPost, Escala, GradoId, Marca, Nivel, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tarea, Tono, Entrega, VersionHorario,
 } from './tipos.ts'
@@ -17,9 +17,9 @@ export const versionHorario = (d: Datos, sede: string, fecha = d.hoy): VersionHo
   d.horarios.filter((v) => v.sede === sede && v.desde <= fecha).sort((x, y) => x.desde.localeCompare(y.desde)).at(-1) ?? null
 /** Cambio de horario ya publicado que todavía no empieza. */
 export const proximoHorario = (d: Datos, sede: string) => d.horarios.find((v) => v.sede === sede && v.desde > d.hoy) ?? null
-export const celdasVigentes = (d: Datos, sede: string, fecha = d.hoy): Celdas => versionHorario(d, sede, fecha)?.celdas ?? horarioBase(sede)
+export const celdasVigentes = (d: Datos, sede: string, fecha = d.hoy): Celdas => versionHorario(d, sede, fecha)?.celdas ?? celdasIniciales(d, sede)
 /** DNI del docente de un área en una sección. */
-export const docenteId = (d: Datos, s: Seccion, area: string, fecha = d.hoy): string => (d.horarios.length && versionHorario(d, s.sede, fecha)?.docentes[`${s.id}|${area}`]) || docenteBase(s, area)
+export const docenteId = (d: Datos, s: Seccion, area: string, fecha = d.hoy): string => (d.horarios.length && versionHorario(d, s.sede, fecha)?.docentes[`${s.id}|${area}`]) || docenteInicial(d, s, area)
 /** Secciones en las que un docente dicta clases o es tutor. Primero, su tutoría. */
 export const seccionesDocente = (d: Datos, dni: string): Seccion[] => memo(d, `sd${dni}`, () =>
   todasSecciones(d).filter((s) => s.tutor === dni || AREAS[GRADO[s.grado].nivel].some((x) => docenteId(d, s, x.nombre) === dni)).sort((x, y) => Number(y.tutor === dni) - Number(x.tutor === dni)))
@@ -57,8 +57,8 @@ export function problemaDe(d: Datos, sede: string, b?: BorradorHorario): Problem
   const v = versionHorario(d, sede, '2099-01-01')
   const docentes = { ...v?.docentes, ...b?.docentes }
   return {
-    secciones: todasSecciones(d).filter((s) => s.sede === sede), docente: (s, area) => docentes[`${s.id}|${area}`] ?? docenteBase(s, area),
-    libre: b?.libre ?? v?.libre ?? LIBRE_BASE, noDisponible: b?.noDisponible ?? {}, reglas: b?.reglas ?? REGLAS_BASE, fijas: b?.fijas ?? [], actual: v?.celdas ?? horarioBase(sede),
+    secciones: todasSecciones(d).filter((s) => s.sede === sede), docente: (s, area) => docentes[`${s.id}|${area}`] ?? docenteInicial(d, s, area),
+    libre: b?.libre ?? v?.libre ?? LIBRE_BASE, noDisponible: b?.noDisponible ?? {}, reglas: b?.reglas ?? { ...REGLAS_BASE, ...(v?.limites ?? d.curso?.limites[sede]) }, fijas: b?.fijas ?? [], actual: v?.celdas ?? celdasIniciales(d, sede),
   }
 }
 export { lugar }
@@ -72,24 +72,49 @@ export function memo<T>(d: Datos, clave: string, f: () => T): T {
   return m.get(clave) as T
 }
 
-export const todasSecciones = (d: Datos) => memo(d, 'sec', () => secciones(d.config))
+/** Con qué horario y docentes empezó el año en curso. */
+const celdasIniciales = (d: Datos, sede: string): Celdas => (d.curso ? d.curso.celdas[sede] ?? {} : horarioBase(sede))
+const docenteInicial = (d: Datos, s: Seccion, area: string) => (d.curso ? d.curso.docentes[`${s.id}|${area}`] ?? s.tutor : docenteBase(s, area))
+export const plantel = (d: Datos, sede: string): Empleado[] => (d.curso ? (todasSecciones(d), (d.curso.equipo[sede] ?? []).map((x) => empleado(x)!).filter(Boolean)) : plantelDe(sede))
+/** Secciones del año en curso. */
+export const todasSecciones = (d: Datos): Seccion[] => memo(d, 'sec', () => {
+  if (!d.curso) return secciones(d.config)
+  for (const x of d.plan.contratados) registrarPersonal({ ...x, rol: 'docente', cargo: x.area === 'Inicial' ? 'Docente de inicial' : x.area === 'Aula' ? 'Docente de aula, primaria' : `Docente de ${x.area}`, area: ['Inicial', 'Aula'].includes(x.area) ? undefined : x.area })
+  return d.curso.secciones.filter((s) => d.config.sedes.some((x) => x.id === s.sede) && d.config.niveles[GRADO[s.grado].nivel])
+})
+/** Niveles y sedes que se pueden mostrar: en 2028, solo los que se abrieron. */
+export const nivelesAbiertos = (d: Datos): Nivel[] => NIVELES.filter((n) => !d.curso || d.curso.secciones.some((s) => GRADO[s.grado].nivel === n))
+export const sedesAbiertas = (d: Datos) => new Set((d.curso?.secciones ?? []).map((s) => s.sede))
 /** Medida de un grado en 2028: la del plan o, si no cambió, la de este año. */
 export const medida2028 = (d: Datos, sede: string, g: GradoId): Medida => d.plan.secciones[`${sede}|${g}`] ?? medidaBase(sede, g)
 /** Secciones previstas para 2028, sin docentes asignados. */
-export const secciones2028 = (d: Datos): Seccion[] => memo(d, 'sec28', () => d.config.sedes.flatMap((s) => armarSecciones(s.id, (g) => medida2028(d, s.id, g))).filter((s) => d.config.niveles[GRADO[s.grado].nivel]))
+export const secciones2028 = (d: Datos): Seccion[] => memo(d, 'sec28', () => d.curso ? [] : d.config.sedes.flatMap((s) => armarSecciones(s.id, (g) => medida2028(d, s.id, g))).filter((s) => d.config.niveles[GRADO[s.grado].nivel]))
 export const seccionPor = (d: Datos, id: string): Seccion | undefined => memo(d, 'secmap', () => new Map([...secciones2028(d), ...todasSecciones(d)].map((s) => [s.id, s]))).get(id)
 
-/** Alumnos con matrícula registrada, de este año y del siguiente. */
+/** Alumnos con matrícula registrada, del año en curso y del siguiente. */
 const registrados = (d: Datos) => memo(d, 'reg', () => {
   const ok = new Set([...todasSecciones(d), ...secciones2028(d)].map((s) => s.id))
-  return [...EJEMPLO.alumnos, ...d.alumnos].map((a) => (d.cambios[a.id] ? { ...a, ...d.cambios[a.id] } : a)).filter((a) => ok.has(a.seccion))
+  const c = d.curso
+  // En 2028 cada uno está donde lo puso la nómina; quien egresó o se fue queda en el archivo de 2027
+  const base = c
+    ? [...[...EJEMPLO.alumnos, ...d.alumnos].flatMap((a, n): Alumno[] => {
+        const seccion = c.nomina[a.id]
+        if (!seccion) return a.ingreso > c.abierto ? [a] : []
+        const nuevo = a.ingreso >= '2028'
+        return [{ ...a, seccion, ingreso: nuevo ? a.ingreso : INICIO_CLASES[2028], matricula: nuevo ? a.matricula : { codigo: `MAT-2028-${String(n + 1).padStart(4, '0')}`, fecha: iso(2028, 1, 10 + (n % 20)), tipo: 'continuador' } }]
+      }), ...ingresantes(c.ingresan)]
+    : [...EJEMPLO.alumnos, ...d.alumnos]
+  return base.map((a) => (d.cambios[a.id] ? { ...a, ...d.cambios[a.id] } : a)).filter((a) => ok.has(a.seccion))
 })
-export const alumnosDe2027 = (d: Datos) => memo(d, 'al27', () => registrados(d).filter((a) => a.estado === 'matriculado' && a.ingreso < '2028-01-01'))
-export const alumnosDe2028 = (d: Datos) => memo(d, 'al28', () => registrados(d).filter((a) => a.ingreso >= '2028-01-01'))
-export const alumnoPor = (d: Datos, id: string) => memo(d, 'alid', () => new Map(registrados(d).map((a) => [a.id, a]))).get(id)
+export const alumnosDelAnio = (d: Datos) => memo(d, 'alAnio', () => registrados(d).filter((a) => a.estado === 'matriculado' && a.ingreso < `${d.anio + 1}-01-01`))
+/** Ya matriculados para el año siguiente. */
+export const alumnosDelProximo = (d: Datos) => memo(d, 'alProx', () => registrados(d).filter((a) => a.ingreso >= `${d.anio + 1}-01-01`))
+export const alumnoActual = (d: Datos, id: string): Alumno | undefined => memo(d, 'alid', () => new Map(registrados(d).map((a) => [a.id, a]))).get(id)
+/** Un alumno de este año o, si ya salió, como quedó en el archivo. */
+export const alumnoPor = (d: Datos, id: string): Alumno | undefined => alumnoActual(d, id) ?? (d.previo && alumnoActual(d.previo, id))
 export const lista = (d: Datos, seccion: string) => memo(d, `lista${seccion}`, () =>
-  alumnosDe2027(d).filter((a) => a.seccion === seccion).sort((x, y) => `${x.apellidos} ${x.nombres}`.localeCompare(`${y.apellidos} ${y.nombres}`, 'es')))
-export const apoderadoPor = (d: Datos, dni: string): Apoderado | undefined => d.apoderados[dni] ?? EJEMPLO.apoderados[dni]
+  alumnosDelAnio(d).filter((a) => a.seccion === seccion).sort((x, y) => `${x.apellidos} ${x.nombres}`.localeCompare(`${y.apellidos} ${y.nombres}`, 'es')))
+export const apoderadoPor = (d: Datos, dni: string): Apoderado | undefined => d.apoderados[dni] ?? EJEMPLO.apoderados[dni] ?? NUEVOS.apoderados[dni]
 export const hijosDe = (d: Datos, dni: string) => registrados(d).filter((a) => a.apoderado === dni && a.estado === 'matriculado')
 export const gradoDe = (d: Datos, a: Alumno) => GRADO[seccionPor(d, a.seccion)!.grado]
 export const nombreCorto = (a: { nombres: string; apellidos: string }) => `${a.nombres} ${a.apellidos.split(' ')[0]}`
@@ -112,8 +137,8 @@ export function perfilesDe(d: Datos, dni: string): Rol[] {
   const r: Rol[] = []
   const emp = empleado(dni)
   if (emp) r.push(emp.rol)
-  if (hijosDe(d, dni).length || d.devoluciones.some((x) => x.para === dni) || d.postulaciones.some((p) => p.apoderado.dni === dni && d.claves[dni])) r.push('apoderado')
-  const al = alumnoPor(d, dni)
+  if (hijosDe(d, dni).length || (d.previo && hijosDe(d.previo, dni).length) || d.devoluciones.some((x) => x.para === dni) || d.postulaciones.some((p) => p.apoderado.dni === dni && d.claves[dni])) r.push('apoderado')
+  const al = alumnoActual(d, dni)
   if (al && al.estado === 'matriculado' && GRADO[seccionPor(d, al.seccion)!.grado].nivel === 'secundaria') r.push('alumno')
   return r
 }
@@ -158,7 +183,7 @@ export function documentosPara(grado: GradoId, parentesco: string, nee: boolean)
   return r.map(([id, nombre]) => ({ id, nombre, estado: 'falta' }))
 }
 export function dniOcupado(d: Datos, dni: string): string {
-  const a = alumnoPor(d, dni)
+  const a = alumnoActual(d, dni)
   if (a) return `${nombreCorto(a)} ya está ${a.sexo === 'F' ? 'matriculada' : 'matriculado'} con ese DNI`
   const p = d.postulaciones.find((x) => x.alumno.dni === dni && !['no-admitida', 'desistida', 'matriculada'].includes(x.etapa))
   return p ? `Ya hay una postulación en curso con ese DNI (${p.codigo})` : ''
@@ -168,15 +193,15 @@ const RESERVAN = ['admitida', 'pagada']
 export const vacantesSeccion = (d: Datos, s: Seccion) => s.aforo - lista(d, s.id).length
 /** Vacantes por grado y sede. Para 2028 descuenta a quienes pasan de grado y reserva 2 por aula para inclusión. */
 export function vacantes(d: Datos, anio: Anio, sede: string, grado: GradoId) {
-  const secs = (anio === 2027 ? todasSecciones(d) : secciones2028(d)).filter((s) => s.sede === sede && s.grado === grado)
+  const secs = (anio === d.anio ? todasSecciones(d) : secciones2028(d)).filter((s) => s.sede === sede && s.grado === grado)
   const aforo = secs.reduce((n, s) => n + s.aforo, 0)
   const posts = d.postulaciones.filter((p) => p.anio === anio && p.sede === sede && p.grado === grado && RESERVAN.includes(p.etapa))
-  if (anio === 2027) {
+  if (anio === d.anio) {
     const ocupadas = secs.reduce((n, s) => n + lista(d, s.id).length, 0)
     return { aforo, ocupadas, separadas: posts.length, inclusion: 0, libres: Math.max(0, aforo - ocupadas - posts.length) }
   }
   const pasan = pasanA(d, sede, grado).filter((a) => decision(d, a) !== 'no').length
-  const nuevos = alumnosDe2028(d).filter((a) => { const s = seccionPor(d, a.seccion)!; return s.sede === sede && s.grado === grado })
+  const nuevos = alumnosDelProximo(d).filter((a) => { const s = seccionPor(d, a.seccion)!; return s.sede === sede && s.grado === grado })
   const quedan = Math.max(0, aforo - pasan - nuevos.length - posts.length)
   const inclusion = Math.min(quedan, Math.max(0, secs.length * 2 - nuevos.filter((a) => a.nee).length - posts.filter((p) => p.nee).length))
   return { aforo, ocupadas: pasan + nuevos.length, separadas: posts.length, inclusion, libres: quedan - inclusion }
@@ -184,7 +209,7 @@ export function vacantes(d: Datos, anio: Anio, sede: string, grado: GradoId) {
 /** Alumnos de este año a quienes les toca ese grado en 2028: los del grado anterior y quienes repiten. */
 export const pasanA = (d: Datos, sede: string, grado: GradoId): Alumno[] => memo(d, 'pasan', () => {
   const m = new Map<string, Alumno[]>()
-  for (const a of alumnosDe2027(d)) {
+  for (const a of alumnosDelAnio(d)) {
     const g = siguienteDe(d, a)
     if (!g) continue
     const k = `${seccionPor(d, a.seccion)!.sede}|${g.id}`
@@ -214,11 +239,13 @@ export const decision = (d: Datos, a: Alumno): Decision => memo(d, `dec${a.id}`,
 export const FECHAS_2028 = { inicio: '2028-03-13', costos: '2027-11-17', vacantesPublicas: '2027-11-22', matriculaPublica: '2028-01-10' }
 /** La matrícula 2028 abre 30 días después de entregar la información completa (Ley 32562, art. 14.1). */
 export function matriculaAbierta(d: Datos, anio: number): { abierta: boolean; desde?: string; motivo: string } {
-  if (anio === 2027) return { abierta: true, motivo: '' }
+  if (anio === d.anio) return { abierta: true, motivo: '' }
   const desde = d.config.gestion === 'publica' ? FECHAS_2028.matriculaPublica : d.plan.informado ? [d.plan.matricula, sumarDias(d.plan.informado, 30)].sort()[1] : undefined
   if (!desde) return { abierta: false, motivo: 'La matrícula 2028 se abre 30 días después de que el colegio entregue la información del año.' }
   return { abierta: d.hoy >= desde, desde, motivo: d.hoy >= desde ? '' : `La matrícula 2028 abre el ${fechaMedia(desde)}${desde > '2028' ? ' de 2028' : ''}.` }
 }
+/** Último día para pagar la matrícula 2028: 45 días después de abrirla y siempre antes de que empiece el año. */
+export const cierraMatricula = (d: Datos) => [sumarDias(matriculaAbierta(d, 2028).desde ?? FECHAS_2028.matriculaPublica, 45), '2028-03-07'].sort()[0]
 /** Costos por nivel y año. Los de 2028 salen del plan. */
 export const tarifa = (d: Datos, n: Nivel, anio: number) =>
   anio >= 2028 ? { pension: d.plan.costos.pension[n], matricula: d.plan.costos.matricula[n], ingreso: d.plan.costos.ingreso } : { pension: d.config.pension[n], matricula: d.config.pension[n], ingreso: d.config.cuotaIngreso }
@@ -230,7 +257,7 @@ export const hayVacante = (d: Datos, p: Pick<Postulacion, 'anio' | 'sede' | 'gra
 export function costosAdmision(d: Datos, grado: GradoId, anio: number) {
   if (d.config.gestion === 'publica') return null
   const t = tarifa(d, GRADO[grado].nivel, anio)
-  return { ...t, total: t.ingreso + t.matricula, anio, informados: anio === 2027 || !!d.plan.costosInformados }
+  return { ...t, total: t.ingreso + t.matricula, anio, informados: anio === d.anio || !!d.plan.costosInformados }
 }
 export const ETAPA: Record<Postulacion['etapa'], { t: string; c: 'default' | 'accent' | 'success' | 'warning' | 'danger' }> = {
   recibida: { t: 'En revisión', c: 'accent' },
@@ -260,16 +287,15 @@ function marcaEjemplo(a: Alumno, f: string): Marca {
   if (x < 0.058) return { e: 'tardanza', h: `8:${String(3 + (semilla(`${f}${a.id}`) % 25)).padStart(2, '0')}` }
   return { e: 'presente' }
 }
-/** Secciones cuya asistencia de hoy espera a un docente de la prueba. */
-const LA_TOMA_LA_PRUEBA = new Set(['central-P4-A', 'central-I5-A'])
-export const asistenciaPendiente = (d: Datos, seccion: string) => esLectivo(d.hoy) && LA_TOMA_LA_PRUEBA.has(seccion) && !d.tomas[`${d.hoy}|${seccion}`]
+/** La asistencia de hoy espera a un docente de la prueba: la toma quien tiene la tutoría. */
+export const asistenciaPendiente = (d: Datos, seccion: string) => esLectivo(d.hoy) && CUENTAS_DOCENTE.includes(seccionPor(d, seccion)?.tutor ?? '') && !d.tomas[`${d.hoy}|${seccion}`]
 
 export function marcaDe(d: Datos, a: Alumno, f: string): Marca | null {
   if (f < a.ingreso || f > d.hoy || !esLectivo(f)) return null
   const g = d.asistencia[`${f}|${a.id}`]
   if (g) return g
   if (f === d.hoy && asistenciaPendiente(d, a.seccion)) return null
-  if (AUSENTES[a.id] && f >= AUSENTES[a.id] && !(d.retornos[a.id] && f >= d.retornos[a.id])) return { e: 'falta' }
+  if (d.anio === 2027 && AUSENTES[a.id] && f >= AUSENTES[a.id] && !(d.retornos[a.id] && f >= d.retornos[a.id])) return { e: 'falta' }
   return a.ejemplo ? marcaEjemplo(a, f) : { e: 'presente' }
 }
 export const asistio = (m: Marca | null) => m?.e === 'presente' || m?.e === 'tardanza'
@@ -305,7 +331,7 @@ export function asistenciaGrupo(d: Datos, alumnos: Alumno[], f: string) {
 }
 
 // ---------- Notas ----------
-export const periodos = (d: Datos) => PERIODOS[d.config.periodo]
+export const periodos = (d: Datos) => PERIODOS[d.anio][d.config.periodo]
 export function periodoActual(d: Datos) {
   const ps = periodos(d)
   const i = ps.findIndex((p) => d.hoy <= p.hasta)
@@ -396,7 +422,7 @@ const huecoDe = (d: Datos, a: Alumno, area: string, comp: number): 'nota' | 'rec
 }
 function notaEjemplo(d: Datos, a: Alumno, per: number, area: string, comp: number): NotaReg {
   const base = { [MATEO]: 15.6, [SOFIA]: 17.2, [VALENTINA]: 15.4 }[a.id] ?? 10.6 + azar(`ba${a.id}`) * 7
-  const nivel = base + per * 0.45 + (azar(`aa${a.id}${area}`) - 0.5) * 3.6 + (azar(`nn${a.id}${per}${area}${comp}`) - 0.5) * 2.4 + ({ 'Inglés': -0.9, 'Arte y Cultura': 1.3, Conducta: a.apoderado !== ROSA.dni && azar(`cx${a.id}`) < 0.012 ? -5 : 2.4 }[area] ?? 0)
+  const nivel = base + per * 0.45 + (azar(`aa${a.id}${area}`) - 0.5) * 3.6 + (azar(`nn${d.anio === 2027 ? '' : d.anio}${a.id}${per}${area}${comp}`) - 0.5) * 2.4 + ({ 'Inglés': -0.9, 'Arte y Cultura': 1.3, Conducta: a.apoderado !== ROSA.dni && azar(`cx${a.id}`) < 0.012 ? -5 : 2.4 }[area] ?? 0)
   const n = Math.max(7, Math.min(20, Math.round(nivel)))
   const v = gradoDe(d, a).escala === 'literal' && area !== CONDUCTA.nombre ? LETRAS[n < 10 ? 0 : n < 13 ? 1 : n < 18 ? 2 : 3] : n
   return { v, pub: true, rec: esBaja(v) ? recomendacion(a, area, comp) : undefined }
@@ -423,6 +449,8 @@ export function notaDe(d: Datos, a: Alumno, per: number, area: string, comp: num
     if (h === 'rec') return { v: gradoDe(d, a).escala === 'literal' ? 'C' : 9, pub: false }
     return { ...notaEjemplo(d, a, per, area, comp), pub: comp < 2 && area !== CONDUCTA.nombre }
   }
+  // Al empezar 2028 todavía no hay notas: las primeras salen después de tres semanas
+  if (d.anio > 2027 && lectivosEntre(p.desde, d.hoy).length <= 15) return null
   return comp === 0 && azar(`pa${a.seccion}${area}`) < 0.4 && !demo && area !== 'Matemática' && area !== CONDUCTA.nombre ? notaEjemplo(d, a, per, area, comp) : null
 }
 /** Nota del área: promedio redondeado de sus competencias evaluadas; con letras, el nivel que más se repite. */
@@ -516,11 +544,12 @@ export function evaluarSituacion(grado: GradoId, areas: NivelesArea[], tras = fa
   }
   return { estado: 'recuperacion', areas: [...new Set(recuperar.map((x) => x.area))], recuperar }
 }
-export const RECUPERACION = { desde: '2028-01-03', hasta: '2028-02-11', evalua: '2028-02-14' }
+/** Recuperación al terminar cada año. La de 2028 repite el esquema, a falta de norma. */
+export const recuperacionDe = (d: Datos) => (d.anio === 2027 ? { desde: '2028-01-03', hasta: '2028-02-11', evalua: '2028-02-14' } : { desde: '2029-01-02', hasta: '2029-02-09', evalua: '2029-02-12' })
 export interface SituacionFinal extends Resultado { tras: boolean; condicional: boolean }
 export const situacionDe = (d: Datos, a: Alumno): SituacionFinal => memo(d, `sf${a.id}`, () => {
   const nada: SituacionFinal = { estado: 'pendiente', areas: [], recuperar: [], tras: false, condicional: !!d.condicionales[a.id] }
-  if (a.ingreso >= '2028' || !cierreDe(d, periodos(d).length - 1, a.seccion)) return nada
+  if (partes(a.ingreso).a > d.anio || !cierreDe(d, periodos(d).length - 1, a.seccion)) return nada
   const rec = d.recuperacion[a.id]
   const areas = areasDe(d, a).map((ar) => ({ nombre: ar.nombre, niveles: ar.competencias.map((_, i) => rec?.notas[`${ar.nombre}|${i}`] ?? notaAnual(d, a, ar.nombre, i)).map((v) => (v === null ? null : nivelDe(v))) }))
   const c = conductaAnual(d, a)
@@ -533,18 +562,20 @@ export const SITUACION: Record<Situacion, { t: string; c: 'default' | 'success' 
   permanece: { t: 'Permanece en el grado', c: 'danger' },
 }
 /** Fechas útiles para adelantar la prueba. */
-export function hitos(d: Datos): { t: string; f: string }[] {
+export interface Hito { t: string; f: string; completa?: boolean }
+export function hitos(d: Datos): Hito[] {
   const n = periodos(d).length - 1
-  const r: { t: string; f: string }[] = []
+  const r: Hito[] = []
   periodos(d).forEach((_, per) => {
     const f = fechasCierre(d, per)
     r.push({ t: `Cierre del ${nombrePeriodo(d, per)}`, f: f.abre }, { t: 'Límite para entregar notas', f: f.entrega }, { t: 'Entrega de libretas', f: f.libretas })
-    if (per === n) r.push({ t: 'Fin de la recuperación', f: RECUPERACION.evalua })
+    if (per === n && d.anio === 2027) r.push({ t: 'Fin de la recuperación', f: recuperacionDe(d).evalua })
   })
-  const abre = matriculaAbierta(d, 2028).desde
-  const plan = { t: 'Planificación 2028', f: '2027-10-18' }
-  const mora = d.config.gestion === 'privada' ? [{ t: 'Vencida la pensión de mayo', f: '2027-06-01' }] : []
-  const extra = [...mora, plan, ...(abre ? [{ t: 'Abre la matrícula 2028', f: abre }] : [])].filter((x) => x.f > d.hoy)
+  const privada = d.config.gestion === 'privada'
+  const abre = d.anio === 2027 ? matriculaAbierta(d, 2028).desde : undefined
+  const extra = (d.anio === 2027
+    ? [...(privada ? [{ t: 'Vencida la pensión de mayo', f: '2027-06-01' }] : []), { t: 'Planificación 2028', f: '2027-10-18' }, ...(abre ? [{ t: 'Abre la matrícula 2028', f: abre }] : []), { t: 'Apertura 2028', f: '2028-03-01' }, { t: 'Primer día de clases 2028', f: INICIO_CLASES[2028], completa: true }]
+    : [{ t: 'Primer día de clases', f: INICIO_CLASES[2028] }, { t: 'Resultados del diagnóstico', f: '2028-04-03' }, ...(privada ? [{ t: 'Vencida la pensión de abril', f: '2028-05-02' }] : [])] as Hito[]).filter((x) => x.f > d.hoy)
   const futuros = r.filter((x) => x.f > d.hoy)
   const anio = fechasCierre(d, n).abre
   const l = [...futuros.slice(0, 1), ...futuros.filter((x, i) => i > 0 && x.f === anio), ...extra]
@@ -597,25 +628,33 @@ export const depositosDe = (d: Datos, id: string) => deAlumno(d, 'depositos', d.
 export const cubre = (b: Beca, id: string, vence: string) =>
   b.estado === 'aprobada' && vence >= b.desde && (!b.hasta || vence <= b.hasta) && (/^p\d/.test(id) || (b.tipo === 'orfandad' && id !== 'ing'))
 
+/** De las familias con deuda, cuántas se ponen al día para matricularse. */
+export const PAGA_AL_CERRAR = 0.6
 function pagoEjemplo(d: Datos, a: Alumno, id: string, vence: string, monto: number): PagoHecho | null {
-  const boleta = `B001-${String(4000 + (semilla(`${a.id}${id}`) % 4900)).padStart(6, '0')}`
+  // Cada año sigue su propio patrón de pagos
+  const y = partes(vence).a === 2027 ? '' : String(partes(vence).a)
+  const boleta = `B001-${String((y ? 10000 : 4000) + (semilla(`${a.id}${id}${y}`) % 4900)).padStart(6, '0')}`
   const hecho = (fecha: string): PagoHecho => ({ fecha, medio: elegir(['Yape', 'Banco', 'Tarjeta', 'Caja'], `${id}${a.id}`), boleta, monto })
-  if (id === 'mat') return hecho(a.matricula.fecha)
+  if (id === 'mat' || id === 'ing') return hecho(a.matricula.fecha)
+  if (id === 's27') return vence < d.hoy ? hecho(vence) : null
   const rosa = a.apoderado === ROSA.dni
   if (id === 'm28') return null
   if (id.startsWith('ACU')) return !rosa && vence < d.hoy && azar(`ac${id}${a.id}`) > 0.2 ? hecho(vence) : null
   if (vence < d.hoy) {
-    const x = rosa ? 1 : azar(`mo${a.id}`)
-    const debe = x < 0.02 ? id >= 'p03' : x < 0.035 ? id >= 'p04' : x < 0.1 ? id === 'p04' || (id >= 'p05' && azar(`m2${id}${a.id}`) < 0.6) : azar(`m3${id}${a.id}`) < (id > 'p04' && !rosa ? 0.02 : 0)
-    if (rosa && id > 'p04') return null
+    const x = rosa ? 1 : azar(`mo${y}${a.id}`)
+    const debe = x < 0.02 ? id >= 'p03' : x < 0.035 ? id >= 'p04' : x < 0.1 ? id === 'p04' || (id >= 'p05' && azar(`m2${y}${id}${a.id}`) < 0.6) : azar(`m3${y}${id}${a.id}`) < (id > 'p04' && !rosa ? 0.02 : 0)
+    if (rosa && (y || id > 'p04')) return null
     if (!debe) return hecho(sumarDias(vence, -(semilla(`${id}f${a.id}`) % 20)))
     // La mayoría se pone al día con semanas de atraso; unas pocas familias no
     const tarde = sumarDias(vence, 15 + (semilla(`${id}t${a.id}`) % 60))
     const interes = interesAl(d, { id, monto, vence }, tarde)
-    return x >= 0.035 && tarde <= d.hoy ? { ...hecho(tarde), ...(interes ? { interes } : {}) } : null
+    if (x >= 0.035 && tarde <= d.hoy) return { ...hecho(tarde), ...(interes ? { interes } : {}) }
+    // Con deuda no hay matrícula: al cerrarla, unas familias pagan todo y las demás no continúan
+    const cierra = y ? undefined : d.apertura.matricula
+    return cierra && azar(`mu${a.id}`) < PAGA_AL_CERRAR ? { ...hecho(cierra), interes: interesAl(d, { id, monto, vence }, cierra) } : null
   }
   const { a: an, m } = partes(d.hoy)
-  if (!rosa && vence.startsWith(iso(an, m, 1).slice(0, 7)) && azar(`ad${id}${a.id}`) < 0.42) return hecho(iso(an, m, 1 + (semilla(`${a.id}${id}d`) % Math.max(1, partes(d.hoy).d - 1))))
+  if (!rosa && vence.startsWith(iso(an, m, 1).slice(0, 7)) && azar(`ad${y}${id}${a.id}`) < 0.42) return hecho(iso(an, m, 1 + (semilla(`${a.id}${id}d`) % Math.max(1, partes(d.hoy).d - 1))))
   return null
 }
 /** Todas las cuotas del año de un alumno, con su beca, su interés y su pago. */
@@ -625,15 +664,16 @@ export const cuotas = (d: Datos, a: Alumno): Cuota[] => memo(d, `cu${a.id}`, () 
   const t = tarifa(d, gradoDe(d, a).nivel, anio)
   const desde = Math.max(3, partes(a.ingreso).m)
   const defs: { id: string; concepto: string; monto: number; vence: string }[] = []
-  if (!a.ejemplo && !d.cambios[a.id]?.ejemplo) defs.push({ id: 'ing', concepto: 'Cuota de ingreso', monto: t.ingreso, vence: a.matricula.fecha })
-  defs.push({ id: 'mat', concepto: `Matrícula ${anio}`, monto: t.matricula, vence: a.ejemplo ? '2027-02-26' : a.matricula.fecha })
+  if (a.matricula.tipo !== 'continuador' && (!a.ejemplo || anio > 2027)) defs.push({ id: 'ing', concepto: 'Cuota de ingreso', monto: t.ingreso, vence: a.matricula.fecha })
+  defs.push({ id: 'mat', concepto: `Matrícula ${anio}`, monto: t.matricula, vence: a.ejemplo && anio === 2027 ? '2027-02-26' : a.matricula.fecha })
+  if (d.curso?.saldos[a.id]) defs.push({ id: 's27', concepto: 'Saldo de 2027', monto: d.curso.saldos[a.id], vence: '2028-03-31' })
   // Quien se traslada paga hasta el mes en que asistió
   for (let m = desde; m <= 12 && !(a.baja && iso(anio, m, 1) > a.baja); m++) defs.push({ id: `p${String(m).padStart(2, '0')}`, concepto: `Pensión de ${nombreMes(m)}`, monto: t.pension, vence: m === 12 ? iso(anio, 12, 17) : iso(anio, m, ultimoDia(anio, m)) })
   // Quien ya estudia aquí y confirmó que sigue paga la matrícula cuando se abre
   const abre = matriculaAbierta(d, 2028)
-  if (anio === 2027 && !a.baja && abre.abierta && d.ratificaciones[a.id]?.continua) {
+  if (anio === 2027 && d.anio === 2027 && !a.baja && abre.abierta && d.ratificaciones[a.id]?.continua) {
     const g = siguienteDe(d, a)
-    if (g) defs.push({ id: 'm28', concepto: 'Matrícula 2028', monto: tarifa(d, g.nivel, 2028).matricula, vence: sumarDias(abre.desde!, 45) })
+    if (g) defs.push({ id: 'm28', concepto: 'Matrícula 2028', monto: tarifa(d, g.nivel, 2028).matricula, vence: cierraMatricula(d) })
   }
   const acuerdos = acuerdosDe(d, a.id).filter((x) => x.estado === 'aprobado')
   for (const x of acuerdos) x.partes.forEach((p, i) => defs.push({ id: `${x.id}-${i + 1}`, concepto: `Acuerdo, cuota ${i + 1} de ${x.partes.length}`, monto: p.monto, vence: p.vence }))
@@ -667,7 +707,7 @@ export interface Moroso { a: Alumno; monto: number; interes: number; cuotas: str
 export const TRAMOS = [{ t: 'Hasta 30 días', hasta: 30 }, { t: '31 a 60 días', hasta: 60 }, { t: '61 a 90 días', hasta: 90 }, { t: 'Más de 90 días', hasta: Infinity }]
 export const tramoDe = (dias: number) => TRAMOS.findIndex((x) => dias <= x.hasta)
 export const cobranza = (d: Datos, alumnos: Alumno[]) => {
-  const mes = `p${String(mesEscolar(d.hoy)).padStart(2, '0')}`
+  const mes = `p${String(mesEscolar(d)).padStart(2, '0')}`
   const r = { esperado: 0, recaudado: 0, vencido: 0, becas: 0, medios: {} as Record<string, number>, tramos: TRAMOS.map((x) => ({ t: x.t, monto: 0, familias: 0 })), morosos: [] as Moroso[] }
   for (const a of alumnos) {
     const cs = cuotas(d, a)
@@ -703,7 +743,7 @@ export function ingresoDe(d: Datos, a: Alumno): { monto: number; anio: number; g
   const entradas = lista.slice(0, i + 1).filter((g) => ['I3', 'P1', 'S1'].includes(g.id) || g.id === lista[0].id)
   const grado = entradas.length ? elegir(entradas, `in${a.id}`) : actual
   const n = i - lista.findIndex((g) => g.id === grado.id)
-  return { monto: Math.round((d.config.cuotaIngreso * Math.max(0.6, [1, 0.95, 0.9, 0.86, 0.8][n] ?? 0.8 - (n - 4) * 0.04)) / 50) * 50, anio: 2027 - n, grado: grado.id }
+  return { monto: Math.round((d.config.cuotaIngreso * Math.max(0.6, [1, 0.95, 0.9, 0.86, 0.8][n] ?? 0.8 - (n - 4) * 0.04)) / 50) * 50, anio: d.anio - n, grado: grado.id }
 }
 /**
  * Cuentas de un alumno que se va hoy. La cuota de ingreso se devuelve en proporción a los grados que no cursará,
@@ -728,13 +768,15 @@ export function liquidacionDe(d: Datos, a: Alumno) {
   return { filas, neto: centavos(filas.reduce((n, [, x]) => n + x, 0)), adelantadas, debe, ing, total, cursados }
 }
 /** El colegio avisó que retiene los certificados de los periodos no pagados y este alumno debe. */
-export const certificadoRetenido = (d: Datos, a: Alumno) => d.config.gestion === 'privada' && d.config.cobranza.retiene && vencidas(d, a).length > 0
+/** Solo se retiene el certificado del año que se debe: una deuda de 2028 no toca el de 2027. */
+export const deudaCertificado = (d: Datos, a: Alumno) => vencidas(d, a).filter((c) => !d.previo || c.id === 's27')
+export const certificadoRetenido = (d: Datos, a: Alumno) => d.config.gestion === 'privada' && d.config.cobranza.retiene && deudaCertificado(d, a).length > 0
 
 // ---------- Comunicados ----------
 export function destinatarios(d: Datos, c: Comunicado): string[] {
   if (c.para.tipo === 'docentes') return []
   const p = c.para
-  return [...new Set(alumnosDe2027(d).filter((a) => p.tipo === 'colegio' || (p.tipo === 'nivel' ? gradoDe(d, a).nivel === p.id : p.tipo === 'seccion' && a.seccion === p.id)).map((a) => a.apoderado))]
+  return [...new Set(alumnosDelAnio(d).filter((a) => p.tipo === 'colegio' || (p.tipo === 'nivel' ? gradoDe(d, a).nivel === p.id : p.tipo === 'seccion' && a.seccion === p.id)).map((a) => a.apoderado))]
 }
 export function audienciaTexto(d: Datos, c: Comunicado) {
   const p = c.para

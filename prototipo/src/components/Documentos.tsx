@@ -3,15 +3,16 @@ import { useRef, type ReactNode } from 'react'
 import { Button, toast } from '@heroui/react'
 import { Copy, Printer } from 'lucide-react'
 import { useApp } from '../store'
-import { enLetras, enumerar, fechaCorta, fechaDoc, mayus, nombreMes, soles } from '../dominio/base'
+import { BLOQUES_LECTIVOS, FERIADOS, PERIODOS, diaSemana, enLetras, enumerar, fechaCorta, fechaDoc, fechaMedia, lectivosEntre, mayus, nombreMes, soles, sumarDias } from '../dominio/base'
 import { CONDUCTA, GRADO, GRADOS, NIVELES, NIVEL_NOMBRE, empleado } from '../dominio/catalogo'
+import { trayectoria } from '../dominio/apertura'
 import { hojaMensual } from '../dominio/asistencia'
 import { sinNombres } from '../dominio/disciplina'
 import { FALTAS, MEDIDAS, faltaPor, protocoloPor } from '../dominio/faltas'
 import { TIPO_BECA, estadoAcuerdo } from '../dominio/pagos'
 import { historico } from '../dominio/plan'
 import {
-  FECHAS_2028, LETRA_TEXTO, NE, SITUACION, aPagar, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, certificadoRetenido, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, lista, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
+  FECHAS_2028, LETRA_TEXTO, NE, SITUACION, aPagar, alumnoActual, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, certificadoRetenido, cierreDe, comentarioDe, conductaAnual, cuotas, deudaCertificado, dondeEstudia, lista, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
   periodos, promedio, resumenAsistencia, saludDe, seccionPor, secciones2028, siguienteDe, sumar, situacionDe, vacantes, versionLibreta,
 } from '../dominio/reglas'
 import type { Clase } from '../dominio/reglas'
@@ -19,7 +20,8 @@ import type { Gravedad, Nivel, Reclamo } from '../dominio/tipos'
 import { Leyenda, Semana } from './Semana'
 import { Hoja, Nota } from './ui'
 
-export type Doc =
+/** Con `archivo`, el documento se arma con los datos de 2027. */
+export type Doc = { archivo?: boolean } & (
   | { tipo: 'constancia-matricula' | 'constancia-estudios' | 'certificado' | 'ficha-matricula'; alumno: string; codigo?: string }
   | { tipo: 'libreta'; alumno: string; periodo: number }
   | { tipo: 'consolidado'; seccion: string; periodo: number }
@@ -35,11 +37,14 @@ export type Doc =
   | { tipo: 'acta-caso'; id: string; para?: string }
   | { tipo: 'normas-disciplina' }
   | { tipo: 'asistencia-mes'; seccion: string; mes: number }
+  | { tipo: 'calendario' }
+  | { tipo: 'trayectoria'; alumno: string }
   | { tipo: 'reclamo'; reclamo: Reclamo }
+)
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación',
+  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="min-w-0 text-muted">{k}</span><span className="max-w-[65%] shrink-0 text-right font-semibold">{v || '—'}</span></p>
 
@@ -73,11 +78,13 @@ export function Documento({ doc, cerrar }: { doc: Doc | null; cerrar: () => void
 }
 
 function Contenido({ doc }: { doc: Doc }) {
-  const { d, nombreColegio } = useApp()
+  const { d: actual, nombreColegio } = useApp()
+  // Lo que se pide de 2027 cuando ya empezó 2028 sale del archivo, tal como quedó
+  const d = actual.previo && (doc.archivo || doc.tipo === 'informacion-2028' || (doc.tipo === 'certificado' && alumnoActual(actual.previo, doc.alumno))) ? actual.previo : actual
   const cab = (sub?: string) => (
     <div className="mb-3 border-b-2 border-accent pb-2">
       <p className="text-base font-extrabold">{nombreColegio}</p>
-      <p className="text-muted">{sub ?? 'Año escolar 2027'}</p>
+      <p className="text-muted">{sub ?? `Año escolar ${d.anio}`}</p>
       <p className="mt-1 inline-block rounded bg-coral-100 px-1.5 text-[11px] font-bold text-coral-700">Versión de prueba · sin valor oficial</p>
     </div>
   )
@@ -128,7 +135,7 @@ function Contenido({ doc }: { doc: Doc }) {
     const cierre = cierreDe(d, doc.periodo, s.id)
     return (
       <>
-        {cab(`${nombrePeriodo(d, doc.periodo)} 2027 · ${GRADO[s.grado].nombre} ${GRADO[s.grado].nivel === 'inicial' ? s.nombre.replace(GRADO[s.grado].nombre, '').trim() : s.letra}`)}
+        {cab(`${nombrePeriodo(d, doc.periodo)} ${d.anio} · ${GRADO[s.grado].nombre} ${GRADO[s.grado].nivel === 'inicial' ? s.nombre.replace(GRADO[s.grado].nombre, '').trim() : s.letra}`)}
         <p className="mb-2 text-muted">{cierre ? `Cerrado por ${cierre.por} el ${fechaDoc(cierre.fecha)}` : 'Preliminar: el periodo sigue abierto'}</p>
         <div className="overflow-x-auto"><table className="w-full text-xs">
           <thead><tr className="border-b border-ink text-left"><th className="sticky left-0 bg-white py-1 pr-2">Estudiante</th>{cols.map((c) => <th key={c.nombre} title={c.nombre} className="px-1 text-center">{c.corto}</th>)}{fin && cierre && <th className="px-1">Situación</th>}</tr></thead>
@@ -144,7 +151,7 @@ function Contenido({ doc }: { doc: Doc }) {
     const h = hojaMensual(d, doc.seccion, doc.mes)
     return (
       <>
-        {cab(`${mayus(nombreMes(doc.mes))} de 2027 · ${s.nombre}`)}
+        {cab(`${mayus(nombreMes(doc.mes))} de ${d.anio} · ${s.nombre}`)}
         <div className="overflow-x-auto"><table className="text-[10px]">
           <thead><tr className="border-b border-ink"><th className="sticky left-0 bg-white py-1 pr-2 text-left">Estudiante</th>{h.dias.map((f) => <th key={f} className="min-w-4 text-center tabular">{+f.slice(8)}</th>)}<th className="px-1">F</th><th className="px-1">J</th><th className="px-1">T</th></tr></thead>
           <tbody>{h.filas.map((x, i) => <tr key={x.a.id} className="border-b border-dashed border-separator"><td className="sticky left-0 max-w-32 truncate bg-white py-0.5 pr-2">{i + 1}. {nombreLista(x.a)}</td>{x.celdas.map((c, k) => <td key={k} className={`text-center font-semibold ${c === 'F' ? 'text-coral-700' : c === '•' ? 'text-muted' : ''}`}>{c}</td>)}<td className="px-1 text-center font-bold">{x.faltas}</td><td className="px-1 text-center">{x.justificadas}</td><td className="px-1 text-center">{x.tardanzas}</td></tr>)}</tbody>
@@ -154,11 +161,50 @@ function Contenido({ doc }: { doc: Doc }) {
       </>
     )
   }
+  if (doc.tipo === 'calendario') {
+    const bloques = BLOQUES_LECTIVOS.filter((b) => b.desde > '2028')
+    const ps = PERIODOS[2028][d.config.periodo]
+    const feriados = Object.entries(FERIADOS).filter(([f]) => f >= bloques[0].desde && f <= bloques[1].hasta && diaSemana(f) % 6)
+    return (
+      <>
+        {cab('Calendario escolar 2028')}
+        <p className="font-bold">Clases</p>
+        {bloques.map((b) => <Linea key={b.desde} k={`${fechaMedia(b.desde)} al ${fechaMedia(b.hasta)}`} v={`${lectivosEntre(b.desde, b.hasta).length} días`} />)}
+        <p className="mt-3 font-bold">{d.config.periodo === 'bimestre' ? 'Bimestres' : 'Trimestres'}</p>
+        {ps.map((p) => <Linea key={p.n} k={`${p.n} ${d.config.periodo}`} v={`${fechaMedia(p.desde)} al ${fechaMedia(p.hasta)}`} />)}
+        <p className="mt-3 font-bold">Sin clases</p>
+        <Linea k="Vacaciones de medio año" v={`${fechaMedia(sumarDias(bloques[0].hasta, 3))} al ${fechaMedia(sumarDias(bloques[1].desde, -3))}`} />
+        {feriados.map(([f, t]) => <Linea key={f} k={t} v={fechaMedia(f)} />)}
+        <p className="mt-3 text-muted">Fechas provisionales: el Ministerio de Educación todavía no publica la norma del año escolar 2028. Usa la estructura de 2027.</p>
+      </>
+    )
+  }
+  if (doc.tipo === 'trayectoria') {
+    const t = trayectoria(actual, doc.alumno)
+    const x = t.antes
+    const Parte = ({ t, children }: { t: string; children: ReactNode }) => <section className="mt-3"><p className="font-bold">{t}</p>{children}</section>
+    return (
+      <>
+        {cab('Información para el docente de 2028')}
+        <Linea k="Estudiante" v={`${t.a.nombres} ${t.a.apellidos}`} /><Linea k="2028" v={dondeEstudia(actual, t.a)} />
+        {x ? (
+          <>
+            <Linea k="2027" v={`${x.donde}, con ${x.tutor}`} /><Linea k="Situación final" v={x.situacion} />{x.cargo && <Linea k="Por subsanar" v={x.cargo} />}
+            <Parte t="Aprendizaje">{x.areas.map((y) => <Linea key={y.nombre} k={y.nombre} v={y.nota ?? '—'} />)}{x.reforzar.length > 0 && <p className="mt-1.5">Conviene reforzar {enumerar(x.reforzar.map((y) => y.nombre))}.</p>}{x.reforzar.flatMap((y) => y.bajas.map((c) => <p key={y.nombre + c} className="text-muted">{y.nombre}: {c}</p>))}</Parte>
+            <Parte t="Asistencia y conducta"><Linea k="Asistencia" v={`${x.asistencia.pct}% · ${x.asistencia.falta} faltas · ${x.asistencia.tardanza} tardanzas`} /><Linea k="Conducta anual" v={x.conducta ?? '—'} /><Linea k="Registro" v={x.faltas || 'Sin faltas'} /></Parte>
+          </>
+        ) : <p className="mt-2">Es nuevo en el colegio. Su certificado de estudios está en secretaría; el diagnóstico mostrará con qué llega.</p>}
+        <Parte t="Apoyos y cuidados">{t.condicional && <p className="font-semibold text-peach-700">Matrícula condicional. {t.condicional}.</p>}{t.apoyos.length ? t.apoyos.map((y) => <p key={y}>{y}</p>) : !t.condicional && <p className="text-muted">Ninguno registrado.</p>}</Parte>
+        {x && <Parte t="Recomendaciones para 2028"><p>{x.recomienda ?? 'Su docente de 2027 no dejó recomendaciones.'}</p></Parte>}
+        <p className="mt-3 text-muted">Uso interno del docente y del equipo directivo. No se comparte con otras familias.</p>
+      </>
+    )
+  }
   if (doc.tipo === 'normas-disciplina') {
     const lista = (g: Gravedad) => <ul className="mt-1 list-disc pl-4">{FALTAS.filter((f) => f.g === g).map((f) => <li key={f.id}>{f.t}</li>)}</ul>
     return (
       <>
-        {cab('Régimen disciplinario 2027')}
+        {cab(`Régimen disciplinario ${d.anio}`)}
         <p>Resumen del Decreto Supremo 021-2026-MINEDU y del reglamento interno.</p>
         <p className="mt-3 font-bold">Faltas leves</p><p className="text-muted">Las atiende el docente. Tres en el año pasan a falta grave.</p>{lista('leve')}
         <p className="mt-3 font-bold">Faltas graves</p><p className="text-muted">Las atiende dirección. Más de tres tardanzas sin justificar en un bimestre también lo son.</p>{lista('grave')}
@@ -249,7 +295,7 @@ function Contenido({ doc }: { doc: Doc }) {
       <>
         {cab(`Estado de cuenta al ${fechaDoc(d.hoy)}`)}
         <Linea k="Alumno" v={nombre} /><Linea k="Grado" v={dondeEstudia(d, a)} /><Linea k="Apoderado" v={`${apo.nombres} ${apo.apellidos}`} />
-        <table className="mt-3 w-full text-xs"><thead><tr className="text-left text-muted"><th>Concepto</th><th>Vence</th><th className="text-right">Monto</th><th className="text-right">Interés</th><th className="pl-2 text-right">Estado</th></tr></thead><tbody>{cs.map((c) => <tr key={c.id} className="border-t border-dashed border-separator"><td className="py-1 pr-1">{c.concepto}</td><td className="whitespace-nowrap">{fechaCorta(c.vence)}</td><td className="text-right tabular">{c.monto.toFixed(2)}</td><td className="text-right tabular">{c.interes ? c.interes.toFixed(2) : '–'}</td><td className={`pl-2 text-right ${c.estado === 'vencido' ? 'font-bold text-coral-700' : ''}`}>{estado[c.estado]}</td></tr>)}</tbody></table>
+        <table className="mt-3 w-full text-xs"><thead><tr className="text-left text-muted"><th>Concepto</th><th>Vence</th><th className="pl-2 text-right">Monto</th><th className="pl-2 text-right">Interés</th><th className="pl-2 text-right">Estado</th></tr></thead><tbody>{cs.map((c) => <tr key={c.id} className="border-t border-dashed border-separator"><td className="py-1 pr-1">{mayus(c.concepto.replace('Pensión de ', ''))}</td><td className="whitespace-nowrap">{fechaCorta(c.vence)}</td><td className="pl-2 text-right tabular">{c.monto.toFixed(2)}</td><td className="pl-2 text-right tabular">{c.interes ? c.interes.toFixed(2) : '–'}</td><td className={`pl-2 text-right ${c.estado === 'vencido' ? 'font-bold text-coral-700' : ''}`}>{estado[c.estado]}</td></tr>)}</tbody></table>
         <p className="mt-3 text-base font-extrabold">Vencido: {soles(sumar(debe))}</p>
       </>
     )
@@ -282,7 +328,7 @@ function Contenido({ doc }: { doc: Doc }) {
     const comentario = comentarioDe(d, a, doc.periodo)
     return (
       <>
-        {cab(`${p.n} ${d.config.periodo} 2027`)}
+        {cab(`${p.n} ${d.config.periodo} ${d.anio}`)}
         <Linea k="Estudiante" v={nombre} /><Linea k="Grado y sección" v={dondeEstudia(d, a)} />{cierre && <Linea k="Emitida" v={`${fechaDoc(cierre.fecha)}${version > 1 ? ` · versión ${version}` : ''}`} />}
         {fin && <p className="mt-2 text-xs text-muted">Cada competencia muestra la nota del periodo y la anual.</p>}
         {areasDe(d, a).map((ar) => {
@@ -323,15 +369,18 @@ function Contenido({ doc }: { doc: Doc }) {
       </>
     )
   }
-  const cierra = <><p className="mt-3">Se expide a solicitud de la parte interesada, el {fechaDoc(d.hoy)}.</p>{doc.codigo && <p className="mt-1 text-muted">Código {doc.codigo}</p>}{firma('99300002')}</>
+  const cierra = <><p className="mt-3">Se expide a solicitud de la parte interesada, el {fechaDoc(actual.hoy)}.</p>{doc.codigo && <p className="mt-1 text-muted">Código {doc.codigo}</p>}{firma('99300002')}</>
   if (doc.tipo === 'certificado') {
-    if (certificadoRetenido(d, a)) return <>{cab()}<p>El certificado de 2027 de <b>{nombre}</b> está retenido por pensiones pendientes ({enumerar(cuotas(d, a).filter((c) => c.estado === 'vencido').map((c) => c.concepto.replace('Pensión de ', '')))}), como se informó antes de la matrícula.</p><p className="mt-2">Se emite cuando la familia pague o tenga un acuerdo al día. Las libretas y constancias no se retienen.</p></>
+    const hoyEs = alumnoActual(actual, a.id)
+    if (hoyEs ? certificadoRetenido(actual, hoyEs) : certificadoRetenido(d, a)) return <>{cab()}<p>El certificado de {d.anio} de <b>{nombre}</b> está retenido por pensiones pendientes ({enumerar((hoyEs ? deudaCertificado(actual, hoyEs) : deudaCertificado(d, a)).map((c) => c.concepto.replace('Pensión de ', '').toLowerCase()))}), como se informó antes de la matrícula.</p><p className="mt-2">Se emite cuando la familia pague o tenga un acuerdo al día. Las libretas y constancias no se retienen.</p></>
     const cerrados = periodos(d).map((p, i) => ({ ...p, i })).filter((p) => cierreDe(d, p.i, a.seccion))
+    const fin = situacionDe(d, a)
     return (
       <>
         {cab()}
-        <p>Se certifica que <b>{nombre}</b>, con DNI {a.id}, {dondeEstudia(d, a)}, obtuvo estas calificaciones en los periodos cerrados de 2027:</p>
-        <div className="mt-2">{areasDe(d, a).map((ar) => <Linea key={ar.nombre} k={ar.nombre} v={cerrados.map((p) => `${p.n}: ${notaArea(d, a, p.i, ar) ?? '—'}`).join(' · ')} />)}</div>
+        <p>Se certifica que <b>{nombre}</b>, con DNI {a.id}, {fin.estado === 'pendiente' ? <>{dondeEstudia(d, a)}, obtuvo estas calificaciones en los periodos cerrados de {d.anio}:</> : <>cursó <b>{dondeEstudia(d, a)}</b> en {d.anio}, con estas calificaciones finales:</>}</p>
+        <div className="mt-2">{areasDe(d, a).map((ar) => <Linea key={ar.nombre} k={ar.nombre} v={fin.estado === 'pendiente' ? cerrados.map((p) => `${p.n}: ${notaArea(d, a, p.i, ar) ?? '—'}`).join(' · ') : anualArea(d, a, ar) ?? '—'} />)}</div>
+        {fin.estado !== 'pendiente' && <Linea k="Situación final" v={SITUACION[fin.estado].t} />}
         {cierra}
       </>
     )

@@ -371,7 +371,7 @@ function Resultado({ clave: sedeClave, b, p, secs, editar, correr }: { clave: st
 
 function Publicar({ sede, p, celdas, cerrar, publicar }: { sede: string; p: P; celdas: Celdas; cerrar: () => void; publicar: (desde: string) => void }) {
   const { d } = useApp()
-  const fechas = A.lunesDisponibles(d.hoy)
+  const fechas = A.lunesDisponibles(d.hoy, d.anio)
   const [desde, setDesde] = useState(fechas[0] ?? '')
   const r = useMemo(() => validar(p, celdas), [p, celdas])
   return (

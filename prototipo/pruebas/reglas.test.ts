@@ -54,8 +54,8 @@ test('no se evalúa a postulantes de inicial ni de 1.° de primaria', () => {
 
 test('los datos de ejemplo cumplen las reglas de edad', () => {
   for (const p of D.postulaciones) assert.equal(R.revisarGrado(p.alumno.nacimiento, p.grado, p.anio).error, undefined, p.codigo)
-  for (const a of R.alumnosDe2027(D)) assert.equal(R.edadAl31Marzo(a.nacimiento, 2027), R.gradoDe(D, a).edad, a.id)
-  assert.equal(new Set(R.alumnosDe2027(D).map((a) => a.id)).size, R.alumnosDe2027(D).length)
+  for (const a of R.alumnosDelAnio(D)) assert.equal(R.edadAl31Marzo(a.nacimiento, 2027), R.gradoDe(D, a).edad, a.id)
+  assert.equal(new Set(R.alumnosDelAnio(D).map((a) => a.id)).size, R.alumnosDelAnio(D).length)
   for (const i of D.incidencias) for (const id of i.alumnos) assert.equal(R.alumnoPor(D, id)!.seccion, i.seccion)
 })
 
@@ -141,7 +141,7 @@ test('pagos: orden, boletas correlativas y deuda al pasar el tiempo', () => {
   const junio = { ...D, hoy: '2027-06-01' }
   assert.equal(R.deuda(junio, m), 480)
   assert.throws(() => A.ratificar(junio, ROSA.dni, { [MATEO]: true }, {}), /vencidas/)
-  const co = R.cobranza(D, R.alumnosDe2027(D))
+  const co = R.cobranza(D, R.alumnosDelAnio(D))
   assert.ok(co.recaudado < co.esperado && co.morosos.length > 40)
 })
 
@@ -161,7 +161,7 @@ test('tareas, comunicados y ratificación', () => {
 })
 
 test('indicadores coherentes', () => {
-  const al = R.alumnosDe2027(D)
+  const al = R.alumnosDelAnio(D)
   const g = R.asistenciaGrupo(D, al, '2027-05-14')
   assert.ok(g.pct > 90 && g.pct < 98, `asistencia ${g.pct}`)
   console.log({ alumnos: al.length, asistencia: g.pct, promedio: R.promedio(D, R.alumnoPor(D, MATEO)!, 0), alertas: R.alertas(D, al).length, v27: R.vacantes(D, 2027, 'central', 'P4'), v28: R.vacantes(D, 2028, 'central', 'I3'), p1: R.vacantes(D, 2028, 'central', 'P1'), llenas: R.todasSecciones(D).filter((s) => R.vacantesSeccion(D, s) === 0).map((s) => s.id), cob: (({ morosos, ...x }) => ({ ...x, n: morosos.length }))(R.cobranza(D, al)) })

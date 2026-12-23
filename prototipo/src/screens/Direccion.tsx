@@ -1,24 +1,25 @@
 import { useMemo, useState } from 'react'
 import { Alert, Button, Checkbox, CheckboxGroup, Chip, Description, Label, Radio, RadioGroup, toast } from '@heroui/react'
-import { AlertTriangle, BookX, Building2, CalendarRange, FileCheck2, GraduationCap, Info, Plus, ShieldAlert, Trash2, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, BookX, Building2, CalendarRange, FileCheck2, GraduationCap, Info, Plus, School, ShieldAlert, Trash2, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react'
 import { useApp, type Ruta } from '../store'
-import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, mayus, miles, sumarDias, sumarHabiles } from '../dominio/base'
+import { FIN_CLASES, INICIO_CLASES, diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, mayus, miles, soles, sumarDias, sumarHabiles } from '../dominio/base'
 import { NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
 import { tablero } from '../dominio/cierre'
 import { ausencias, siguienteAusencia } from '../dominio/asistencia'
 import { pendientesDe } from '../dominio/disciplina'
 import { pendientes } from '../dominio/pagos'
-import { FECHAS_2028, alertas, alumnosDe2027, asistenciaGrupo, cobranza, dondeEstudia, gradoDe, nombreCorto, nombrePeriodo, periodoEnCierre, plazo, seccionPor } from '../dominio/reglas'
+import { FECHAS_2028, alertas, alumnosDelAnio, asistenciaGrupo, cobranza, dondeEstudia, gradoDe, nivelesAbiertos, nombreCorto, nombrePeriodo, periodoEnCierre, plazo, seccionPor, tarifa } from '../dominio/reglas'
 import type { Sede } from '../dominio/tipos'
 import { IlusSede } from '../components/Ilustraciones'
-import { AccionTarjeta, Anillo, Campo, Elegir, Encabezado, Fila, Interruptor, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
+import { AvisoApertura } from './Apertura'
+import { AccionTarjeta, Anillo, Campo, Datos2, Elegir, Encabezado, Fila, Interruptor, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
 import { Nomina } from './Secretaria'
 
 export function InicioDireccion() {
   const { d, sede, esPrivada, multiSede, ver, ir, yo, secciones } = useApp()
   const [nomina, setNomina] = useState(false)
   const x = useMemo(() => {
-    const todos = alumnosDe2027(d)
+    const todos = alumnosDelAnio(d)
     const mios = todos.filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
     const dias: string[] = []
     for (let f = sumarDias(d.hoy, -1); dias.length < 5; f = sumarDias(f, -1)) if (esLectivo(f)) dias.unshift(f)
@@ -43,7 +44,7 @@ export function InicioDireccion() {
   const enCierre = periodoEnCierre(d)
   const cierre = useMemo(() => (enCierre === null ? null : tablero(d, enCierre, sede)), [d, enCierre, sede])
   // Desde octubre recuerda el plazo de la Ley 32562
-  const plan = esPrivada && !d.plan.costosInformados && d.hoy >= '2027-10-01'
+  const plan = d.anio === 2027 && esPrivada && !d.plan.costosInformados && d.hoy >= '2027-10-01'
   const abierto = !!cierre && cierre.cerradas.length < cierre.filas.length
   return (
     <Pantalla encabezado={<Encabezado />}>
@@ -65,6 +66,7 @@ export function InicioDireccion() {
           <button key={t} type="button" onClick={() => ir(r)} className="rounded-[22px] bg-white p-3.5 text-left shadow-sm"><span className={`flex size-9 items-center justify-center rounded-xl ${c}`}><I className="size-4.5" aria-hidden="true" /></span><p className="mt-2 text-xl font-extrabold tabular">{v}</p><p className="text-xs font-semibold text-muted">{t}</p></button>
         ))}
       </div>
+      <div className="mt-3 empty:hidden"><AvisoApertura /></div>
       {(rec.length > 0 && esPrivada) || perm > 0 || rect > 0 || abierto || plan || solicitudes > 0 || urge > 0 || demuna > 0 ? (
         <><Titulo>Pendientes de dirección</Titulo><div className="flex flex-col gap-2">
           {abierto && <Fila icono={<FileCheck2 className="size-5" />} color="bg-mint-100 text-mint-700" titulo={`Cierre del ${nombrePeriodo(d, enCierre!)}`} detalle={`${cierre!.entregados} de ${cierre!.registros} registros · ${cierre!.listas.length} secciones listas`} onPress={() => ir('cierre')} />}
@@ -97,7 +99,7 @@ export function InicioDireccion() {
       <Titulo>Acciones</Titulo>
       <div className="grid grid-cols-2 gap-2.5">
         <AccionTarjeta icono={FileCheck2} color="text-mint-700" texto="Nómina por sección" onPress={() => setNomina(true)} />
-        <AccionTarjeta icono={CalendarRange} color="text-lav-600" texto="Planificación 2028" onPress={() => ir('plan')} />
+        {d.anio === 2027 ? <AccionTarjeta icono={CalendarRange} color="text-lav-600" texto="Planificación 2028" onPress={() => ir('plan')} /> : <AccionTarjeta icono={School} color="text-lav-600" texto="Inicio de clases" onPress={() => ir('apertura')} />}
         <AccionTarjeta icono={UserPlus} color="text-sky-700" texto="Admisión y matrícula" onPress={() => ir('admision')} />
         <AccionTarjeta icono={ShieldAlert} color="text-coral-700" texto="Convivencia" onPress={() => ir('convivencia')} />
       </div>
@@ -129,12 +131,15 @@ export function Configuracion() {
       </section>
       {esPrivada && (
         <section className={caja}>
+          {d.anio === 2028 && <><p className="text-base font-bold">Costos 2028</p><p className="text-sm text-muted">Se informaron antes de la matrícula y ya no cambian durante el año.</p><div className="mt-2"><Datos2 filas={NIVELES.filter((n) => c.niveles[n]).map((n) => [`Pensión ${NIVEL_NOMBRE[n].toLowerCase()}`, soles(tarifa(d, n, 2028).pension)])} /></div></>}
+          <div className={d.anio === 2028 ? 'hidden' : ''}>
           <p className="text-base font-bold">Costos 2027</p><p className="text-sm text-muted">Cámbialos para simular tu colegio. En uno real ya no se mueven durante el año: se informan antes de la matrícula. La matrícula cuesta igual que una pensión, el máximo legal.</p>
           <div className="mt-3 grid grid-cols-2 gap-3">
             {NIVELES.map((n) => <Campo key={n} id={`pen-${n}`} label={`Pensión ${NIVEL_NOMBRE[n].toLowerCase()}`} modo="numeric" valor={pen[n]} onChange={(v) => setPen({ ...pen, [n]: num(v) })} error={mal(pen[n])} />)}
             <Campo id="pen-i" label="Cuota de ingreso" modo="numeric" valor={pen.ingreso} onChange={(v) => setPen({ ...pen, ingreso: num(v) })} />
           </div>
           <Button className="mt-3" variant="secondary" fullWidth isDisabled={NIVELES.some((n) => mal(pen[n]))} onPress={() => { configurar({ pension: { inicial: +pen.inicial, primaria: +pen.primaria, secundaria: +pen.secundaria }, cuotaIngreso: +pen.ingreso }); toast.success('Costos actualizados', { description: 'Se aplican a las cuotas que aún no se pagan.' }) }}>Guardar costos</Button>
+          </div>
           <p className="mt-6 text-base font-bold">Cobranza</p><p className="text-sm text-muted">Solo vale lo que se informó por escrito antes de la matrícula.</p>
           <div className="mt-3 flex flex-col gap-4">
             <Interruptor titulo="Interés legal por atraso" descripcion="1.99% al año: S/ 0.79 al mes por una pensión de S/ 480. No se cobran moras fijas" isSelected={c.cobranza.interes} onChange={(v) => configurar({ cobranza: { ...c.cobranza, interes: v } })} />
@@ -146,13 +151,13 @@ export function Configuracion() {
       <section className={caja}>
         <CheckboxGroup value={niveles} onChange={(v) => { if (!v.length) { toast.warning('Debe quedar al menos un nivel'); return } configurar({ niveles: { inicial: v.includes('inicial'), primaria: v.includes('primaria'), secundaria: v.includes('secundaria') } }) }}>
           <Label className="text-base font-bold">Niveles que ofrece</Label>
-          {NIVELES.map((n) => <Checkbox key={n} value={n} className="mt-2"><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>{NIVEL_NOMBRE[n]}</Checkbox.Content></Checkbox>)}
+          {nivelesAbiertos(d).map((n) => <Checkbox key={n} value={n} className="mt-2"><Checkbox.Content><Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>{NIVEL_NOMBRE[n]}</Checkbox.Content></Checkbox>)}
         </CheckboxGroup>
       </section>
       <section className={caja}>
-        <div className="flex items-center justify-between"><p className="text-base font-bold">Sedes</p><Button size="sm" variant="secondary" onPress={agregar} isDisabled={c.sedes.length >= 6}><Plus className="size-4" /> Agregar</Button></div>
+        <div className="flex items-center justify-between"><p className="text-base font-bold">Sedes</p><Button size="sm" variant="secondary" onPress={agregar} isDisabled={c.sedes.length >= 6 || d.anio === 2028}><Plus className="size-4" /> Agregar</Button></div>
         <ul className="mt-3 flex flex-col gap-2">{c.sedes.map((s) => <li key={s.id} className="flex items-center gap-3 rounded-2xl bg-lav-50 p-2"><IlusSede color={s.color} className="h-10 w-12 shrink-0" /><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{s.nombre}</span><span className="block text-xs text-muted">{s.distrito}</span></span><Button isIconOnly size="sm" variant="ghost" aria-label={`Quitar ${s.nombre}`} isDisabled={c.sedes.length === 1} onPress={() => { if (sede === s.id) ver({ sede: 'todas' }); configurar({ sedes: c.sedes.filter((y) => y.id !== s.id) }) }}><Trash2 className="size-4" /></Button></li>)}</ul>
-        <p className="mt-2 text-xs text-muted">Quitar una sede oculta sus alumnos en la prueba; no los borra.</p>
+        <p className="mt-2 text-xs text-muted">{d.anio === 2028 ? 'Las sedes y los niveles nuevos se agregan antes de abrir el año.' : 'Quitar una sede oculta sus alumnos en la prueba; no los borra.'}</p>
       </section>
       <section className={caja}>
         <RadioGroup value={c.periodo} onChange={(v) => configurar({ periodo: v as typeof c.periodo })}>
@@ -165,9 +170,9 @@ export function Configuracion() {
           <Elegir label="Docentes entregan" valor={String(c.cierre.entrega)} onChange={(v) => configurar({ cierre: { entrega: +v, libretas: Math.max(+v, c.cierre.libretas) } })} opciones={[1, 2, 3, 4].map((n) => ({ id: String(n), t: `${n} ${n === 1 ? 'día' : 'días'}` }))} />
           <Elegir label="Libretas" valor={String(c.cierre.libretas)} onChange={(v) => configurar({ cierre: { ...c.cierre, libretas: +v } })} opciones={[1, 2, 3, 4, 5].filter((n) => n >= c.cierre.entrega).map((n) => ({ id: String(n), t: `${n} ${n === 1 ? 'día' : 'días'}` }))} />
         </div>
-        <p className="mt-5 text-base font-bold">Escala de calificación 2027</p>
+        <p className="mt-5 text-base font-bold">Escala de calificación {d.anio}</p>
         <div className="mt-2 flex flex-col gap-2">{[['Inicial y 1.° de primaria', 'AD, A, B, C'], ['Desde 2.° de primaria', '0 a 20'], ['Conducta', '0 a 20']].map(([g, e]) => <div key={g} className="flex items-center justify-between gap-3 rounded-2xl bg-lav-50 p-3"><span className="text-sm font-semibold">{g}</span><Chip size="sm" variant="soft" color="accent">{e}</Chip></div>)}</div>
-        <Alert status="accent" className="mt-3"><Alert.Indicator><Info className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>Mínimo aprobatorio: 11. Clases del {fechaCorta('2027-03-08')} al {fechaCorta('2027-12-17')}.</Alert.Description></Alert.Content></Alert>
+        <Alert status="accent" className="mt-3"><Alert.Indicator><Info className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>Mínimo aprobatorio: 11. Clases del {fechaCorta(INICIO_CLASES[d.anio])} al {fechaCorta(FIN_CLASES[d.anio])}.</Alert.Description></Alert.Content></Alert>
       </section>
     </Pantalla>
   )
