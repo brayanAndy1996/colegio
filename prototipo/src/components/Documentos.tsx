@@ -21,6 +21,8 @@ import {
 } from '../dominio/reglas'
 import type { Clase } from '../dominio/reglas'
 import * as R from '../dominio/reportes'
+import * as T from '../dominio/textos'
+import * as N from '../dominio/bienes'
 import type { Gravedad, Nivel, Reclamo, Reporte } from '../dominio/tipos'
 import { Leyenda, Semana } from './Semana'
 import { Hoja, Nota } from './ui'
@@ -49,6 +51,10 @@ export type Doc = { archivo?: boolean } & (
   | { tipo: 'constancia-trabajo'; dni: string }
   | { tipo: 'ficha-observacion'; id: string }
   | { tipo: 'informe'; r: Reporte }
+  | { tipo: 'reporte-texto'; alumno: string; texto: string }
+  | { tipo: 'ficha-banco'; sede: string }
+  | { tipo: 'ficha-baja'; id: string }
+  | { tipo: 'acta-inventario'; id: string }
   | { tipo: 'contrato-suplencia'; dni: string }
   | { tipo: 'accidente'; id: string }
   | { tipo: 'trayectoria'; alumno: string }
@@ -57,7 +63,7 @@ export type Doc = { archivo?: boolean } & (
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', informe: 'Informe de gestión', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente', 'constancia-trabajo': 'Constancia de trabajo', 'ficha-observacion': 'Ficha de la visita', 'contrato-suplencia': 'Contrato de suplencia',
+  libreta: 'Informe de progreso', informe: 'Informe de gestión', 'reporte-texto': 'Reporte de pérdida de textos', 'ficha-banco': 'Ficha resumen del Banco del Libro', 'ficha-baja': 'Ficha de baja', 'acta-inventario': 'Acta de inventario', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente', 'constancia-trabajo': 'Constancia de trabajo', 'ficha-observacion': 'Ficha de la visita', 'contrato-suplencia': 'Contrato de suplencia',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="min-w-0 text-muted">{k}</span><span className="max-w-[65%] shrink-0 text-right font-semibold">{v || '—'}</span></p>
 
@@ -139,6 +145,37 @@ function Contenido({ doc }: { doc: Doc }) {
         {firma('99300002')}
       </>
     )
+  }
+  if (doc.tipo === 'reporte-texto') {
+    const a = alumnoPor(d, doc.alumno)!
+    const t = T.textoPor(d, doc.texto)
+    const x = T.textoDe(d, a, t)
+    const r = x?.reporte
+    if (!x || !r) return null
+    const s = seccionPor(d, a.seccion)!
+    return <>{cab('Banco del Libro · anexo 5')}<Linea k="Estudiante" v={nombreLista(a)} /><Linea k="Grado y sección" v={dondeEstudia(d, a)} /><Linea k="Sede" v={d.config.sedes.find((y) => y.id === s.sede)?.nombre} /><Linea k="Área curricular" v={t.area} /><Linea k="Código del texto" v={r.antes ?? x.codigo} /><Linea k="Motivo" v={r.que === 'pérdida' ? 'Se perdió' : 'Deterioro irreparable'} /><Linea k="Fecha" v={fechaDoc(r.fecha)} /><p className="mt-3 font-bold">Qué pasó</p><p>{r.texto}</p>{r.antes && <p className="mt-2">Se entregó otro ejemplar, código {x.codigo}.</p>}<p className="mt-6 text-center"><span className="mx-auto mb-1 block w-40 border-t border-ink" />{r.firma}<br /><span className="text-muted">Madre, padre o apoderado</span></p>{r.direccion ? firma('99300002') : <p className="mt-3 text-center text-muted">Falta la firma de dirección</p>}</>
+  }
+  if (doc.tipo === 'ficha-banco') {
+    const l = T.ficha(d, doc.sede)
+    return (
+      <>
+        {cab(`Estado del Banco del Libro ${d.anio} · ${d.config.sedes.find((y) => y.id === doc.sede)?.nombre}`)}
+        <div className="overflow-x-auto"><table className="w-full text-xs"><thead><tr className="border-b border-ink text-left"><th className="py-1">Texto</th>{['Total', 'A', 'B', 'C', 'D', 'No volvió', 'En uso'].map((h) => <th key={h} className="px-1 text-right">{h}</th>)}</tr></thead><tbody>{l.map((f) => <tr key={f.t.id} className="border-b border-dashed border-separator"><td className="py-1 pr-1">{f.t.area}, <span className="whitespace-nowrap">{GRADO[f.t.grado].corto} {GRADO[f.t.grado].nivel}</span></td>{[f.total, f.A, f.B, f.C, f.D, f.perdidos, f.enUso].map((n, i) => <td key={i} className="px-1 text-right tabular">{n}</td>)}</tr>)}</tbody></table></div>
+        <p className="mt-2 text-xs text-muted">{T.CONDICIONES.map((c) => `${c}: ${T.CONDICION[c].que.toLowerCase()}`).join('. ')}.</p>
+        {firma('99300002')}
+      </>
+    )
+  }
+  if (doc.tipo === 'ficha-baja') {
+    const x = N.bajas(d).find((y) => y.id === doc.id)!
+    const b = N.bienPor(d, x.bien)!
+    return <>{cab(`Ficha de descripción del bien · ${N.tipoBien(b.tipo).raee ? 'aparato electrónico' : 'mobiliario y otros'}`)}<Linea k="Bien" v={N.nombreBien(b)} /><Linea k="Código" v={b.codigo} /><Linea k="Serie" v={b.serie} /><Linea k="Ubicación" v={`${b.lugar}, ${d.config.sedes.find((y) => y.id === b.sede)?.nombre}`} /><Linea k="Origen" v={`${b.origen}, ${b.anio}`} /><Linea k="Causal" v={N.causal(x.causal).t} /><Linea k="Documento" v={x.informe} /><Linea k="Estado" v={{ pedida: 'Por revisar', ugel: 'En la UGEL', aprobada: 'Aprobada', rechazada: 'No aprobada' }[x.estado]} /><p className="mt-3 font-bold">Sustento</p><p>{x.sustento}</p>{firma('99300002')}</>
+  }
+  if (doc.tipo === 'acta-inventario') {
+    const t = d.inventarios.find((y) => y.id === doc.id)!
+    const r = N.resultadoToma(d, t)
+    const fila = (c: string) => { const b = N.bienPor(d, c)!; return <li key={c}>{N.nombreBien(b)}, {c}, {b.lugar}</li> }
+    return <>{cab(`Toma de inventario · ${d.config.sedes.find((y) => y.id === t.sede)?.nombre}`)}<Linea k="Empezó" v={fechaDoc(t.abre)} /><Linea k="Se cerró" v={t.cierra ? fechaDoc(t.cierra) : ''} /><Linea k="Lugares contados" v={Object.keys(t.lugares).length} /><p className="mt-3 font-bold">Resumen</p>{N.resumenBienes(d, t.sede).map((x) => <Linea key={x.t.id} k={x.t.varios} v={`${miles(x.sirven)} de ${miles(x.hay)} funcionan`} />)}{([['No se encontraron', r.faltan], ['No funcionan', r.malos]] as const).map(([k, l]) => <div key={k}><p className="mt-3 font-bold">{k} ({l.length})</p>{l.length ? <ul className="list-disc pl-5">{l.map(fila)}</ul> : <p>Ninguno</p>}</div>)}{r.sobran.length > 0 && <><p className="mt-3 font-bold">Sin registrar</p><ul className="list-disc pl-5">{r.sobran.map((x) => <li key={x.lugar}>{x.lugar}: {x.que}</li>)}</ul></>}{firma('99300002')}</>
   }
   if (doc.tipo === 'informe') {
     const r = doc.r

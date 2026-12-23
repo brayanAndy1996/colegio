@@ -14,11 +14,11 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 
 | Perfil | Qué hace |
 | --- | --- |
-| Familia | Postula, paga, pide becas y acuerdos de pago, confirma la ficha de salud, envía medicinas con receta, decide quién recoge cada día, justifica faltas, firma permisos, responde consultas, escribe a los docentes, ve notas y tareas, decide sobre las fotos, pide constancias, reclama |
+| Familia | Postula, reserva libros, cuida los textos prestados, paga, pide becas y acuerdos de pago, confirma la ficha de salud, envía medicinas con receta, decide quién recoge cada día, justifica faltas, firma permisos, responde consultas, escribe a los docentes, ve notas y tareas, decide sobre las fotos, pide constancias, reclama |
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, reporta un hecho a dirección, usa el carné, la biblioteca y el comedor |
-| Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, marca su asistencia, pide licencias, reemplaza a quien falta, mira su clase con las rúbricas, cumple compromisos y visita a colegas, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar. Ve qué hacer ante una alerta de salud, no la historia |
-| Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, aprueba retiros antes de hora, lleva los legajos del personal, envía su asistencia mensual, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, fija metas, informa a familias, docentes y promotoría, prepara el censo, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, visita las aulas y retroalimenta, cubre a los docentes que faltan, responde licencias, contrata suplentes, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
+| Docente | Toma asistencia, recomienda lecturas, recibe los textos y cuida los bienes de su aula, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, marca su asistencia, pide licencias, reemplaza a quien falta, mira su clase con las rúbricas, cumple compromisos y visita a colegas, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar. Ve qué hacer ante una alerta de salud, no la historia |
+| Secretaría | Matricula, presta libros y textos, atiende averías, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, aprueba retiros antes de hora, lleva los legajos del personal, envía su asistencia mensual, marca lo registrado en SIAGIE |
+| Dirección | Ve indicadores, fija metas, informa a familias, docentes y promotoría, prepara el censo, abre el inventario y aprueba bajas, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, visita las aulas y retroalimenta, cubre a los docentes que faltan, responde licencias, contrata suplentes, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
 | Tópico | Lleva la historia de enfermería, da medicinas, atiende, deriva emergencias, aísla contagios, organiza campañas y revisa el botiquín |
 | Portería | Registra ingresos tarde, entrega a cada alumno, controla la movilidad y cuida a quien nadie recogió |
 
@@ -317,6 +317,40 @@ Se ordenan por los cinco Compromisos de Gestión Escolar. Obligan al colegio pú
 | Al terminar el año se informa la situación de cada estudiante y el motivo de cada retiro | Oficial, cédula de 2025 de educación especial [80]; falta ver la de educación regular |
 | En 2026 el censo empezó el 20 de julio | UGEL Arequipa Norte [82]; la fecha de 2027 la avisará la UGEL |
 
+### 3.11. Biblioteca y Banco del Libro
+
+| Regla | Origen |
+| --- | --- |
+| Los textos escolares se prestan cada año y se devuelven al terminar, para otros alumnos | Oficial, RM 0401-2008-ED, que la UGEL 06 da por vigente en marzo de 2026 [84] |
+| Un texto se usa al menos tres años; recién entonces se puede dar de baja | Oficial, RM 159-2025-MINEDU y RM 0401-2008-ED, citadas en [84] |
+| Condición de cada texto: A nuevo, B se borran las marcas, C se puede restaurar, D no sirve | Oficial [84] |
+| Al devolver se revisa uno por uno, se restaura y se llena la ficha resumen con lo que volvió y lo que no | Oficial [84] |
+| Quien pierde un texto firma un reporte con dirección, y con eso se pide la reposición a la UGEL | Oficial [84]; los diez días hábiles son de la prueba |
+| Un alumno no puede pasarle su texto a otro. Si se va del colegio, lo devuelve | Oficial [84] |
+| Lo que falta y lo que sobra se coordina con la UGEL | Oficial, guía de gestión escolar [78] |
+| La recepción y la asignación se registran en SIAGIE. En 2026 el plazo venció el 18 de junio | Oficial [78]; UGEL 06 [83] |
+| Textos: Comunicación y Matemática de 3.° de primaria a 5.° de secundaria. En 1.° y 2.°, cuadernillos que se quedan con el alumno | Oficial, dotación de 2026 [84] [85]; que el cuadernillo no se devuelva se deduce de que se escribe en él |
+| El colegio privado también promueve un banco de libros. No puede exigir textos nuevos ni de un solo uso | Oficial, DS 015-2012-ED [86] |
+| En el privado, las familias eligen los textos entre las propuestas, con acta. En el público no se les puede pedir comprar otros | Oficial [86] |
+| Biblioteca: hasta 3 libros, 7 días y una renovación si nadie espera. La reserva se guarda 2 días hábiles | Colegio |
+| Un libro perdido se repone con otro igual o parecido, también usado. No hay multa ni se retienen documentos | Colegio |
+| El docente recomienda lecturas y ve cuánto lee su sección. No es una nota | Colegio; la lectura diaria y el Plan Lector son obligatorios desde 2027 [32] [92] |
+
+### 3.12. Inventario de bienes
+
+| Regla | Origen |
+| --- | --- |
+| Cada bien tiene código, lugar, estado, serie y quién responde por él | Oficial para el Estado [89]; en el privado, Colegio |
+| El inventario del Estado se hace cada año, con cierre al 31 de diciembre | Oficial [89]; la UGEL avisa cuándo se entrega: en Huancayo, el de 2025 cerró el 29 de diciembre [90] |
+| Lo recibido por PECOSA, donación o compra se informa a la UGEL con su documento. Las donaciones se aprueban antes | UGEL 03, febrero de 2026 [87] |
+| La baja se pide a la UGEL con una ficha por bien. Los equipos llevan un informe técnico | UGEL 03, febrero de 2026 [88] |
+| Los aparatos electrónicos se dan de baja aparte (RAEE) y nada se entrega a terceros sin la UGEL | UGEL 03 [88] y directiva de bienes [89] |
+| Un robo o una pérdida se sustenta con la denuncia | Oficial [89] |
+| En el privado, dirección aprueba la baja | Colegio; un contador debe ver el efecto en los libros |
+| Mantener al día el inventario de textos y equipos, con su estado y ubicación, y protegerlos de la lluvia | UGEL 06, agosto de 2026 [91] |
+| Cada tutor cuenta su aula y secretaría los ambientes comunes. Lo que no aparece queda por aclarar | Colegio |
+| Los extintores avisan 30 días antes de vencer su recarga y se renuevan por un año | Colegio; falta confirmar la norma técnica |
+
 ## 4. Pagos, cobranza y reclamos (solo gestión privada)
 
 ### 4.1. Cobros y comprobantes
@@ -499,7 +533,8 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 
 - **Funciona:** los datos se guardan en el navegador, se comparten entre perfiles y pestañas, y las reglas de este documento se aplican de verdad.
 - **Simulado:** reportes al SíseVe, avisos a la UGEL y la DEMUNA, pagos, boletas ante SUNAT, correos, llamadas, lectura del QR con la cámara (se escribe el código de seis dígitos), ubicación de la movilidad y registro en SIAGIE. El archivo de notas que descarga secretaría es una tabla propia, no el formato oficial. De los archivos adjuntos solo se guarda el nombre.
-- **Fijo, sin edición:** inventario, menú y catálogo de biblioteca.
+- **Fijo, sin edición:** el menú del comedor.
+- **Biblioteca e inventario:** los préstamos, las lecturas y los textos de las familias sin cuenta son inventados y cambian con los días. Los títulos son libros reales; la cantidad de ejemplares, no. Los bienes de cada aula también son inventados. La respuesta de la UGEL llega sola a los diez o quince días hábiles y el registro en SIAGIE es simulado. En el público no se maneja el código patrimonial oficial de doce cifras.
 - **Tareas y mensajes:** las familias y docentes sin cuenta entregan, revisan, leen y contestan con el paso de los días. Los porcentajes son inventados. Al saltar varias semanas, lo que venció en medio se da por hecho.
 - **Salud y recojo:** las atenciones de cada día, la salida de las familias sin cuenta, los consentimientos y los documentos de la movilidad son inventados. La hora es simulada: siempre cae entre las 7 a. m. y las 5 p. m. Las alergias se comparan con la medicina por su nombre: es una ayuda, no reemplaza al médico.
 - **Personal:** de vez en cuando un docente sin cuenta avisa que está enfermo. Sus marcas, contratos y legajos son inventados. La resolución de la UGEL llega sola a los cinco días hábiles. Al marcar se elige la hora para probar una tardanza; en el sistema real la pone el servidor.
@@ -546,6 +581,10 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 24. Equivalencia oficial entre la nota de 0 a 20 y los niveles de logro, para los indicadores del compromiso 1.
 25. Censo Educativo 2027: cédulas, fechas y la sección de fin de año de educación regular. Leímos las de 2026 y una de 2025.
 26. Si hay una versión más nueva de los indicadores de los compromisos: usamos la RM 189-2021-MINEDU, que la UGEL 06 todavía cita en julio de 2026 [83].
+27. RM 0401-2008-ED y RM 159-2025-MINEDU completas: usamos lo que citan los oficios de la UGEL 06. Falta ver las fichas de docentes y la dotación de 2027.
+28. Normas técnicas de La Hora de la Lectura y del Plan Lector (RM 679 y 680-2026-MINEDU): no encontramos el texto completo.
+29. Con la UGEL: fecha y formato del inventario de 2027, y cómo se asignan los códigos patrimoniales. La directiva cambió varias veces después de 2021.
+30. Con Defensa Civil o la municipalidad: cuántos extintores pide cada local, de qué tipo y cada cuánto se recargan.
 
 ## Fuentes
 
@@ -632,3 +671,12 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 81. [UNICEF Uruguay: ausentismo en educación secundaria básica](https://www.unicef.org/uruguay/infancia-en-datos/educacion/Ausentismo-en-educacion-secundaria-basica)
 82. [UGEL Arequipa Norte: comunicado sobre el Censo Educativo 2026](https://ugelarequipanorte.gob.pe/wp/wp-content/uploads/2026/07/COMUNICADO-CENSO-2026.pdf)
 83. [UGEL 06: oficio múltiple 85-2026](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00085-2026-mineduvmgi-drelm-ugel06dirasgese-1783031310.pdf)
+84. [UGEL 06: oficio múltiple 33-2026, con las precisiones del Banco del Libro para primaria](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00033-2026-mineduvmgi-drelm-ugel06dirasgese-1773954754.pdf) (marzo de 2026)
+85. [UGEL 06: oficio múltiple 58-2026, textos de secundaria](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00058-2026-mineduvmgi-drelm-ugel06dir-asgese-1779316404.pdf) (mayo de 2026)
+86. [DS 015-2012-ED: reglamento de la Ley 29694 sobre textos escolares](https://infolibros.cpl.org.pe/wp-content/uploads/2018/03/DECRETO-SUPREMO-N%C2%B0-015-2012-ED-Norma-Legal-Diario-Oficial-El-Peruano.pdf)
+87. [UGEL 03: oficio múltiple 2-2026 sobre el registro de bienes](https://cdn.www.gob.pe/uploads/document/file/9442618/7734162-oficio_multiple-00002-2026-minedu-vmgi-drelm-ugel03-dir-adm.pdf)
+88. [UGEL 03: oficio múltiple 3-2026 sobre la baja de bienes](https://cdn.www.gob.pe/uploads/document/file/9442799/7734300-oficio_multiple-00003-2026-minedu-vmgi-drelm-ugel03-dir-adm.pdf)
+89. [MEF: Directiva 0006-2021-EF/54.01 sobre bienes muebles patrimoniales](https://mef.gob.pe/contenidos/acerc_mins/doc_gestion/RD0015_2021EF5401.pdf) (texto de 2021, con cambios posteriores)
+90. [UGEL Huancayo: oficio múltiple 47-2026 sobre el inventario de 2025](https://ugelhuancayo.gob.pe/wp-content/uploads/2026/03/OFICIO-MULTIPLE-47.pdf)
+91. [UGEL 06: oficio múltiple 112-2026, resguardo de materiales educativos](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00112-2026-mineduvmgi-drelm-ugel06dirasgese-1787240112.pdf)
+92. [Andina: normas sobre la Hora de la Lectura y el Plan Lector](https://andina.pe/agencia/noticia-minedu-aprueba-normas-sobre-hora-lectura-y-plan-lector-colegios-publicos-y-privados-1099063.aspx) (noviembre de 2026)

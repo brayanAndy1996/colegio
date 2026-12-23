@@ -19,7 +19,7 @@ const PERMISOS = {
   horario: ['apoderado', 'alumno', 'docente'],
   pagos: ['apoderado'], ficha: ['apoderado'], matricula: ['apoderado'],
   tramites: ['apoderado', 'docente', 'secretaria', 'direccion'],
-  biblioteca: ['apoderado', 'alumno', 'secretaria'], comedor: ['apoderado', 'alumno', 'secretaria'], movilidad: ['apoderado', 'alumno'],
+  biblioteca: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'], inventario: ['docente', 'secretaria', 'direccion'], comedor: ['apoderado', 'alumno', 'secretaria'], movilidad: ['apoderado', 'alumno'],
   carne: ['alumno'],
   registro: ['docente'], cierre: ['docente', 'secretaria', 'direccion'],
   alumnos: ['docente', 'secretaria', 'direccion'], convivencia: ['apoderado', 'alumno', 'docente', 'direccion'],

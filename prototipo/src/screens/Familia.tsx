@@ -22,6 +22,7 @@ import { Documento, type Doc } from '../components/Documentos'
 import { IlusDiana, IlusFamilia } from '../components/Ilustraciones'
 import { IconoComunicado, colorComunicado } from './Comunicados'
 import { FichasPorConfirmar, UrgenteSalud } from './Ficha'
+import { AvisoBiblioteca } from './Biblioteca'
 import { CarpetaFamilia, HijosDe2027 } from './Apertura'
 import { Anillo, Archivo, Botonera, Campo, Encabezado, EtiquetaEstado, Fila, Hoja, LITERAL, Nota, Pantalla, Pastillas, SelectorHijo, TONO, Titulo, Vacio } from '../components/ui'
 
@@ -79,7 +80,7 @@ export function InicioFamilia() {
       {saludo}
       <SelectorHijo />
       {/* Lo urgente va primero */}
-      <div className="mt-4 flex flex-col gap-2 empty:hidden"><UrgenteSalud /></div>
+      <div className="mt-4 flex flex-col gap-2 empty:hidden"><UrgenteSalud /><AvisoBiblioteca /></div>
       {postulaciones.length > 0 && <div className="mt-3 flex flex-col gap-2">{postulaciones}</div>}
       {empieza ? (
         <div className="mt-4 flex items-center gap-3 rounded-[28px] bg-lav-100 p-5">

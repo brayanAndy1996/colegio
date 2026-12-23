@@ -1,6 +1,6 @@
 import {
   BookOpen, CalendarRange, Bus, CalendarCheck, CalendarClock, ChartColumn, ClipboardCheck, ClipboardSignature, DoorOpen, Eye, FileCheck2, FileText, Fingerprint, GraduationCap, HeartHandshake, HeartPulse, House, IdCard,
-  LayoutDashboard, Library, MapPin, Megaphone, PenLine, School, Settings, ShieldAlert, UserPlus, Users, UtensilsCrossed, Wallet, type LucideIcon,
+  LayoutDashboard, Library, Package, MapPin, Megaphone, PenLine, School, Settings, ShieldAlert, UserPlus, Users, UtensilsCrossed, Wallet, type LucideIcon,
 } from 'lucide-react'
 import type { Ruta } from '../store'
 import type { Anio, Rol } from '../dominio/tipos'
@@ -14,11 +14,13 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
   const comunicados = i('comunicados', 'Comunicados', Megaphone)
   const apertura = i('apertura', anio === 2027 ? 'Apertura 2028' : 'Inicio de clases', School)
   const trabajo = i('mi-trabajo', 'Mi trabajo', Fingerprint)
+  const biblioteca = i('biblioteca', 'Biblioteca y textos', Library)
+  const inventario = i('inventario', 'Inventario', Package)
   const informes = i('informes', 'Informes del colegio', ChartColumn)
   const comedor = i('comedor', privada ? 'Comedor y kiosko' : 'Alimentación', UtensilsCrossed)
   if (rol === 'alumno') {
     const nav = [inicio, i('tareas', 'Tareas', BookOpen), i('notas', 'Notas', GraduationCap), i('horario', 'Horario', CalendarClock)]
-    return { nav, menu: [...g('Día a día', [...nav, i('asistencia', 'Asistencia', CalendarCheck), i('convivencia', 'Convivencia', HeartHandshake), comunicados]), ...g('Servicios', [i('carne', 'Carné digital', IdCard), i('biblioteca', 'Biblioteca', Library), comedor, i('movilidad', 'Movilidad', Bus)])] }
+    return { nav, menu: [...g('Día a día', [...nav, i('asistencia', 'Asistencia', CalendarCheck), i('convivencia', 'Convivencia', HeartHandshake), comunicados]), ...g('Servicios', [i('carne', 'Carné digital', IdCard), biblioteca, comedor, i('movilidad', 'Movilidad', Bus)])] }
   }
   if (rol === 'docente') {
     const nav = [inicio, i('asistencia', 'Asistencia', ClipboardCheck), i('registro', 'Notas', PenLine), i('tareas', 'Tareas', BookOpen)]
@@ -26,7 +28,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
       nav,
       menu: [
         ...g('Mis clases', [...nav, i('cierre', 'Cierre de notas', FileCheck2), i('alumnos', 'Mis alumnos', Users), i('apertura', anio === 2028 ? 'Mi aula 2028' : 'Informe para 2028', School), i('horario', 'Mi horario', CalendarClock)]),
-        ...g('Colegio', [i('convivencia', 'Convivencia', ShieldAlert), comunicados, i('visitas', 'Visitas de estudio', MapPin), i('tramites', 'Citas con familias', FileText), i('ambientes', 'Reservar ambientes', DoorOpen), informes, i('acompanamiento', 'Acompañamiento', Eye), trabajo]),
+        ...g('Colegio', [i('convivencia', 'Convivencia', ShieldAlert), comunicados, i('visitas', 'Visitas de estudio', MapPin), i('tramites', 'Citas con familias', FileText), i('ambientes', 'Reservar ambientes', DoorOpen), biblioteca, i('inventario', 'Bienes de mi aula', Package), informes, i('acompanamiento', 'Acompañamiento', Eye), trabajo]),
       ],
     }
   }
@@ -38,7 +40,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
       nav,
       menu: [
         ...g('Secretaría', [...nav, i('asistencia', 'Asistencia', CalendarCheck), i('cierre', 'Notas y libretas', FileCheck2), apertura, comunicados]),
-        ...g('Servicios', [privada && i('cobranza', 'Caja y pensiones', Wallet), i('recojo', 'Recojo', DoorOpen), i('biblioteca', 'Biblioteca', Library), privada && i('comedor', 'Kiosko', UtensilsCrossed)]),
+        ...g('Servicios', [privada && i('cobranza', 'Caja y pensiones', Wallet), i('recojo', 'Recojo', DoorOpen), biblioteca, inventario, privada && i('comedor', 'Kiosko', UtensilsCrossed)]),
         ...g('Personal', [i('personal', 'Personal', Users), trabajo, informes]),
       ],
     }
@@ -50,7 +52,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
       nav: [panel, i('alumnos', 'Alumnos', Users), privada ? i('cobranza', 'Cobranza', Wallet) : conv, i('reportes', 'Reportes', ChartColumn)],
       menu: [
         ...g('Alumnos y familias', [panel, i('alumnos', 'Alumnos', Users), i('asistencia', 'Asistencia', CalendarCheck), i('tareas', 'Tareas', BookOpen), i('admision', 'Admisión y matrícula', UserPlus), privada && i('cobranza', 'Cobranza y reclamos', Wallet), conv, i('topico', 'Tópico', HeartPulse), i('recojo', 'Recojo', DoorOpen), i('tramites', 'Trámites', FileText), comunicados, i('visitas', 'Visitas de estudio', MapPin)]),
-        ...g('Gestión', [anio === 2027 && i('plan', 'Planificación 2028', CalendarRange), apertura, i('cierre', 'Cierre de notas', FileCheck2), i('acompanamiento', 'Acompañamiento', Eye), i('personal', 'Personal', Fingerprint), i('horarios', 'Horarios', CalendarClock), i('ambientes', 'Ambientes e inventario', DoorOpen), i('reportes', 'Reportes', ChartColumn), i('configuracion', 'Configuración', Settings)]),
+        ...g('Gestión', [anio === 2027 && i('plan', 'Planificación 2028', CalendarRange), apertura, i('cierre', 'Cierre de notas', FileCheck2), i('acompanamiento', 'Acompañamiento', Eye), i('personal', 'Personal', Fingerprint), i('horarios', 'Horarios', CalendarClock), i('ambientes', 'Ambientes', DoorOpen), biblioteca, inventario, i('reportes', 'Reportes', ChartColumn), i('configuracion', 'Configuración', Settings)]),
       ],
     }
   }
@@ -60,7 +62,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
     nav,
     menu: [
       ...g('Día a día', [...nav, i('convivencia', 'Convivencia', HeartHandshake), comunicados, i('horario', 'Horario', CalendarClock)]),
-      ...g('Servicios', [privada && i('pagos', 'Pagos', Wallet), comedor, i('movilidad', 'Movilidad', Bus), i('biblioteca', 'Biblioteca', Library), i('ficha', 'Ficha y recojo', IdCard)]),
+      ...g('Servicios', [privada && i('pagos', 'Pagos', Wallet), comedor, i('movilidad', 'Movilidad', Bus), biblioteca, i('ficha', 'Ficha y recojo', IdCard)]),
       ...g('Gestiones', [i('tramites', 'Trámites', FileText), informes, anio === 2027 && i('matricula', 'Matrícula 2028', ClipboardSignature)]),
     ],
   }

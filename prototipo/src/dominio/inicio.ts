@@ -9,7 +9,7 @@ import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, Grad
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 16
+export const VERSION = 17
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string, extra: Partial<Tarea> = {}): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}`, ...extra })
@@ -285,7 +285,35 @@ export function datosIniciales(): Datos {
       { id: 'rv3', ambiente: 'comp', fecha: '2027-05-18', bloque: '9:30', dni: '99200005', quien: 'Andrea Flores' },
       { id: 'rv4', ambiente: 'aud', fecha: '2027-05-20', bloque: '9:30', dni: '99300002', quien: 'Dirección' },
     ],
-    prestamos: [{ id: 'pr1', libro: 'l1', alumno: SOFIA, vence: '2027-05-21', estado: 'prestado' }],
+    prestamos: [
+      { id: 'pr1', libro: 'l1', alumno: SOFIA, desde: '2027-05-14', vence: '2027-05-21', estado: 'prestado' },
+      { id: 'pr2', libro: 'l2', alumno: MATEO, desde: '2027-04-29', vence: '2027-05-06', estado: 'devuelto', como: 'bien', cierra: '2027-05-06' },
+      { id: 'pr3', libro: 'l14', alumno: VALENTINA, desde: '2027-04-23', vence: '2027-04-30', estado: 'devuelto', como: 'bien', cierra: '2027-04-29', gusto: 5, opinion: 'Le gustó adivinar qué animal subía después.' },
+    ],
+    colaLibros: [],
+    librosNuevos: [],
+    ejemplares: {},
+    retirados: {},
+    porReparar: { 'central|l5': [9] },
+    recomendados: [{ id: 'rl1', seccion: 'central-P4-A', libro: 'l10', motivo: 'Cuenta un viaje por los Andes, como el que vemos en Personal Social.', por: '99200001', fecha: '2027-05-13' }],
+    devueltos: {},
+    textosPrestados: { [`${MATEO}|P4-MAT`]: { codigo: 'CP4MAT-021', condicion: 'B', fecha: '2027-03-10', por: '99300001', visto: '2027-03-10' } },
+    pedidosTexto: [],
+    banco: {},
+    donados: {},
+    devolucionTextos: {},
+    restaurados: {},
+    bajaTextos: {},
+    siagieTextos: {},
+    textosUgel: {},
+    bienes: { 'CEN-IMP-001': { estado: 'malo' } },
+    bienesNuevos: [],
+    averias: [
+      { id: 'av1', bien: 'CEN-LAP-007', que: 'El teclado no responde', por: '99200005', fecha: '2027-05-12', estado: 'en reparación', tecnico: 'Soporte de Prueba S.A.C.', hasta: '2027-05-21' },
+      { id: 'av2', bien: 'CEN-IMP-001', que: 'Atasca el papel y mancha las hojas', por: '99300001', fecha: '2027-05-05', estado: 'sin arreglo', nota: 'El técnico dice que ya no hay repuestos', cierra: '2027-05-11' },
+    ],
+    bajas: [{ id: 'bj1', bien: 'CEN-IMP-001', causal: 'raee', sustento: 'Ya no imprime y no hay repuestos para ese modelo.', informe: 'informe-tecnico.pdf', por: '99300001', fecha: '2027-05-14', estado: 'pedida' }],
+    inventarios: [],
     saldos: { [MATEO]: 37.5, [SOFIA]: 22, [VALENTINA]: 12.5 },
     limites: { [MATEO]: true },
     movimientos: [

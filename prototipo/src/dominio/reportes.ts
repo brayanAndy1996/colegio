@@ -4,6 +4,9 @@ import { FIN_CLASES, INICIO_CLASES, azar, diaSemana, diasEntre, esHabil, fechaDo
 import { GRADO, GRADOS, NIVELES, NIVEL_NOMBRE, empleado } from './catalogo.ts'
 import { DIRECCION, avisar, falla, nuevoId } from './acciones.ts'
 import { visitas } from './acompana.ts'
+import { equiposCenso } from './bienes.ts'
+import { catalogo, ejemplaresDe } from './biblioteca.ts'
+import { materiales } from './textos.ts'
 import { estadisticas, publicarComunicado } from './comunicados.ts'
 import { APOYO, equipo, legajoDe, parteEntre, publica } from './personal.ts'
 import { fichaAlDia } from './salud.ts'
@@ -62,7 +65,7 @@ type Cortes = Record<string, Par>
 const mas = (c: Cortes, k: string, n: number, t: number) => { const x = (c[k] ??= [0, 0]); x[0] += n; x[1] += t }
 
 // Calcular un periodo recorre todas las asistencias y notas. Lo que se guarda aquí mismo no las cambia, así que se reutiliza el resultado.
-const AJENAS = new Set<string>(['metas', 'mejoras', 'reportes', 'motivosRetiro', 'censos', 'avisos', 'comunicados', 'lecturas', 'respuestas', 'firmas', 'hilos', 'tareas', 'entregas', 'reservas', 'corr', 'imagen', 'previo'])
+const AJENAS = new Set<string>(['metas', 'mejoras', 'reportes', 'motivosRetiro', 'censos', 'avisos', 'comunicados', 'lecturas', 'respuestas', 'firmas', 'hilos', 'tareas', 'entregas', 'reservas', 'corr', 'imagen', 'previo', 'prestamos', 'colaLibros', 'librosNuevos', 'ejemplares', 'retirados', 'porReparar', 'recomendados', 'devueltos', 'textosPrestados', 'pedidosTexto', 'donados', 'devolucionTextos', 'restaurados', 'bajaTextos', 'siagieTextos', 'textosUgel', 'bienes', 'bienesNuevos', 'averias', 'bajas', 'inventarios'])
 const vistos: Datos[] = []
 const lugar = (d: Datos) => vistos.findIndex((x) => x === d || (Object.keys(d) as (keyof Datos)[]).every((k) => AJENAS.has(k) || x[k] === d[k]))
 /** Si las cifras de estos datos ya se sumaron, la pantalla no necesita avisar que está calculando. */
@@ -425,6 +428,7 @@ export const porInformar = (d: Datos): number | null => { const per = porDefecto
 /** Cada servicio (nivel) de cada local llena su propia cédula. */
 export interface Cedula {
   seccion: Seccion[]; filas: { g: GradoId; h: number; m: number; secciones: number; neeH: number; neeM: number }[]
+  equipos: { t: string; hay: number; sirven: number }[]; libros: number; materiales: { t: string; recibido: number; sobra: number; falta: number }[]
   docentes: number; porHoras: number; licencia: number; auxiliares: number; administrativos: number; pension?: number; empieza: string; termina: string
 }
 export function cedula(d: Datos, nivel: Nivel, sede: string): Cedula {
@@ -435,6 +439,7 @@ export function cedula(d: Datos, nivel: Nivel, sede: string): Cedula {
   const fuera = new Set(ausenciasEl(d, d.hoy).filter((x) => x.licencia && !x.horas).map((x) => x.dni))
   const pide = GRADOS.filter((g) => g.nivel === nivel && secs.some((s) => s.grado === g.id))
   return {
+    equipos: equiposCenso(d, sede).map((x) => ({ t: x.t.varios, hay: x.hay, sirven: x.sirven })), libros: catalogo(d).reduce((n, l) => n + ejemplaresDe(d, l, sede), 0), materiales: materiales(d, sede, pide.map((g) => g.id)).map((x) => ({ t: x.t.titulo, recibido: x.recibido, sobra: x.sobra, falta: x.falta })),
     seccion: secs, docentes: doc.filter((e) => !fuera.has(e.dni)).length, porHoras: doc.filter((e) => !fuera.has(e.dni) && legajoDe(d, e.dni).contrato.tipo === 'parcial').length, licencia: doc.filter((e) => fuera.has(e.dni)).length,
     auxiliares: eq.filter((e) => e.dni === APOYO).length, administrativos: eq.filter((e) => !['docente', 'direccion'].includes(e.rol)).length,
     ...(publica(d) ? {} : { pension: tarifa(d, nivel, d.anio).pension }), empieza: INICIO_CLASES[d.anio], termina: FIN_CLASES[d.anio],

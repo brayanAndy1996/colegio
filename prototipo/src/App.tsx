@@ -33,7 +33,9 @@ import { Tramites } from './screens/Servicios'
 import { Convivencia } from './screens/Convivencia'
 import { AsistenciaColegio } from './screens/Asistencia'
 import { Carne, InicioAlumno } from './screens/Alumno'
-import { Biblioteca, Comedor, Movilidad } from './screens/Vida'
+import { Comedor, Movilidad } from './screens/Vida'
+import { Biblioteca } from './screens/Biblioteca'
+import { Inventario } from './screens/Inventario'
 import { Ambientes } from './screens/Operacion'
 import { Informes, Reportes } from './screens/Reportes'
 import { Personal } from './screens/Personal'
@@ -73,7 +75,8 @@ function Ruteo() {
     case 'admision': return <Admision />
     case 'cobranza': return <Cobranza />
     case 'carne': return <Carne />
-    case 'biblioteca': return <Biblioteca />
+    case 'biblioteca': return <Biblioteca key={alumno?.id} />
+    case 'inventario': return <Inventario />
     case 'comedor': return <Comedor />
     case 'movilidad': return <Movilidad />
     case 'topico': return <Topico />

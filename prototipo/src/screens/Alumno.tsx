@@ -4,6 +4,7 @@ import { useApp } from '../store'
 import { esLectivo, fechaLarga, fechaMedia, mayus, relativa, siguienteLectivo, soles } from '../dominio/base'
 import { areasDe, dondeEstudia, horarioDe, iniciales, notaDe, periodoActual, racha, seccionPor } from '../dominio/reglas'
 import { pendientesDe } from '../dominio/tareas'
+import { AvisoBiblioteca } from './Biblioteca'
 import { IlusMochila } from '../components/Ilustraciones'
 import { QrEjemplo } from '../components/QrEjemplo'
 import { Encabezado, Fila, Nota, Pantalla, TONO, Titulo } from '../components/ui'
@@ -16,7 +17,7 @@ export function InicioAlumno() {
   const pend = pendientesDe(d, a).map((x) => ({ ...x.t, vence: x.vence }))
   const per = periodoActual(d)
   const notas = areasDe(d, a).flatMap((x) => x.competencias.map((c, i) => ({ area: x.nombre, c, n: notaDe(d, a, per, x.nombre, i) }))).filter((x) => x.n?.pub).slice(0, 3)
-  const prest = d.prestamos.find((p) => p.alumno === a.id)
+  const prest = d.prestamos.find((p) => p.alumno === a.id && p.estado === 'prestado')
   return (
     <Pantalla encabezado={<Encabezado />}>
       <p className="text-sm font-medium text-muted">{mayus(fechaLarga(d.hoy))}</p>
@@ -25,6 +26,7 @@ export function InicioAlumno() {
         <div className="flex-1"><p className="text-sm font-semibold text-lav-600">Primera clase {relativa(dia, d.hoy)} · {clase.inicio}</p><p className="mt-1 text-[26px] font-extrabold leading-tight tracking-tight">{clase.area}</p><p className="mt-1 text-sm text-muted">{clase.aula} · {clase.docente}</p></div>
         <IlusMochila className="h-24 w-24 shrink-0" />
       </button>
+      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoBiblioteca /></div>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <button type="button" onClick={() => ir('tareas')} className="rounded-[24px] bg-white p-4 text-left shadow-sm"><span className="flex size-10 items-center justify-center rounded-2xl bg-peach-100 text-peach-700"><BookOpen className="size-5" aria-hidden="true" /></span><p className="mt-3 text-2xl font-extrabold tabular">{pend.length}</p><p className="text-sm text-muted">{pend.length === 1 ? 'tarea por hacer' : 'tareas por hacer'}</p></button>
         <button type="button" onClick={() => ir('asistencia')} className="rounded-[24px] bg-white p-4 text-left shadow-sm"><span className="flex size-10 items-center justify-center rounded-2xl bg-sky-100 text-sky-700"><CalendarClock className="size-5" aria-hidden="true" /></span><p className="mt-3 text-2xl font-extrabold tabular">{racha(d, a)}</p><p className="text-sm text-muted">días sin faltar</p></button>

@@ -130,6 +130,16 @@ La hora también es simulada: siempre cae entre las 7 a. m. y las 5 p. m.
 6. **Presentar** muestra el informe en láminas, a pantalla completa. Se avanza con las flechas o deslizando.
 7. En **Metas** se cambian con su motivo, y en **Censo** están las tablas para ESCALE. La de fin de año sale desde diciembre.
 
+## Probar biblioteca e inventario
+
+1. Entra como Rosa y abre **Biblioteca y textos**. Reserva un libro para Mateo y toca **Avísame** en Matilda: se guarda para él cuando alguien la devuelve.
+2. Entra como Nelly: en **Mostrador** entrega la reserva, presta con el carné y recibe libros en buen estado o con daño.
+3. En **Textos**, Rosa pide uno del banco, da los del año pasado o reporta uno perdido. Nelly los atiende y Patricia firma el reporte.
+4. Cambia el colegio a público en Configuración: ahora el Minedu presta los textos a todos. Hay faltantes por reportar a la UGEL y secciones por registrar en SIAGIE.
+5. Salta al 9 de diciembre y entra como Carlos: recibe los textos de 4.° A y marca en qué estado vuelve cada uno.
+6. Como Carlos, en **Bienes de mi aula**, reporta una avería. Nelly la manda a reparar o pide la baja, y Patricia la aprueba.
+7. Como Patricia, en **Inventario › Toma**, empieza una toma. Carlos cuenta su aula, Nelly los ambientes comunes, y al cerrarla sale el acta.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -150,6 +160,9 @@ src/dominio/     reglas, sin pantallas
   salud.ts       ficha, historia, medicinas, atenciones, accidentes, contagios, campañas y botiquín
   acompana.ts    rúbricas, visitas al aula, conversación, compromisos, colegas y mirada del colegio
   reportes.ts    indicadores, metas, acciones de mejora, informes por público y Censo Educativo
+  biblioteca.ts  préstamos, lista de espera, devoluciones y lecturas
+  textos.ts      Banco del Libro: textos por alumno, condición, reposición y devolución
+  bienes.ts      inventario, averías, bajas, extintores y toma de inventario
   personal.ts    licencias, reemplazos, suplencias, legajo, contratos, marcación y asistencia mensual
   recojo.ts      quién recoge, código del día, portería, retiros, restricciones y movilidad
   mensajes.ts    conversaciones entre familia y docente
@@ -189,6 +202,7 @@ npm run test:navegador
 - `salud.test.ts`: medicinas con receta, fiebre, emergencias, contagios, consentimientos, botiquín y entrega en portería.
 - `acompana.test.ts`: rúbricas, aviso, evidencias, valoración, conversación, compromisos y privacidad.
 - `reportes.test.ts`: cifras contra los registros, metas, comparaciones, público, versiones y censo.
+- `biblioteca.test.ts`: ejemplares, turnos, textos del público y del privado, averías, bajas y toma de inventario.
 - `personal.test.ts`: máximos de cada licencia, UGEL, reemplazos, suplente, legajo, marcación y envío del mes.
 - `convivencia.test.ts`: justificaciones, tardanzas, ausencias, faltas, medidas, separación y protocolos.
 - `pagos.test.ts`: interés legal, comprobantes, caja, depósitos, becas, acuerdos, traslado y certificados.

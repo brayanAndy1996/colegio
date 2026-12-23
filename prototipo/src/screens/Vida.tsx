@@ -1,62 +1,14 @@
 import { useState } from 'react'
-import { Alert, Button, Chip, SearchField } from '@heroui/react'
+import { Alert, Button, Chip } from '@heroui/react'
 import { Bus, CircleCheck, Info, Leaf, Phone } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { diaSemana, diasEntre, fechaCorta, fechaMedia, mayus, relativa, semilla, sinTildes, soles, sumarDias } from '../dominio/base'
-import { DIAS_PRESTAMO, KIOSKO, LIBROS, MENU, RUTA, type Libro } from '../dominio/servicios'
+import { diaSemana, fechaCorta, mayus, relativa, semilla, soles } from '../dominio/base'
+import { KIOSKO, MENU, RUTA } from '../dominio/servicios'
 import { docsMovil } from '../dominio/recojo'
 import { alumnoPor, alumnosDelAnio, dondeEstudia, nombreCorto } from '../dominio/reglas'
 import { HojaPago } from '../components/Pago'
-import { Botonera, BuscarAlumno, Encabezado, Fila, Hoja, Interruptor, Pantalla, Pastillas, SelectorHijo, TONO, Titulo, Vacio } from '../components/ui'
-
-// ---------- Biblioteca ----------
-const Portada = ({ libro }: { libro: Libro }) => { const t = TONO[libro.color]; return <span className={`relative flex h-16 w-12 shrink-0 items-end overflow-hidden rounded-lg ${t.suave}`} aria-hidden="true"><span className={`absolute inset-y-0 left-0 w-2 ${t.solido}`} /><span className={`mb-2 ml-3.5 mr-1.5 h-1.5 flex-1 rounded-full ${t.solido} opacity-60`} /></span> }
-
-export function Biblioteca() {
-  const { d, rol, alumno, hacer } = useApp()
-  const [q, setQ] = useState('')
-  const [cat, setCat] = useState('Todos')
-  const oficina = rol === 'secretaria'
-  const libres = (l: Libro) => l.total - l.prestados - d.prestamos.filter((p) => p.libro === l.id).length + (l.id === 'l1' ? 1 : 0)
-  const libro = (id: string) => LIBROS.find((l) => l.id === id)!
-  const mios = oficina ? d.prestamos : d.prestamos.filter((p) => p.alumno === alumno!.id)
-  const ver = LIBROS.filter((l) => (cat === 'Todos' || l.categoria === cat) && sinTildes(`${l.titulo} ${l.autor}`).includes(sinTildes(q)))
-  const cambiar = (id: string, x: object, ok: string, det?: string) => hacer((y) => ({ ...y, prestamos: y.prestamos.map((p) => (p.id === id ? { ...p, ...x } : p)) }), ok, det)
-  return (
-    <Pantalla encabezado={<Encabezado titulo="Biblioteca" />}>
-      <SelectorHijo />
-      <Titulo>{oficina ? 'Préstamos y reservas' : 'Préstamos'}</Titulo>
-      <div className="flex flex-col gap-2">
-        {!mios.length && <Vacio>Sin libros prestados ni reservados.</Vacio>}
-        {mios.map((p) => {
-          const l = libro(p.libro)
-          const dias = diasEntre(d.hoy, p.vence)
-          const a = alumnoPor(d, p.alumno)
-          return (
-            <div key={p.id} className="flex items-center gap-3 rounded-[24px] bg-lav-100 p-4"><Portada libro={l} />
-              <div className="min-w-0 flex-1"><p className="truncate font-bold">{l.titulo}</p><p className="text-sm text-muted">{oficina && a ? `${nombreCorto(a)} · ` : ''}{p.estado === 'reservado' ? `recoger hasta ${relativa(p.vence, d.hoy)}` : `devolver ${relativa(p.vence, d.hoy)}`}</p>{p.estado === 'prestado' && <Chip size="sm" variant="soft" className="mt-1.5" color={dias < 0 ? 'danger' : dias <= 2 ? 'warning' : 'accent'}>{dias < 0 ? `${-dias} días de retraso` : `Quedan ${dias} días`}</Chip>}</div>
-              {oficina ? (p.estado === 'reservado' ? <Button size="sm" onPress={() => cambiar(p.id, { estado: 'prestado', vence: sumarDias(d.hoy, DIAS_PRESTAMO) }, 'Libro entregado')}>Entregar</Button> : <Button size="sm" variant="secondary" className="bg-white" onPress={() => hacer((y) => ({ ...y, prestamos: y.prestamos.filter((z) => z.id !== p.id) }), 'Libro devuelto')}>Devolvió</Button>)
-                : p.estado === 'reservado' ? <Button size="sm" variant="secondary" className="bg-white" onPress={() => hacer((y) => ({ ...y, prestamos: y.prestamos.filter((z) => z.id !== p.id) }), 'Reserva cancelada')}>Cancelar</Button> : !p.renovado && dias >= 0 && <Button size="sm" onPress={() => cambiar(p.id, { renovado: true, vence: sumarDias(p.vence, DIAS_PRESTAMO) }, 'Préstamo renovado', `Hasta el ${fechaMedia(sumarDias(p.vence, DIAS_PRESTAMO))}`)}>Renovar</Button>}
-            </div>
-          )
-        })}
-      </div>
-      <Titulo>Catálogo</Titulo>
-      <SearchField fullWidth value={q} onChange={setQ} aria-label="Buscar libro"><SearchField.Group className="h-12 bg-white"><SearchField.SearchIcon /><SearchField.Input placeholder="Título o autor" className="text-base" /><SearchField.ClearButton /></SearchField.Group></SearchField>
-      <div className="mt-3"><Pastillas etiqueta="Categoría" valor={cat} onChange={setCat} opciones={['Todos', ...new Set(LIBROS.map((l) => l.categoria))].map((c) => ({ id: c, t: c }))} /></div>
-      <div className="mt-3 flex flex-col gap-2">
-        {!ver.length && <Vacio>No encontramos ese libro.</Vacio>}
-        {ver.map((l) => (
-          <div key={l.id} className="flex items-center gap-3 rounded-[22px] bg-white p-3 shadow-sm"><Portada libro={l} /><div className="min-w-0 flex-1"><p className="truncate font-semibold">{l.titulo}</p><p className="truncate text-sm text-muted">{l.autor}</p><p className={`text-xs font-semibold ${libres(l) > 0 ? 'text-mint-700' : 'text-coral-700'}`}>{libres(l) > 0 ? `${libres(l)} de ${l.total} disponibles` : 'Todos prestados'}</p></div>
-            {!oficina && (mios.some((p) => p.libro === l.id) ? <Chip size="sm" variant="soft" color="success">Lo tienes</Chip> : libres(l) > 0 && <Button size="sm" variant="secondary" isDisabled={mios.length >= 3} onPress={() => hacer((y) => ({ ...y, prestamos: [...y.prestamos, { id: A.nuevoId('pr'), libro: l.id, alumno: alumno!.id, vence: sumarDias(d.hoy, 2), estado: 'reservado' }] }), 'Libro reservado', 'Recógelo en biblioteca con el carné.')}>Reservar</Button>)}
-          </div>
-        ))}
-      </div>
-      {!oficina && <p className="mt-3 text-xs text-muted">Hasta 3 libros por alumno, 7 días cada uno y una renovación.</p>}
-    </Pantalla>
-  )
-}
+import { Botonera, BuscarAlumno, Encabezado, Fila, Hoja, Interruptor, Pantalla, SelectorHijo, Titulo, Vacio } from '../components/ui'
 
 // ---------- Comedor y kiosko ----------
 export function Comedor() {

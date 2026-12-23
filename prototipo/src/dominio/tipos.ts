@@ -280,7 +280,30 @@ export interface Reporte {
 /** Pedido para completar una marca. La original no se toca. */
 export interface Regularizacion { id: string; dni: string; fecha: string; que: 'entrada' | 'salida'; hora: string; motivo: string; estado: 'pedida' | 'aprobada' | 'rechazada'; por?: string }
 export interface Reserva { id: string; ambiente: string; fecha: string; bloque: string; dni: string; quien: string }
-export interface Prestamo { id: string; libro: string; alumno: string; vence: string; renovado?: boolean; estado: 'reservado' | 'prestado' }
+// ---------- Biblioteca, textos y bienes ----------
+export interface Libro { id: string; titulo: string; autor: string; categoria: string; niveles: Nivel[]; total: number; color: Tono; /** Qué tan pedido es, de 0 a 1. */ pide?: number; /** Se lee en la biblioteca, no sale. */ sala?: boolean }
+export interface Prestamo {
+  /** `copia`: cuál de los ejemplares. */
+  id: string; libro: string; alumno: string; copia?: number; desde?: string; vence: string; renovado?: boolean; estado: 'reservado' | 'prestado' | 'devuelto' | 'perdido'
+  cierra?: string; como?: 'bien' | 'dañado' | 'repuesto'; nota?: string; gusto?: number; opinion?: string; avisado?: 'pronto' | 'vencido'
+}
+/** Condición de un texto según el Banco del Libro: A nuevo, B se borran las marcas, C se puede restaurar, D ya no sirve. */
+export type Condicion = 'A' | 'B' | 'C' | 'D'
+export interface TextoPrestado {
+  codigo: string; condicion: Condicion; fecha: string; por: string; /** La familia vio el estado en que lo recibió. */ visto?: string
+  final?: Condicion | 'perdido'; devuelto?: string
+  reporte?: { fecha: string; que: 'pérdida' | 'deterioro'; texto: string; firma: string; direccion?: string; llega?: string; antes?: string }
+}
+export interface PedidoTexto { id: string; alumno: string; texto: string; tipo: 'pide' | 'ofrece'; fecha: string; condicion?: Condicion; estado: 'enviado' | 'aceptado' | 'rechazado'; respuesta?: string }
+export type EstadoBien = 'bueno' | 'regular' | 'malo'
+export interface Bien {
+  codigo: string; tipo: string; sede: string; lugar: string; cantidad: number; estado: EstadoBien; marca?: string; serie?: string; origen: string; anio: number
+  /** Solo extintores: hasta cuándo sirve la recarga. */ vence?: string; baja?: string; perdido?: boolean
+}
+export interface Averia { id: string; bien: string; que: string; por: string; fecha: string; estado: 'reportada' | 'en reparación' | 'resuelta' | 'sin arreglo'; tecnico?: string; hasta?: string; nota?: string; cierra?: string }
+export interface Baja { id: string; bien: string; causal: string; sustento: string; informe?: string; por: string; fecha: string; estado: 'pedida' | 'ugel' | 'aprobada' | 'rechazada'; resuelta?: string; respuesta?: string }
+export interface Conteo { fecha: string; por: string; faltan: string[]; malos: string[]; sobra?: string }
+export interface Toma { id: string; sede: string; abre: string; por: string; lugares: Record<string, Conteo>; cierra?: string; cierraPor?: string }
 export interface Movimiento { id: string; alumno: string; detalle: string; fecha: string; hora: string; monto: number }
 
 // ---------- Horarios ----------
@@ -466,6 +489,27 @@ export interface Datos {
   marcaciones: Record<string, { entrada?: string; salida?: string }> // dni|fecha
   reservas: Reserva[]
   prestamos: Prestamo[]
+  colaLibros: { libro: string; alumno: string; fecha: string }[]
+  librosNuevos: Libro[]
+  ejemplares: Record<string, number> // sede|libro: los que se sumaron
+  retirados: Record<string, number[]> // sede|libro: ejemplares perdidos o sin arreglo
+  porReparar: Record<string, number[]> // sede|libro
+  recomendados: { id: string; seccion: string; libro: string; motivo: string; por: string; fecha: string }[]
+  devueltos: Record<string, string> // préstamo simulado que se cerró en el mostrador
+  textosPrestados: Record<string, TextoPrestado> // alumno|texto
+  pedidosTexto: PedidoTexto[]
+  banco: Record<string, Record<Condicion, number>> // sede|texto: con qué empezó 2028
+  donados: Record<string, number> // sede|texto
+  devolucionTextos: Record<string, { fecha: string; por: string }> // seccion
+  restaurados: Record<string, number> // sede|texto
+  bajaTextos: Record<string, { fecha: string; n: number }> // sede|texto
+  siagieTextos: Record<string, string> // seccion
+  textosUgel: Record<string, string> // sede: cuándo se reportó lo que falta y lo que sobra
+  bienes: Record<string, Partial<Bien>>
+  bienesNuevos: Bien[]
+  averias: Averia[]
+  bajas: Baja[]
+  inventarios: Toma[]
   saldos: Record<string, number>
   limites: Record<string, boolean>
   movimientos: Movimiento[]

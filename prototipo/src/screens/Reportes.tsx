@@ -479,7 +479,16 @@ function Censo() {
             ['Docentes que dictan en el nivel', c.docentes], ['De ellos, por horas', c.porHoras], ['Con licencia hoy, no se cuentan', c.licencia || ''], ['Auxiliares del local', c.auxiliares], ['Administrativos del local', c.administrativos],
             ['Pensión, escala única', c.pension ? `S/ ${miles(c.pension)}` : ''], ['Empezaron las clases', fechaDoc(c.empieza)], ['Terminan las clases', fechaDoc(c.termina)], ['Días de clase del año', lectivosEntre(c.empieza, c.termina).length],
           ]} /></div>
-          <p className="mt-3 text-sm text-muted">Se completa a mano: código modular, tipo de discapacidad, materiales, servicios del local y capacitación de cada docente.</p>
+          <div className={`mt-3 ${caja}`}>
+            <p className="font-bold">Equipos del local</p>
+            <table className="mt-2 w-full text-sm tabular"><thead><tr className="text-muted"><th className="py-1.5 text-left font-semibold">Equipo</th><th className={th}>Hay</th><th className={th}>Funcionan</th></tr></thead><tbody>{c.equipos.map((x) => <tr key={x.t} className="border-t border-separator"><td className="py-1.5">{x.t}</td><td className={td}>{x.hay}</td><td className={td}>{x.sirven}</td></tr>)}</tbody></table>
+            <p className="mt-2 text-sm">Biblioteca: {miles(c.libros)} libros.</p>
+          </div>
+          {c.materiales.length > 0 && <div className={`mt-3 overflow-x-auto ${caja}`}>
+            <p className="font-bold">Textos y cuadernillos del Minedu</p>
+            <table className="mt-2 w-full text-sm tabular"><thead><tr className="text-muted"><th className="py-1.5 text-left font-semibold">Material</th><th className={th}>Recibido</th><th className={th}>Sobra</th><th className={th}>Falta</th></tr></thead><tbody>{c.materiales.map((x) => <tr key={x.t} className="border-t border-separator"><td className="py-1.5">{x.t}</td><td className={td}>{x.recibido}</td><td className={td}>{x.sobra}</td><td className={td}>{x.falta}</td></tr>)}</tbody></table>
+          </div>}
+          <p className="mt-3 text-sm text-muted">Se completa a mano: código modular, tipo de discapacidad, servicios del local y capacitación de cada docente.</p>
         </>
       )}
       {parte === 'resultado' && !r && <div className="mt-3"><Vacio>Estará listo al terminar las clases, desde el {fechaDoc(abre)}: promovidos, trasladados y retirados por grado y sexo.</Vacio></div>}

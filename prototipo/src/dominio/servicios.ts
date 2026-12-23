@@ -1,16 +1,24 @@
 // Catálogos de los servicios de apoyo.
-import type { Tono } from './tipos.ts'
+import type { Libro, Nivel } from './tipos.ts'
 
-export interface Libro { id: string; titulo: string; autor: string; categoria: string; total: number; prestados: number; color: Tono }
+const [I, P, S]: Nivel[] = ['inicial', 'primaria', 'secundaria']
 export const LIBROS: Libro[] = [
-  { id: 'l1', titulo: 'Los ríos profundos', autor: 'José María Arguedas', categoria: 'Literatura peruana', total: 6, prestados: 5, color: 'mint' },
-  { id: 'l2', titulo: 'Paco Yunque', autor: 'César Vallejo', categoria: 'Literatura peruana', total: 8, prestados: 4, color: 'peach' },
-  { id: 'l3', titulo: 'El caballero Carmelo', autor: 'Abraham Valdelomar', categoria: 'Literatura peruana', total: 5, prestados: 2, color: 'coral' },
-  { id: 'l4', titulo: 'Tradiciones peruanas', autor: 'Ricardo Palma', categoria: 'Literatura peruana', total: 4, prestados: 4, color: 'lav' },
-  { id: 'l5', titulo: 'El principito', autor: 'Antoine de Saint-Exupéry', categoria: 'Literatura', total: 10, prestados: 5, color: 'sky' },
-  { id: 'l6', titulo: 'Mi planta de naranja lima', autor: 'José Mauro de Vasconcelos', categoria: 'Literatura', total: 4, prestados: 3, color: 'mint' },
-  { id: 'l7', titulo: 'Breve historia del tiempo', autor: 'Stephen Hawking', categoria: 'Ciencia', total: 2, prestados: 0, color: 'lav' },
-  { id: 'l8', titulo: 'Atlas del Perú', autor: 'Edición escolar', categoria: 'Consulta', total: 6, prestados: 0, color: 'rose' },
+  { id: 'l1', titulo: 'Los ríos profundos', autor: 'José María Arguedas', categoria: 'Literatura peruana', niveles: [S], total: 6, color: 'mint', pide: 0.6 },
+  { id: 'l2', titulo: 'Paco Yunque', autor: 'César Vallejo', categoria: 'Literatura peruana', niveles: [P], total: 8, color: 'peach' },
+  { id: 'l3', titulo: 'El caballero Carmelo', autor: 'Abraham Valdelomar', categoria: 'Literatura peruana', niveles: [P, S], total: 5, color: 'coral' },
+  { id: 'l4', titulo: 'Tradiciones peruanas', autor: 'Ricardo Palma', categoria: 'Literatura peruana', niveles: [S], total: 4, color: 'lav', pide: 1 },
+  { id: 'l9', titulo: 'Mitos, leyendas y cuentos peruanos', autor: 'José María Arguedas y Francisco Izquierdo Ríos', categoria: 'Literatura peruana', niveles: [P, S], total: 6, color: 'sky' },
+  { id: 'l10', titulo: 'Cholito en los Andes mágicos', autor: 'Óscar Colchado Lucio', categoria: 'Literatura peruana', niveles: [P], total: 5, color: 'mint' },
+  { id: 'l11', titulo: 'Los gallinazos sin plumas', autor: 'Julio Ramón Ribeyro', categoria: 'Literatura peruana', niveles: [S], total: 4, color: 'peach' },
+  { id: 'l5', titulo: 'El principito', autor: 'Antoine de Saint-Exupéry', categoria: 'Literatura', niveles: [P, S], total: 10, color: 'sky' },
+  { id: 'l6', titulo: 'Mi planta de naranja lima', autor: 'José Mauro de Vasconcelos', categoria: 'Literatura', niveles: [S], total: 4, color: 'mint' },
+  { id: 'l12', titulo: 'Matilda', autor: 'Roald Dahl', categoria: 'Literatura', niveles: [P], total: 4, color: 'rose', pide: 1 },
+  { id: 'l13', titulo: 'Cuentos de la selva', autor: 'Horacio Quiroga', categoria: 'Literatura', niveles: [P], total: 6, color: 'mint' },
+  { id: 'l14', titulo: '¿A qué sabe la luna?', autor: 'Michael Grejniec', categoria: 'Cuentos ilustrados', niveles: [I], total: 4, color: 'lav' },
+  { id: 'l15', titulo: 'La oruga muy hambrienta', autor: 'Eric Carle', categoria: 'Cuentos ilustrados', niveles: [I], total: 4, color: 'mint' },
+  { id: 'l16', titulo: 'Donde viven los monstruos', autor: 'Maurice Sendak', categoria: 'Cuentos ilustrados', niveles: [I, P], total: 3, color: 'peach' },
+  { id: 'l7', titulo: 'Breve historia del tiempo', autor: 'Stephen Hawking', categoria: 'Ciencia', niveles: [S], total: 2, color: 'lav', pide: 0.2 },
+  { id: 'l8', titulo: 'Atlas del Perú', autor: 'Edición escolar', categoria: 'Consulta', niveles: [P, S], total: 6, color: 'rose', sala: true },
 ]
 export const DIAS_PRESTAMO = 7
 
@@ -41,10 +49,3 @@ export const AMBIENTES = [
   { id: 'losa', nombre: 'Losa deportiva', capacidad: 60, color: 'peach' },
 ] as const
 export const BLOQUES_DIA = ['8:00', '9:30', '10:35', '12:05']
-export const INVENTARIO = [
-  { bien: 'Proyectores', total: 24, operativos: 22, ubicacion: 'Aulas y auditorio' },
-  { bien: 'Laptops para alumnos', total: 60, operativos: 57, ubicacion: 'Sala de cómputo' },
-  { bien: 'Microscopios', total: 16, operativos: 16, ubicacion: 'Laboratorio de ciencias' },
-  { bien: 'Pizarras digitales', total: 8, operativos: 7, ubicacion: 'Aulas de secundaria' },
-  { bien: 'Extintores', total: 18, operativos: 18, ubicacion: 'Todo el local' },
-]
