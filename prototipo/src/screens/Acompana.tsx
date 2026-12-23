@@ -179,7 +179,7 @@ function Mirada() {
             <div className="mt-3 flex flex-col gap-3">{C.RUBRICAS.map((r) => {
               const v = m.reparto[r.id]; const on = activo === r.id
               return (
-                <button key={r.id} type="button" onClick={() => setActivo(on ? '' : r.id)} onPointerEnter={(e) => e.pointerType === 'mouse' && setActivo(r.id)} onPointerLeave={(e) => e.pointerType === 'mouse' && setActivo('')} aria-label={`${r.corto}: ${m.bien[r.id]}% en nivel III o IV`} className="text-left">
+                <button key={r.id} type="button" onClick={(e) => setActivo(on && (e.nativeEvent as PointerEvent).pointerType !== 'mouse' ? '' : r.id)} onPointerEnter={(e) => e.pointerType === 'mouse' && setActivo(r.id)} onPointerLeave={(e) => e.pointerType === 'mouse' && setActivo('')} aria-label={`${r.corto}: ${m.bien[r.id]}% en nivel III o IV`} className="text-left">
                   <span className="flex items-baseline justify-between text-sm"><span className="font-semibold">{r.corto}</span><b className="tabular">{m.bien[r.id]}%</b></span>
                   <span className="relative mt-1 block h-5">
                     <span className="absolute inset-y-0 flex justify-end gap-0.5" style={{ left: 0, width: `${izq * esc}%`, paddingRight: 1 }}>{[0, 1].map((i) => v[i] > 0 && <span key={i} className={`h-full ${i === 0 || !v[0] ? 'rounded-l' : ''}`} style={{ width: `${(pct(v[i]) / izq) * 100}%`, background: COLOR[i] }} />)}</span>
