@@ -90,6 +90,10 @@ export const FERIADOS: Record<string, string> = {
   '2028-12-25': 'Navidad',
   '2029-01-01': 'Año Nuevo',
 }
+/** "10:30 a. m." o "14:45" a minutos, para ordenar y comparar. */
+export const minutos = (h: string) => { const [, a, b, t] = /^(\d+):(\d+)\s*(a|p)?/.exec(h) ?? ['', '0', '0', '']; return (t ? (+a! % 12) + (t === 'p' ? 12 : 0) : +a!) * 60 + +b! }
+/** "14:45" a "2:45 p. m." */
+export const hora12 = (h: string) => { const m = minutos(h); const x = Math.floor(m / 60); return `${x % 12 || 12}:${String(m % 60).padStart(2, '0')} ${x < 12 ? 'a. m.' : 'p. m.'}` }
 export const esHabil = (f: string) => ![0, 6].includes(diaSemana(f)) && !FERIADOS[f]
 export const esLectivo = (f: string) => esHabil(f) && BLOQUES_LECTIVOS.some((b) => f >= b.desde && f <= b.hasta)
 

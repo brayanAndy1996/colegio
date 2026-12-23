@@ -4,6 +4,7 @@ import { FIN_CLASES, INICIO_CLASES, centavos, diaSemana, diasEntre, enumerar, es
 import { AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, LIBRE_BASE, empleado } from './catalogo.ts'
 import { REGLAS_BASE, conHorario, revisarCuadro, validar } from './horario.ts'
 import { ROSA } from './poblacion.ts'
+import { saltarPersonal } from './personal.ts'
 import { saltarSalud } from './salud.ts'
 import {
   NE, aPagar, alumnoPor, apoderadoPor, certificadoRetenido, cierreDe, cuotas, depositosDe, dniOcupado, documentosPara, dondeEstudia, esBaja, escalaDe, hayVacante, lista, marcaDe, matriculaAbierta, nombrePeriodo, periodos, registroDe,
@@ -433,11 +434,7 @@ export function responderReclamo(d: Datos, codigo: string, respuesta: string): D
   return avisar({ ...d, reclamos: d.reclamos.map((r) => (r.codigo === codigo ? { ...r, estado: 'respondido', respuesta: respuesta.trim(), respondido: d.hoy } : r)) }, x.dni, `Respuesta a tu ${x.tipo}`, `${codigo}: ${respuesta.trim()}`, { ruta: 'tramites', canal: 'correo' })
 }
 
-// ---------- Tópico y personal ----------
-export function resolverPermiso(d: Datos, id: string, estado: 'aprobado' | 'rechazado'): Datos {
-  const p = d.permisos.find((x) => x.id === id)!
-  return avisar({ ...d, permisos: d.permisos.map((x) => (x.id === id ? { ...x, estado } : x)) }, p.dni, `Permiso ${estado}`, `${p.tipo} · ${fechaMedia(p.fecha)}`, { ruta: 'personal' })
-}
+// ---------- Kiosko ----------
 export function recargar(d: Datos, alumno: string, monto: number, medio: string): Datos {
   return { ...anotarCobro(d, { quien: nombreCorto(alumnoPor(d, alumno)!), alumno, detalle: 'Recarga del kiosko', medio, comprobante: '', monto }), saldos: { ...d.saldos, [alumno]: (d.saldos[alumno] ?? 0) + monto }, movimientos: [{ id: nuevoId('k'), alumno, detalle: `Recarga con ${medio}`, fecha: d.hoy, hora: horaActual(), monto }, ...d.movimientos] }
 }
@@ -458,7 +455,7 @@ export function irADia(d: Datos, fecha: string): Datos {
   const c = cajaAbierta(d)
   const cajas = c && diasEntre(c.fecha, fecha) > 4 ? d.cajas.map((x) => (x.id === c.id ? { ...x, cierra: '4:30 p. m.', esperado: efectivoEn(d, c), contado: efectivoEn(d, c) } : x)) : d.cajas
   const saltos: Datos['saltos'] = diasEntre(d.hoy, fecha) > 4 ? [...d.saltos, [d.hoy, fecha]] : d.saltos
-  return avisosDePago(d, { ...(diasEntre(d.hoy, fecha) > 4 ? saltarSalud(d, fecha) : d), cajas, saltos, hoy: fecha })
+  return avisosDePago(d, { ...(diasEntre(d.hoy, fecha) > 4 ? saltarPersonal(saltarSalud(d, fecha), fecha) : d), cajas, saltos, hoy: fecha })
 }
 /** Pasa al siguiente día hábil: en las semanas de gestión no hay clases, pero el colegio trabaja. */
 export const pasarDia = (d: Datos): Datos => irADia(d, sumarHabiles(d.hoy, 1))

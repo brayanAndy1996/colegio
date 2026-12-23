@@ -216,7 +216,7 @@ export function abrirAnio(d: Datos, por: string): Datos {
     anulados: {}, becas: d.becas.filter((b) => nomina[b.alumno] && b.estado === 'aprobada' && (!b.hasta || b.hasta >= '2028')), acuerdos: [], depositos: [], devoluciones: d.devoluciones.filter((x) => x.estado === 'por pagar'), gestiones: [], recordatorios: {},
     comunicados: [{ id: 'n28', de: '99300002', cargo: 'Dirección', para: { tipo: 'colegio' }, tipo: 'importante', titulo: 'Empieza el año 2028', cuerpo: `Las clases empiezan el ${fechaMedia(INICIO_CLASES[2028])}, a las 8:00 a. m. En la app ya está la sección, el horario y la carpeta de cada estudiante. ¡Los esperamos!`, fecha: d.hoy, hora: '9:00 a. m.' }],
     lecturas: {}, respuestas: {}, firmas: {}, visitas: [], hilos: [], saltos: [], atenciones: [], medicinas: [], dosis: [], accidentes: d.accidentes.filter((x) => !x.cerrado && nomina[x.alumno]), contagios: [], campanas: [], recojos: Object.fromEntries(Object.entries(d.recojos).filter(([k]) => nomina[k])), restricciones: d.restricciones.filter((x) => nomina[x.alumno] && x.estado !== 'levantada'), retiros: [], salieron: {}, esperas: {}, puertas: {}, avisos: d.avisos.slice(0, 30), tramites: d.tramites.filter((t) => ['recibido', 'en proceso'].includes(t.estado) && nomina[t.alumno]), incidencias: d.incidencias.filter((i) => i.estado !== 'cerrada'), meritos: [], condicionales: {}, seguimientos: [], retornos: {}, salidas: [], siagieAsistencia: {},
-    permisos: [], marcaciones: {}, reservas: [], nominas: {}, carpetas: d.carpetas, diagnostico: {}, informes: {}, revision: {},
+    licencias: [], coberturas: {}, actividades: {}, suplencias: [], regularizaciones: [], partes: {}, marcaciones: {}, reservas: [], nominas: {}, carpetas: d.carpetas, diagnostico: {}, informes: {}, revision: {},
   }
   let r: Datos = base
   const avisados = new Set<string>()
@@ -249,7 +249,6 @@ export function* pasosHasta2028(d: Datos): Generator<string, Datos> {
     reclamos: r.reclamos.map((x) => (x.estado === 'pendiente' && deEjemplo(x.codigo, 15) ? { ...x, estado: 'respondido' as const, respondido: x.limite, respuesta: 'Se revisó el caso y se comunicó la solución por correo.' } : x)),
     tramites: r.tramites.map((x) => (['recibido', 'en proceso'].includes(x.estado) && deEjemplo(x.codigo, 414) ? { ...x, estado: 'entregado' as const } : x)),
     accidentes: r.accidentes.map((x) => (!x.cerrado && deEjemplo(x.codigo, 3) ? { ...x, informe: 'informe-medico.pdf', medida: { texto: 'Se reparó el piso de la losa.', por: 'Patricia Salazar', fecha: '2027-06-10' }, cerrado: '2027-06-10' } : x)),
-    permisos: r.permisos.map((x) => (x.estado === 'pendiente' && x.fecha < '2027-06-15' ? { ...x, estado: 'aprobado' as const } : x)),
   }
   // Plan
   yield 'Definiendo las secciones de 2028'

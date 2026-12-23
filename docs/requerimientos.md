@@ -16,9 +16,9 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 | --- | --- |
 | Familia | Postula, paga, pide becas y acuerdos de pago, confirma la ficha de salud, envía medicinas con receta, decide quién recoge cada día, justifica faltas, firma permisos, responde consultas, escribe a los docentes, ve notas y tareas, decide sobre las fotos, pide constancias, reclama |
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, reporta un hecho a dirección, usa el carné, la biblioteca y el comedor |
-| Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar. Ve qué hacer ante una alerta de salud, no la historia |
-| Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, aprueba retiros antes de hora, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
+| Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, marca su asistencia, pide licencias, reemplaza a quien falta, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar. Ve qué hacer ante una alerta de salud, no la historia |
+| Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, aprueba retiros antes de hora, lleva los legajos del personal, envía su asistencia mensual, marca lo registrado en SIAGIE |
+| Dirección | Ve indicadores, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, cubre a los docentes que faltan, responde licencias, contrata suplentes, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
 | Tópico | Lleva la historia de enfermería, da medicinas, atiende, deriva emergencias, aísla contagios, organiza campañas y revisa el botiquín |
 | Portería | Registra ingresos tarde, entrega a cada alumno, controla la movilidad y cuida a quien nadie recogió |
 
@@ -207,6 +207,64 @@ El docente envía tareas, avisa evaluaciones o pide materiales. La familia y el 
 | El celular no se usa durante las clases, salvo con un fin pedagógico o por una necesidad específica: la agenda se consulta en casa | Prensa, DS 018-2026-MINEDU [43] |
 | El tutor y dirección ven la carga por día, el cumplimiento y quién dejó tres o más tareas sin entregar | Colegio |
 
+### 3.8. Personal docente
+
+El régimen cambia según la gestión: los colegios privados siguen el régimen laboral común; los públicos, la Ley de Reforma Magisterial, y sus licencias las resuelve la UGEL.
+
+**Ausencias y reemplazos**
+
+| Regla | Origen |
+| --- | --- |
+| Quien está con licencia, permiso o en una visita de estudio sale del horario, y sus clases quedan por cubrir | Colegio |
+| Reemplaza alguien libre a esa hora en la misma sede: primero quien enseña el área, luego quien conoce a la sección, y al final el auxiliar o dirección | Colegio |
+| Cada docente hace hasta tres reemplazos por semana; se puede cambiar | Colegio |
+| El reemplazo aparece en el horario de quien cubre, del alumno y de la familia | Colegio |
+| El titular deja la actividad de cada clase que perderá | Colegio |
+| Desde 30 días, el sistema pide un suplente que lleva todo el trabajo del titular, incluida la tutoría | Colegio |
+
+**Licencias**
+
+| Tipo | Privado | Público |
+| --- | --- | --- |
+| Descanso médico | Certificado médico; pasados los primeros 20 días se cambia por el CITT [72] y paga EsSalud. No leímos la ley que pone esos 20 días a cargo del colegio | Se pide en 2 días hábiles; 20 días a cargo de la UGEL y luego EsSalud, con CITT [58] |
+| Maternidad | 98 días, 30 más si es parto múltiple o bebé con discapacidad [64] | Igual; se pide 15 días antes [54] |
+| Paternidad | 10 días; 20 si es prematuro o múltiple [62] | 10 días [58] |
+| Fallecimiento de un familiar | 5 días por cónyuge, padres, hijos o hermanos, más el viaje [63] | 8 días por padres, cónyuge o hijos; 15 si es en otra provincia [54] [57] |
+| Familiar grave | 7 días [62] | 7 días [58] |
+| Examen preventivo de cáncer | 2 días hábiles al año [62] | 2 días hábiles, pedidos 5 días antes [54] |
+| Cita médica o citación | Por horas, con constancia (Colegio) | Se pide un día antes y se sustenta al día siguiente [59] |
+| Onomástico | No se incluye | Un día [59] |
+| Capacitación o motivo personal | Decide dirección | Decide dirección; sin pago por días, solo nombrados [54] |
+
+| Regla | Origen |
+| --- | --- |
+| En el público, dirección remite la licencia en 2 días hábiles y la UGEL resuelve en 5. Sin resolución, faltar cuenta como inasistencia | Oficial, preguntas frecuentes de la RVM 031-2026-MINEDU [54] [55]; prensa oficial [56] |
+| Los permisos por horas los firma dirección | Oficial, guía del Minedu [59] |
+| Dirección puede pedir el documento, pero no negar una licencia que es un derecho | Deducido de las leyes que las crean |
+| Sin el documento a tiempo, los días no se pagan | Público: guía del Minedu [58]. Privado: Colegio |
+
+**Contratos y legajo**
+
+| Regla | Origen |
+| --- | --- |
+| El docente que dicta de forma permanente va en planilla desde el primer día, no por recibos | Oficial, Sunafil, febrero de 2026 [60] |
+| El contrato a plazo indeterminado es la regla; el de plazo fijo necesita una causa | Oficial [60] |
+| Por inicio de actividad dura hasta tres años. El de suplencia reserva el puesto del titular | Oficial [60]; prensa oficial [67] |
+| A tiempo parcial (menos de cuatro horas diarias en promedio) se presenta al Ministerio de Trabajo en 15 días | Oficial [61] |
+| No se contrata a quien tiene un impedimento de la Ley 29988, y se guardan sus antecedentes o su declaración jurada | Oficial, UGEL 07 [69] |
+| El colegio privado registra a su personal en el REGIEP dentro de los 15 días hábiles de iniciadas las clases | Oficial, DRE Callao [68] |
+| Para enseñar se pide título pedagógico o profesional | Oficial, Ley 32272 [70]; el plazo está por confirmar |
+
+**Asistencia del personal**
+
+| Regla | Origen |
+| --- | --- |
+| Cada persona marca su entrada y su salida. El registro no se adultera, y el horario, el refrigerio y la tolerancia están a la vista | Oficial, DS 004-2006-TR, citado por el Tribunal de Sunafil [66] |
+| Una marca no se cambia. Si falta, se pide regularizarla y se conservan las dos | Colegio, a partir de la anterior |
+| En el público, la tardanza se descuenta por minutos y la falta, por la treintava parte del ingreso mensual | Oficial, reglamento magisterial, art. 145 [57] |
+| En el público, el reporte y el consolidado se envían en los 3 primeros días hábiles del mes siguiente y no se rectifican | Oficial, UGEL 06, enero de 2026 [65] |
+| En el privado se usa el mismo plazo para entregar los datos a quien hace la planilla | Colegio |
+
 ## 4. Pagos, cobranza y reclamos (solo gestión privada)
 
 ### 4.1. Cobros y comprobantes
@@ -392,6 +450,8 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 - **Fijo, sin edición:** inventario, menú y catálogo de biblioteca.
 - **Tareas y mensajes:** las familias y docentes sin cuenta entregan, revisan, leen y contestan con el paso de los días. Los porcentajes son inventados. Al saltar varias semanas, lo que venció en medio se da por hecho.
 - **Salud y recojo:** las atenciones de cada día, la salida de las familias sin cuenta, los consentimientos y los documentos de la movilidad son inventados. La hora es simulada: siempre cae entre las 7 a. m. y las 5 p. m. Las alergias se comparan con la medicina por su nombre: es una ayuda, no reemplaza al médico.
+- **Personal:** de vez en cuando un docente sin cuenta avisa que está enfermo. Sus marcas, contratos y legajos son inventados. La resolución de la UGEL llega sola a los cinco días hábiles. Al marcar se elige la hora para probar una tardanza; en el sistema real la pone el servidor.
+- **No incluye** sueldos, planilla, CTS, gratificaciones, vacaciones, lactancia ni evaluación del desempeño: el sistema entrega la asistencia y el contador o la UGEL calculan el pago.
 - **Año 2028:** los alumnos que ya estaban pasan de grado con sus datos. Los ingresantes que faltan para llegar a lo previsto en el plan son simulados, igual que el diagnóstico y los informes de los docentes sin cuenta.
 - **Límites:** la prueba llega hasta el cierre de 2028 y su recuperación, en febrero de 2029; no incluye la matrícula 2029. Guarda un solo año anterior. El generador trabaja una sede a la vez y no cambia tutores.
 
@@ -407,7 +467,7 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 ## 8. Por confirmar antes de construir
 
 1. Norma de evaluación con notas de 0 a 20: cálculo de la nota del área, redondeo, nota anual y condiciones de promoción.
-2. Nuevo reglamento de la Ley 26549: la Ley 32562 dejó sin efecto el DS 005-2021-MINEDU y ordenó aprobar otro.
+2. Nuevo reglamento de la Ley 26549: la Ley 32562 dejó sin efecto el DS 005-2021-MINEDU. El proyecto se publicó en mayo de 2026 [71]; no encontramos la versión final.
 3. Fórmula de devolución de la cuota de ingreso: la fijará ese reglamento. La anterior también usaba depreciación e inflación.
 4. Norma del año escolar 2028: fecha de inicio (se usa el 13 de marzo), semanas y calendario de matrícula.
 5. Con un contador: si la pensión va en la boleta como inafecta o exonerada (las fuentes no coinciden), y si SUNAT prorroga otra vez los recibos.
@@ -423,6 +483,10 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 15. Quién atiende tópico en los colegios que todavía no tienen enfermera, y si puede dar medicinas.
 16. Con un abogado: qué documentos aceptar para impedir un recojo y cómo actuar si vienen los dos padres.
 17. Movilidad escolar fuera de Lima y Callao: qué documentos pide cada municipalidad.
+18. Título de los docentes de colegios privados: la Ley 32272 da siete años contados desde el DU 002-2020, es decir, hasta enero de 2027; Andina publicó que es hasta 2032.
+19. RVM 031-2026-MINEDU: no pudimos abrir la norma completa. Usamos sus preguntas frecuentes, el reglamento de 2013 y las guías de 2021; falta contrastar los días.
+20. Con un abogado laboral: tolerancia, descuentos, pago de los reemplazos, valor de la marcación desde el celular y plazo de 20 días de descanso médico a cargo del colegio.
+21. Colegio público: desde cuántos días de licencia la UGEL envía un reemplazo.
 
 ## Fuentes
 
@@ -479,3 +543,22 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 51. [El Peruano: Código de los Niños y Adolescentes](https://diariooficial.elperuano.pe/Normas/obtenerDocumento?idNorma=8)
 52. [La República: cómo identificar la movilidad autorizada por la ATU](https://larepublica.pe/sociedad/2026/01/10/movilidad-escolar-2026-conoce-como-identificar-los-vehiculos-autorizados-por-la-atu-para-brindar-el-servicio-de-transporte-573480) (enero de 2026)
 53. [Andina: requisitos de la movilidad escolar en Lima y Callao](https://andina.pe/agencia/noticia-atu-conoce-los-requisitos-para-brindar-servicio-movilidad-escolar-lima-y-callao-882542.aspx)
+54. [Minedu: preguntas frecuentes sobre licencias, abril de 2026](https://www.minedu.gob.pe/reforma-magisterial/pdf/licencias/2026/abril/preguntas-frecuentes-licencias%20_%20ok.pdf)
+55. [El Peruano: RVM 031-2026-MINEDU, que aprueba la norma de licencias, permisos y vacaciones](https://busquedas.elperuano.pe/dispositivo/NL/2490892-1)
+56. [El Peruano: condiciones para licencias, vacaciones y permisos](https://www.elperuano.pe/noticia/290153-maestros-condiciones-para-goce-de-licencias-vacaciones-y-permisos) (marzo de 2026)
+57. [El Peruano: DS 004-2013-ED, reglamento de la Ley de Reforma Magisterial](https://busquedas.elperuano.pe/dispositivo/NL/932502-2) (texto original de 2013; algunos artículos cambiaron)
+58. [Minedu: guía para gestionar licencias](https://www.minedu.gob.pe/reforma-magisterial/pdf/guia-para-gestionar-licencias-laborales.pdf) (2021, anterior a la norma de 2026)
+59. [Minedu: guía para gestionar permisos](https://www.minedu.gob.pe/reforma-magisterial/pdf/guia-para-gestionar-permisos-laborales.pdf) (2021)
+60. [Sunafil: cuándo un docente no debe tener contrato por locación](https://www.gob.pe/institucion/sunafil/noticias/1354526-en-que-caso-los-docentes-no-deben-tener-contrato-por-locacion-de-servicios) (febrero de 2026)
+61. [Sunafil: los docentes de colegios privados deben estar en planilla](https://www.gob.pe/institucion/sunafil/noticias/984162-sunafil-maestros-de-instituciones-educativas-privadas-deben-estar-en-planilla) (2024)
+62. [El Peruano: licencias y permisos del trabajador](https://elperuano.pe/noticia/244084-atencion-empleadores-a-cuantas-licencias-permisos-y-feriados-tiene-derecho-el-trabajador) (2024)
+63. [El Peruano: DS 013-2023-TR, licencia por fallecimiento de familiares](https://busquedas.elperuano.pe/dispositivo/NL/2247660-13)
+64. [EsSalud: subsidio por maternidad](https://www.gob.pe/53164-subsidio-por-maternidad-en-essalud-requisitos-para-obtener-el-subsidio-por-maternidad-en-essalud)
+65. [UGEL 06: oficio múltiple 1-2026 sobre el reporte de asistencia mensual](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00001-2026-mineduvmgi-drelm-ugel06dir-1767906333.pdf)
+66. [El Peruano: el registro de asistencia según el Tribunal de Sunafil](https://elperuano.pe/noticia/227861-sunafil-desarrollan-alcances-de-obligacion-de-contar-con-registro-de-asistencia) (2023)
+67. [El Peruano: tipos de contrato en colegios particulares](https://www.elperuano.pe/noticia/235423-atencion-docentes-de-colegios-particulares-sabes-que-beneficios-te-corresponden-lee-la-nota) (febrero de 2024)
+68. [DRE Callao: oficio múltiple 152-2025 y manual del REGIEP](https://cdn.www.gob.pe/uploads/document/file/8127730/6809608-oficio-multiple-000152-2025-dgp.pdf)
+69. [UGEL 07: oficio múltiple 108-2025 sobre contratos en colegios privados](https://cdn.www.gob.pe/uploads/document/file/8196832/6853524-oficio_multiple-00108-2025-minedu-vmgi-drelm-ugel07-dir-asgese.pdf)
+70. [El Peruano: Ley 32272, título de los docentes](https://busquedas.elperuano.pe/dispositivo/NL/2385184-1)
+71. [El Peruano: RM 307-2026-MINEDU, proyecto de reglamento de colegios privados](https://busquedas.elperuano.pe/dispositivo/NL/2518486-1)
+72. [EsSalud: subsidio por incapacidad temporal](https://www.gob.pe/423-subsidio-para-el-trabajador-por-incapacidad-temporal-solicitar-y-cobrar-el-subsidio-por-incapacidad-temporal)

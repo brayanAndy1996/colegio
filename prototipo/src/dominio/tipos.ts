@@ -222,7 +222,26 @@ export interface SalidaDia { hora: string; modo: ModoRecojo; quien: string; dni?
 export interface Movil { id: string; sede: string; placa: string; conductor: string; dni: string; auxiliar: string; celular: string; alumnos: string[]; vence: { autorizacion: string; credencial: string; soat: string; revision: string } }
 /** Con `solo` vale únicamente para esa fecha y ese alumno. */
 export interface Autorizado { id: string; nombre: string; parentesco: string; dni: string; celular: string; estado: 'validado' | 'por validar'; solo?: { fecha: string; alumno: string } }
-export interface Permiso { id: string; dni: string; persona: string; cargo: string; tipo: string; fecha: string; horario: string; detalle: string; estado: 'pendiente' | 'aprobado' | 'rechazado' }
+// ---------- Personal ----------
+export type TipoLicencia = 'medico' | 'maternidad' | 'paternidad' | 'duelo' | 'grave' | 'oncologico' | 'citacion' | 'capacitacion' | 'onomastico' | 'cita' | 'personal'
+/** Licencia (días) o permiso (horas). `horas` son el primer y el último bloque de clase que pierde. */
+export interface Licencia {
+  id: string; dni: string; tipo: TipoLicencia; desde: string; hasta: string; horas?: [number, number]; motivo: string; pedida: string
+  estado: 'pedida' | 'observada' | 'ugel' | 'aprobada' | 'rechazada' | 'anulada'
+  /** Nacimiento múltiple o prematuro, o duelo en otra provincia: cambia el máximo de días. */
+  extra?: boolean
+  doc?: string; sustentada?: string; remitida?: string; resolucion?: string; respuesta?: string
+}
+/** Quién se hace cargo de una clase por un día. */
+export interface Cobertura { dni: string; titular: string; modo: 'dicta' | 'acompaña'; por: string }
+export interface Persona28 { dni: string; nombres: string; apellidos: string; celular: string; correo: string }
+/** Reemplazo de toda la licencia, con contrato. El puesto queda reservado para el titular. */
+export interface Suplencia extends Persona28 { titular: string; licencia: string; desde: string; hasta: string; area?: string; parcial?: boolean; presentado?: string; firmado: string }
+export type TipoContrato = 'indeterminado' | 'parcial' | 'inicio' | 'suplencia' | 'nombrado' | 'contratado'
+export interface Contrato { tipo: TipoContrato; desde: string; hasta?: string }
+export interface Legajo { titulo: 'registrado' | 'en trámite' | 'falta'; antecedentes?: string; regiep?: string; contrato: Contrato; porRevisar?: { que: 'titulo' | 'antecedentes'; archivo: string; fecha: string }[] }
+/** Pedido para completar una marca. La original no se toca. */
+export interface Regularizacion { id: string; dni: string; fecha: string; que: 'entrada' | 'salida'; hora: string; motivo: string; estado: 'pedida' | 'aprobada' | 'rechazada'; por?: string }
 export interface Reserva { id: string; ambiente: string; fecha: string; bloque: string; dni: string; quien: string }
 export interface Prestamo { id: string; libro: string; alumno: string; vence: string; renovado?: boolean; estado: 'reservado' | 'prestado' }
 export interface Movimiento { id: string; alumno: string; detalle: string; fecha: string; hora: string; monto: number }
@@ -284,6 +303,8 @@ export interface Config {
   cobranza: { interes: boolean; retiene: boolean; partes: number }
   /** Entregas por día en una sección y días de clase en que se recibe con retraso. */
   tareas: { primaria: number; secundaria: number; tarde: number }
+  /** Minutos de tolerancia al entrar y reemplazos por semana que puede hacer cada docente. */
+  personal: { tolerancia: number; reemplazos: number }
 }
 
 // ---------- Apertura del año 2028 ----------
@@ -390,7 +411,14 @@ export interface Datos {
   atenciones: Atencion[]
   autorizados: Record<string, Autorizado[]>
   salud: Record<string, Salud>
-  permisos: Permiso[]
+  licencias: Licencia[]
+  coberturas: Record<string, Cobertura> // fecha|seccion|hora
+  /** Qué dejó preparado el titular para esa clase. */
+  actividades: Record<string, string> // fecha|seccion|hora
+  suplencias: Suplencia[]
+  legajos: Record<string, Partial<Legajo>>
+  regularizaciones: Regularizacion[]
+  partes: Record<string, { fecha: string; por: string }> // AAAA-MM: asistencia del personal ya enviada
   marcaciones: Record<string, { entrada?: string; salida?: string }> // dni|fecha
   reservas: Reserva[]
   prestamos: Prestamo[]

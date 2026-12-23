@@ -1,5 +1,5 @@
 // Salud escolar: ficha e historia, medicinas con receta, atenciones, accidentes, contagios, campañas y botiquín.
-import { INICIO_CLASES, azar, diasEntre, elegir, enumerar, esLectivo, fechaMedia, habilesHasta, lectivosEntre, semilla, sinTildes, sumarDias } from './base.ts'
+import { INICIO_CLASES, azar, diasEntre, elegir, enumerar, esLectivo, fechaMedia, habilesHasta, lectivosEntre, minutos, semilla, sinTildes, sumarDias } from './base.ts'
 import { DIRECCION, avisar, cod, falla, horaActual, nuevoId } from './acciones.ts'
 import { ROSA } from './poblacion.ts'
 import { publicarComunicado, respuestaAlumno } from './comunicados.ts'
@@ -84,8 +84,6 @@ export const vigentes = (d: Datos, sede = 'todas') => d.medicinas.filter((m) => 
 export const suspender = (d: Datos, id: string): Datos => avisar(ponerMed(d, id, { estado: 'terminada' }), TOPICO, 'La familia suspendió una medicina', `${med(d, id).nombre} · ${nombreCorto(alumnoPor(d, med(d, id).alumno)!)}`, { ruta: 'topico' })
 /** Dosis con hora que tocan hoy, en orden. */
 export const dosisDeHoy = (d: Datos, sede = 'todas') => (esLectivo(d.hoy) ? vigentes(d, sede).filter((m) => m.hora && m.desde <= d.hoy).map((m) => ({ m, a: alumnoPor(d, m.alumno)!, hecha: d.dosis.find((x) => x.medicina === m.id && x.fecha === d.hoy), vino: marcaDe(d, alumnoPor(d, m.alumno)!, d.hoy) })).sort((x, y) => minutos(x.m.hora) - minutos(y.m.hora)) : [])
-/** "10:30 a. m." a minutos, para ordenar. */
-export const minutos = (h: string) => { const [, a, b, t] = /^(\d+):(\d+)\s*(a|p)/.exec(h) ?? ['', '0', '0', 'a']; return ((+a! % 12) + (t === 'p' ? 12 : 0)) * 60 + +b! }
 export function darDosis(d: Datos, id: string, dada: boolean, nota: string, por: string): Datos {
   const m = med(d, id)
   if (m.estado !== 'activa' || terminada(d, m)) falla('El tratamiento no está vigente')

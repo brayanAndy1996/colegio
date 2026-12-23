@@ -9,7 +9,7 @@ import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, Grad
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 13
+export const VERSION = 14
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string, extra: Partial<Tarea> = {}): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}`, ...extra })
@@ -224,12 +224,19 @@ export function datosIniciales(): Datos {
       ],
     },
     salud: {},
-    permisos: [
-      { id: 'pm1', dni: '99200005', persona: 'Andrea Flores', cargo: 'Docente de Inglés', tipo: 'Salud', fecha: '2027-05-20', horario: 'Todo el día', detalle: 'Cita médica en EsSalud', estado: 'pendiente' },
-      { id: 'pm2', dni: '99200004', persona: 'Jorge Ríos', cargo: 'Docente de Ciencia y Tecnología', tipo: 'Capacitación', fecha: '2027-05-21', horario: '8:00 a 11:00', detalle: 'Taller de la UGEL', estado: 'pendiente' },
-      { id: 'pm3', dni: '99200001', persona: 'Carlos Mendoza', cargo: 'Docente de Matemática', tipo: 'Personal', fecha: '2027-05-10', horario: '12:05 a 13:35', detalle: 'Trámite personal', estado: 'aprobado' },
+    licencias: [
+      { id: 'lc4', dni: '99200009', tipo: 'medico', desde: '2027-05-17', hasta: '2027-05-18', motivo: 'Fiebre alta desde anoche', pedida: '2027-05-17', estado: 'pedida' },
+      { id: 'lc1', dni: '99200005', tipo: 'cita', desde: '2027-05-20', hasta: '2027-05-20', horas: [0, 2], motivo: 'Cita en EsSalud', pedida: '2027-05-14', estado: 'pedida' },
+      { id: 'lc2', dni: '99200004', tipo: 'capacitacion', desde: '2027-05-21', hasta: '2027-05-21', horas: [0, 3], motivo: 'Taller de laboratorio que organiza la UGEL', pedida: '2027-05-13', estado: 'pedida' },
+      { id: 'lc3', dni: '99200001', tipo: 'personal', desde: '2027-05-10', hasta: '2027-05-10', horas: [5, 6], motivo: 'Trámite personal', pedida: '2027-05-06', estado: 'aprobada' },
     ],
-    marcaciones: {},
+    coberturas: {},
+    actividades: {},
+    suplencias: [],
+    legajos: { '99200001': { titulo: 'registrado' }, '99200002': { titulo: 'registrado' }, '99200006': { titulo: 'en trámite' }, '99200007': { antecedentes: '', porRevisar: [{ que: 'antecedentes', archivo: 'certificado-unico-laboral.pdf', fecha: '2027-05-14' }] }, '99300005': { regiep: '' } },
+    regularizaciones: [],
+    partes: { '2027-03': { fecha: '2027-04-05', por: 'Nelly Cáceres' }, '2027-04': { fecha: '2027-05-05', por: 'Nelly Cáceres' } },
+    marcaciones: { '99200001|2027-05-14': { entrada: '7:24 a. m.' } },
     reservas: [
       { id: 'rv1', ambiente: 'lab', fecha: '2027-05-18', bloque: '8:00', dni: '99200004', quien: 'Jorge Ríos' },
       { id: 'rv2', ambiente: 'lab', fecha: '2027-05-18', bloque: '10:35', dni: '99200004', quien: 'Jorge Ríos' },

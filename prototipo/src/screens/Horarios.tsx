@@ -72,7 +72,7 @@ export function Horario() {
               <div key={b.inicio + b.seccion} className="flex gap-3">
                 <div className="w-12 shrink-0 pt-3 text-right text-sm font-semibold tabular text-muted">{b.inicio}</div>
                 {b.color === 'gris' ? <div className="flex flex-1 items-center rounded-[18px] border-2 border-dashed border-border px-4 py-2.5 text-sm font-semibold text-muted">{b.area}</div> : (
-                  <div className={`flex-1 rounded-[20px] ${TONO[b.color].suave} p-4`}><p className={`font-bold ${TONO[b.color].texto}`}>{b.area}{docente && ` · ${seccionPor(d, b.seccion)?.nombre}`}</p><p className="mt-0.5 text-sm text-foreground/75">{b.inicio} – {b.fin} · {b.aula}</p><p className="text-sm text-foreground/75">{!docente ? b.docente : futuro ? '' : `${lista(d, b.seccion).length} alumnos`}</p></div>
+                  <div className={`flex-1 rounded-[20px] ${TONO[b.color].suave} p-4`}><p className={`font-bold ${TONO[b.color].texto}`}>{b.area}{docente && ` · ${seccionPor(d, b.seccion)?.nombre}`}</p><p className="mt-0.5 text-sm text-foreground/75">{b.inicio} – {b.fin} · {b.aula}</p><p className="text-sm text-foreground/75">{b.visita ? `Visita de estudio: ${b.visita}` : !docente ? b.docente : futuro ? '' : `${lista(d, b.seccion).length} alumnos`}</p>{b.titular && !b.visita && <p className="mt-1 text-sm font-semibold">{docente ? `Reemplazas a ${b.titular}` : `Ese día no está ${b.titular}`}{docente && b.actividad ? `: ${b.actividad}` : ''}</p>}</div>
                 )}
               </div>
             ))}

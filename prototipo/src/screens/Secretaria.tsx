@@ -17,6 +17,7 @@ import { Documento, type Doc } from '../components/Documentos'
 import { HojaPago } from '../components/Pago'
 import { AvisoApertura } from './Apertura'
 import { AvisoRecojo } from './Recojo'
+import { AvisoPersonal } from './Personal'
 import { AccionTarjeta, Botonera, Campo, Datos2, Elegir, Encabezado, Fila, Hoja, Pantalla, Pastillas, SelectorSede, Titulo, Vacio } from '../components/ui'
 import { Pasos } from './Matricula'
 
@@ -58,7 +59,7 @@ export function InicioSecretaria() {
         <Button fullWidth size="lg" className="mt-4" onPress={() => ir('postular')}><UserPlus className="size-5" /> Matricular alumno nuevo</Button>
       </div>
 
-      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoApertura /><AvisoRecojo /></div>
+      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoApertura /><AvisoRecojo /><AvisoPersonal /></div>
       <Titulo accion={{ texto: 'Todas', ruta: 'admision' }}>Matrícula</Titulo>
       <div className="flex flex-col gap-2">
         {post.length === 0 && <Vacio>No hay postulaciones por atender.</Vacio>}

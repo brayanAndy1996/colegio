@@ -1,78 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Chip, Label, ProgressBar, Tabs, toast } from '@heroui/react'
-import { Clock3, Copy, Fingerprint, Plus, Wrench } from 'lucide-react'
+import { Copy, Wrench } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { fechaLarga, fechaMedia, iso, lectivosEntre, mayus, miles, nombreMes, partes, sumarDias, sumarHabiles, ultimoDia, esHabil, mesEscolar } from '../dominio/base'
+import { fechaMedia, iso, lectivosEntre, mayus, miles, nombreMes, partes, sumarHabiles, ultimoDia, mesEscolar } from '../dominio/base'
 import { AREAS, NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
-import { alumnosDelAnio, areasEnRiesgo, asistenciaGrupo, gradoDe, nombreCorto, notaArea, periodos, plantel, seccionPor, seccionesDocente, ultimoPeriodo } from '../dominio/reglas'
+import { alumnosDelAnio, areasEnRiesgo, asistenciaGrupo, gradoDe, nombreCorto, notaArea, periodos, seccionPor, seccionesDocente, ultimoPeriodo } from '../dominio/reglas'
 import { AMBIENTES, BLOQUES_DIA, INVENTARIO } from '../dominio/servicios'
 import type { Nivel } from '../dominio/tipos'
 import { IlusSede } from '../components/Ilustraciones'
-import { Campo, Elegir, Encabezado, Fila, Hoja, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
-
-// ---------- Personal ----------
-export function Personal() {
-  const { rol } = useApp()
-  return rol === 'direccion' ? <PersonalDireccion /> : <MiAsistencia />
-}
-function MiAsistencia() {
-  const { d, dni, yo, hacer } = useApp()
-  const [nuevo, setNuevo] = useState(false)
-  const V = { tipo: 'Personal', fecha: sumarHabiles(d.hoy, 3), horario: 'Todo el día', detalle: '' }
-  const [f, setF] = useState(V)
-  const k = (x: string) => `${dni}|${x}`
-  const hoy = d.marcaciones[k(d.hoy)]
-  const dias = [...lectivosEntre(sumarDias(d.hoy, -9), sumarDias(d.hoy, -1))].reverse()
-  const ej = (x: string) => d.marcaciones[k(x)] ?? { entrada: x.endsWith('13') ? '7:46 a. m.' : `7:${18 + (Number(x.slice(-2)) % 7)} a. m.`, salida: '2:41 p. m.' }
-  const marcar = (que: 'entrada' | 'salida') => hacer((x) => ({ ...x, marcaciones: { ...x.marcaciones, [k(d.hoy)]: { ...x.marcaciones[k(d.hoy)], [que]: A.horaActual() } } }), que === 'entrada' ? 'Entrada registrada' : 'Salida registrada')
-  const pedir = () => {
-    const e = f.fecha <= d.hoy ? 'Pide el permiso con al menos un día de anticipación' : !esHabil(f.fecha) ? 'Elige un día laborable' : f.detalle.trim().length < 5 ? 'Explica el motivo' : ''
-    if (e) return void toast.warning(e)
-    hacer((x) => A.avisar({ ...x, permisos: [{ id: A.nuevoId('pm'), dni, persona: nombreCorto(yo), cargo: yo.cargo, estado: 'pendiente', ...f, detalle: f.detalle.trim() }, ...x.permisos] }, '99300002', 'Permiso por aprobar', `${nombreCorto(yo)} · ${fechaMedia(f.fecha)}`, { ruta: 'personal' }), 'Permiso solicitado', 'Dirección lo revisará.')
-    setNuevo(false); setF(V)
-  }
-  const mios = d.permisos.filter((p) => p.dni === dni)
-  return (
-    <Pantalla encabezado={<Encabezado titulo="Mi asistencia" />}>
-      <div className="rounded-[28px] bg-lav-100 p-5">
-        <p className="text-sm font-semibold text-lav-600">{mayus(fechaLarga(d.hoy))}</p>
-        <div className="mt-3 grid grid-cols-2 gap-2">{([['Entrada', hoy?.entrada], ['Salida', hoy?.salida]] as const).map(([t, v]) => <div key={t} className="rounded-2xl bg-white p-3"><p className="text-xs font-semibold text-muted">{t}</p><p className="text-xl font-extrabold tabular">{v ?? '—'}</p></div>)}</div>
-        <Button fullWidth size="lg" className="mt-3" isDisabled={!!hoy?.salida} onPress={() => marcar(hoy?.entrada ? 'salida' : 'entrada')}><Fingerprint className="size-5" /> {hoy?.salida ? 'Jornada registrada' : hoy?.entrada ? 'Marcar salida' : 'Marcar entrada'}</Button>
-      </div>
-      <Titulo>Días anteriores</Titulo>
-      <div className="rounded-[24px] bg-white px-4 shadow-sm">{dias.map((x, i) => { const m = ej(x); const t = /^(7:(3[1-9]|[45])|8|9|1)/.test(m.entrada ?? ''); return <div key={x} className={`flex items-center gap-3 py-3 ${i ? 'border-t border-separator' : ''}`}><span className="w-24 text-sm font-bold">{mayus(fechaMedia(x))}</span><span className="flex-1 text-sm tabular text-muted">{m.entrada?.slice(0, 4)} a {m.salida?.slice(0, 4) ?? '—'}</span><Chip size="sm" variant="soft" color={t ? 'warning' : 'success'}>{t ? 'Tardanza' : 'A tiempo'}</Chip></div> })}</div>
-      <div className="mb-3 mt-6 flex items-center justify-between"><h2 className="text-[17px] font-bold">Mis permisos</h2><Button size="sm" onPress={() => setNuevo(true)}><Plus className="size-4" /> Solicitar</Button></div>
-      <div className="flex flex-col gap-2">{!mios.length && <Vacio>No has pedido permisos.</Vacio>}{mios.map((p) => <Fila key={p.id} titulo={`${p.tipo} · ${fechaMedia(p.fecha)}`} detalle={`${p.horario} · ${p.detalle}`} derecha={<Chip size="sm" variant="soft" color={p.estado === 'aprobado' ? 'success' : p.estado === 'rechazado' ? 'danger' : 'warning'}>{mayus(p.estado)}</Chip>} />)}</div>
-      <Hoja abierta={nuevo} cerrar={() => setNuevo(false)} titulo="Solicitar permiso" pie={<Button fullWidth size="lg" onPress={pedir}>Enviar solicitud</Button>}>
-        <Elegir label="Tipo" valor={f.tipo} onChange={(v) => setF({ ...f, tipo: v })} opciones={['Personal', 'Salud', 'Capacitación', 'Licencia'].map((x) => ({ id: x, t: x }))} />
-        <Campo id="pe-f" label="Fecha" tipo="date" min={sumarDias(d.hoy, 1)} valor={f.fecha} onChange={(v) => setF({ ...f, fecha: v })} />
-        <Elegir label="Horario" valor={f.horario} onChange={(v) => setF({ ...f, horario: v })} opciones={['Todo el día', '8:00 a 10:15', '10:35 a 13:35'].map((x) => ({ id: x, t: x }))} />
-        <Campo id="pe-d" label="Motivo" area valor={f.detalle} onChange={(v) => setF({ ...f, detalle: v })} />
-      </Hoja>
-    </Pantalla>
-  )
-}
-function PersonalDireccion() {
-  const { d, hacer, secciones } = useApp()
-  const total = d.config.sedes.reduce((n, s) => n + plantel(d, s.id).filter((x) => secciones.some((y) => y.tutor === x.dni) || seccionesDocente(d, x.dni).length).length, 0)
-  const pend = d.permisos.filter((p) => p.estado === 'pendiente')
-  const hoy = d.permisos.filter((p) => p.estado === 'aprobado' && p.fecha === d.hoy)
-  const marcaron = Object.entries(d.marcaciones).filter(([k, v]) => k.endsWith(d.hoy) && v.entrada)
-  const prox = d.permisos.filter((p) => p.estado === 'aprobado' && p.fecha > d.hoy).sort((a, b) => a.fecha.localeCompare(b.fecha))
-  return (
-    <Pantalla encabezado={<Encabezado titulo="Personal" />}>
-      <div className="rounded-[28px] bg-lav-100 p-5"><p className="text-sm font-semibold text-lav-600">Docentes del colegio</p><p className="mt-1 text-[34px] font-extrabold leading-none tracking-tight tabular">{total}</p><p className="mt-1.5 text-sm text-muted">{hoy.length} con permiso hoy · {pend.length} permisos por aprobar</p></div>
-      <Titulo>Permisos por aprobar</Titulo>
-      <div className="flex flex-col gap-2">{!pend.length && <Vacio>No hay permisos pendientes.</Vacio>}
-        {pend.map((p) => <div key={p.id} className="rounded-[22px] bg-white p-4 shadow-sm"><div className="flex items-center gap-2"><Chip size="sm" variant="soft" color="accent">{p.tipo}</Chip><span className="text-sm text-muted">{fechaMedia(p.fecha)} · {p.horario}</span></div><p className="mt-1.5 font-semibold">{p.persona}</p><p className="text-sm text-muted">{p.cargo} · {p.detalle}</p><div className="mt-3 flex gap-2"><Button size="sm" variant="secondary" className="flex-1" onPress={() => hacer((x) => A.resolverPermiso(x, p.id, 'rechazado'), 'Permiso rechazado')}>Rechazar</Button><Button size="sm" className="flex-1" onPress={() => hacer((x) => A.resolverPermiso(x, p.id, 'aprobado'), 'Permiso aprobado', `${p.persona} recibió la respuesta.`)}>Aprobar</Button></div></div>)}
-      </div>
-      <Titulo>Marcaciones de hoy en la prueba</Titulo>
-      <div className="flex flex-col gap-2">{!marcaron.length && <Vacio>Cuando un docente de prueba marque su entrada, aparece aquí.</Vacio>}{marcaron.map(([k, v]) => <Fila key={k} icono={<Clock3 className="size-5" />} titulo={k.split('|')[0] === '99200002' ? 'Milagros Soto' : 'Carlos Mendoza'} detalle={`Entrada ${v.entrada}${v.salida ? ` · salida ${v.salida}` : ''}`} />)}</div>
-      {prox.length > 0 && <><Titulo>Próximas ausencias</Titulo><div className="flex flex-col gap-2">{prox.map((p) => <Fila key={p.id} titulo={p.persona} detalle={`${fechaMedia(p.fecha)} · ${p.horario} · ${p.tipo.toLowerCase()}`} />)}</div></>}
-    </Pantalla>
-  )
-}
+import { Elegir, Encabezado, Hoja, Pantalla, SelectorSede, Titulo } from '../components/ui'
 
 // ---------- Ambientes e inventario ----------
 export function Ambientes() {

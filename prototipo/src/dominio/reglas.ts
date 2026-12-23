@@ -1,12 +1,12 @@
 // Reglas y consultas: todo lo que se calcula a partir de los datos guardados.
 import {
-  INICIO_CLASES, PERIODOS, azar, centavos, diaSemana, diasEntre, elegir, esLectivo, fechaCorta, fechaMedia, habilesHasta, iso, lectivosEntre, mesEscolar, nombreMes, partes, semilla, sinTildes, sumarDias, sumarHabiles, ultimoDia,
+  INICIO_CLASES, PERIODOS, azar, centavos, diaSemana, diasEntre, elegir, esLectivo, fechaCorta, fechaMedia, habilesHasta, iso, lectivosEntre, mesEscolar, minutos, nombreMes, partes, semilla, sinTildes, sumarDias, sumarHabiles, ultimoDia,
 } from './base.ts'
 import { NIVELES, AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, GRADOS, LIBRE_BASE, areaPor, armarSecciones, docenteBase, empleado, medidaBase, plantelDe, registrarPersonal, secciones, siguienteGrado, type Area, type Empleado, type Medida } from './catalogo.ts'
 import { HORAS_DIA, JORNADA_INICIAL, RECREO, REGLAS_BASE, TALLERES_INICIAL, bloquesDe, horarioBase, lugar, type Celdas, type Problema } from './horario.ts'
 import { EJEMPLO, NUEVOS, ingresantes, MATEO, ROSA, SOFIA, VALENTINA, saludEjemplo } from './poblacion.ts'
 import type {
-  Alumno, Anio, Apoderado, Aviso, Beca, BorradorHorario, Cierre, Contagio, Cuota, Datos, DocPost, Escala, GradoId, Marca, Nivel, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tono, VersionHorario,
+  Alumno, Anio, Apoderado, Aviso, Beca, BorradorHorario, Cierre, Contagio, Cuota, Datos, DocPost, Escala, GradoId, Licencia, Marca, Nivel, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, TipoLicencia, Tono, VersionHorario, Visita,
 } from './tipos.ts'
 
 const cache = new WeakMap<object, Map<string, unknown>>()
@@ -19,12 +19,61 @@ export const versionHorario = (d: Datos, sede: string, fecha = d.hoy): VersionHo
 export const proximoHorario = (d: Datos, sede: string) => d.horarios.find((v) => v.sede === sede && v.desde > d.hoy) ?? null
 export const celdasVigentes = (d: Datos, sede: string, fecha = d.hoy): Celdas => versionHorario(d, sede, fecha)?.celdas ?? celdasIniciales(d, sede)
 /** DNI del docente de un área en una sección. */
-export const docenteId = (d: Datos, s: Seccion, area: string, fecha = d.hoy): string => (d.horarios.length && versionHorario(d, s.sede, fecha)?.docentes[`${s.id}|${area}`]) || docenteInicial(d, s, area)
+export const docenteId = (d: Datos, s: Seccion, area: string, fecha = d.hoy): string => {
+  const dni = (d.horarios.length && versionHorario(d, s.sede, fecha)?.docentes[`${s.id}|${area}`]) || docenteInicial(d, s, area)
+  return suplenciaDe(d, dni, fecha)?.dni ?? dni
+}
 /** Secciones en las que un docente dicta clases o es tutor. Primero, su tutoría. */
 export const seccionesDocente = (d: Datos, dni: string): Seccion[] => memo(d, `sd${dni}`, () =>
   todasSecciones(d).filter((s) => s.tutor === dni || AREAS[GRADO[s.grado].nivel].some((x) => docenteId(d, s, x.nombre) === dni)).sort((x, y) => Number(y.tutor === dni) - Number(x.tutor === dni)))
 
-export interface Clase { inicio: string; fin: string; area: string; corto: string; docente: string; dni: string; aula: string; color: Tono; seccion: string; dia: number; hora: number; largo: number }
+// ---------- Quién falta y quién lo cubre ----------
+/** Suplente con contrato que tiene a su cargo todo el trabajo de un docente con licencia larga. */
+export const suplenciaDe = (d: Datos, titular: string, fecha = d.hoy) => (d.suplencias.length ? d.suplencias.find((x) => x.titular === titular && x.desde <= fecha && fecha <= x.hasta) : undefined)
+/** Hechos que no esperan un permiso: la persona falta aunque el trámite siga abierto. */
+export const URGENTES: TipoLicencia[] = ['medico', 'duelo', 'grave', 'maternidad', 'paternidad']
+/** Días hábiles que tarda la UGEL en emitir la resolución. */
+export const PLAZO_UGEL = 5
+/** La UGEL responde sola en su plazo; el hecho urgente vale desde el primer día. */
+export const licenciaAlDia = (d: Datos, l: Licencia): Licencia => (l.estado === 'ugel' && l.remitida && habilesHasta(l.remitida, d.hoy) >= PLAZO_UGEL ? { ...l, estado: 'aprobada', resolucion: `RD-${d.anio}-${String(1200 + (semilla(`rd${l.id}`) % 800)).padStart(4, '0')}` } : l)
+export const falta = (l: Licencia) => l.estado === 'aprobada' || (URGENTES.includes(l.tipo) && ['pedida', 'observada', 'ugel'].includes(l.estado))
+/** De vez en cuando, un docente sin cuenta avisa en la mañana que está enfermo. */
+const avisoDelDia = (d: Datos, f: string): Licencia | null => {
+  if (f <= '2027-05-18' || !esLectivo(f) || azar(`avd${f}`) > 0.3) return null
+  const l = [...new Set(todasSecciones(d).filter((s) => s.sede === 'central' && GRADO[s.grado].nivel !== 'inicial').flatMap((s) => AREAS[GRADO[s.grado].nivel].map((x) => docenteId(d, s, x.nombre, f))))].filter((x) => !CUENTAS_DOCENTE.includes(x))
+  const dni = l[semilla(`avq${f}`) % Math.max(1, l.length)]
+  return dni && !d.licencias.some((y) => y.dni === dni) ? { id: `av${f}`, dni, tipo: 'medico', desde: f, hasta: f, motivo: 'Avisó temprano que está enfermo', pedida: f, estado: 'aprobada', doc: 'certificado-medico.pdf', sustentada: f } : null
+}
+/** Todas las licencias y permisos, con lo que ya respondió la UGEL. */
+export const licencias = (d: Datos) => memo(d, 'lics', () => { const x = avisoDelDia(d, d.hoy); return [...(x ? [x] : []), ...d.licencias.map((l) => licenciaAlDia(d, l))] })
+export interface Ausencia { dni: string; horas?: [number, number]; licencia?: Licencia; visita?: Visita }
+/** Bloques de clase que caen entre dos horas. */
+const bloquesEntre = (a: string, b: string): [number, number] => { const l = HORAS_DIA.map((h, i) => ({ i, a: minutos(h[0]), b: minutos(h[1]) })).filter((h) => h.a < minutos(b) && h.b > minutos(a)); return [l[0]?.i ?? 0, l.at(-1)?.i ?? 6] }
+/** Quiénes no estarán en el colegio en una fecha: por licencia, permiso o visita de estudio. */
+export const ausenciasEl = (d: Datos, fecha: string): Ausencia[] => memo(d, `aus${fecha}`, () => !esLectivo(fecha) ? [] : [
+  ...licencias(d).filter((l) => l.desde <= fecha && fecha <= l.hasta && falta(l)).map((l) => ({ dni: l.dni, horas: l.horas, licencia: l })),
+  ...d.visitas.filter((v) => ['aprobada', 'en curso', 'realizada'].includes(v.estado) && v.fecha <= fecha && fecha <= v.vuelve).flatMap((v) => [v.responsable, ...v.acompanan].map((dni) => ({ dni, horas: v.vuelve > v.fecha ? undefined : bloquesEntre(v.sale, v.regresa), visita: v }))),
+])
+/** No está para tomar asistencia a primera hora, y nadie de la prueba lleva su cuenta. */
+export const ausenteTemprano = (d: Datos, dni: string, fecha = d.hoy) => ausenciasEl(d, fecha).some((x) => x.dni === dni && (!x.horas || x.horas[0] === 0))
+/** Clave de una clase para su reemplazo. En inicial, la jornada completa es una sola. */
+export const claveClase = (d: Datos, c: Pick<Clase, 'seccion' | 'hora'>, fecha: string) => `${fecha}|${c.seccion}|${GRADO[seccionPor(d, c.seccion)!.grado].nivel === 'inicial' ? 0 : c.hora}`
+/** Pone en la clase a quien reemplaza, o avisa que nadie la cubre. */
+function conReemplazo(d: Datos, c: Clase, fecha: string): Clase {
+  if (c.color === 'gris') return c
+  const l = ausenciasEl(d, fecha)
+  if (!l.length) return c
+  const enHoras = (h?: [number, number]) => !h || GRADO[seccionPor(d, c.seccion)!.grado].nivel === 'inicial' || (c.hora <= h[1] && c.hora + c.largo - 1 >= h[0])
+  const v = l.find((x) => x.visita?.secciones.includes(c.seccion) && enHoras(x.horas))
+  if (v) return { ...c, visita: v.visita!.destino, dni: v.visita!.responsable, docente: nombreDe(v.visita!.responsable) }
+  if (!l.some((x) => x.dni === c.dni && enHoras(x.horas))) return c
+  const k = claveClase(d, c, fecha)
+  const r = d.coberturas[k]
+  const base = { ...c, titular: c.docente, dniTitular: c.dni, actividad: d.actividades[k] }
+  return r ? { ...base, dni: r.dni, docente: nombreDe(r.dni), cubre: r.modo } : { ...base, dni: '', docente: 'Reemplazo por confirmar', cubre: 'falta' }
+}
+
+export interface Clase { inicio: string; fin: string; area: string; corto: string; docente: string; dni: string; aula: string; color: Tono; seccion: string; dia: number; hora: number; largo: number; titular?: string; dniTitular?: string; cubre?: 'dicta' | 'acompaña' | 'falta'; actividad?: string; visita?: string }
 const nombreDe = (dni: string) => { const e = empleado(dni); return e ? nombreCorto(e) : '' }
 /** Clases de una sección, de lunes (0) a viernes (4), con el recreo incluido. */
 export function clasesDe(s: Seccion, celdas: Celdas, docente: (s: Seccion, area: string) => string, dia: number): Clase[] {
@@ -45,10 +94,10 @@ export function clasesDe(s: Seccion, celdas: Celdas, docente: (s: Seccion, area:
   return [...r.slice(0, k), { inicio: RECREO.inicio, fin: RECREO.fin, area: 'Recreo', corto: '', docente: '', dni: '', aula: '', color: 'gris', seccion: s.id, dia, hora: -1, largo: 0 }, ...r.slice(k)]
 }
 /** Clases de una sección en una fecha. Los fines de semana no hay. */
-export const horarioDe = (d: Datos, s: Seccion, fecha: string): Clase[] => {
+export const horarioDe = (d: Datos, s: Seccion, fecha: string): Clase[] => memo(d, `hor${s.id}${fecha}`, () => {
   const n = diaSemana(fecha)
-  return n < 1 || n > 5 ? [] : clasesDe(s, celdasVigentes(d, s.sede, fecha), (x, area) => docenteId(d, x, area, fecha), n - 1)
-}
+  return n < 1 || n > 5 ? [] : clasesDe(s, celdasVigentes(d, s.sede, fecha), (x, area) => docenteId(d, x, area, fecha), n - 1).map((c) => conReemplazo(d, c, fecha))
+})
 /** Clases de un docente en una fecha, en orden. */
 export const clasesDocente = (d: Datos, dni: string, fecha: string): Clase[] =>
   todasSecciones(d).flatMap((s) => horarioDe(d, s, fecha).filter((c) => c.dni === dni && c.color !== 'gris')).sort((x, y) => x.hora - y.hora)
@@ -78,9 +127,12 @@ const docenteInicial = (d: Datos, s: Seccion, area: string) => (d.curso ? d.curs
 export const plantel = (d: Datos, sede: string): Empleado[] => (d.curso ? (todasSecciones(d), (d.curso.equipo[sede] ?? []).map((x) => empleado(x)!).filter(Boolean)) : plantelDe(sede))
 /** Secciones del año en curso. */
 export const todasSecciones = (d: Datos): Seccion[] => memo(d, 'sec', () => {
-  if (!d.curso) return secciones(d.config)
+  for (const x of d.suplencias) registrarPersonal({ ...x, rol: 'docente', cargo: `Suplente de ${nombreDe(x.titular)}` })
+  // Mientras dura la suplencia, la tutoría también la lleva el suplente
+  const con = (l: Seccion[]) => (d.suplencias.length ? l.map((s) => { const x = suplenciaDe(d, s.tutor); return x ? { ...s, tutor: x.dni } : s }) : l)
+  if (!d.curso) return con(secciones(d.config))
   for (const x of d.plan.contratados) registrarPersonal({ ...x, rol: 'docente', cargo: x.area === 'Inicial' ? 'Docente de inicial' : x.area === 'Aula' ? 'Docente de aula, primaria' : `Docente de ${x.area}`, area: ['Inicial', 'Aula'].includes(x.area) ? undefined : x.area })
-  return d.curso.secciones.filter((s) => d.config.sedes.some((x) => x.id === s.sede) && d.config.niveles[GRADO[s.grado].nivel])
+  return con(d.curso.secciones.filter((s) => d.config.sedes.some((x) => x.id === s.sede) && d.config.niveles[GRADO[s.grado].nivel]))
 })
 /** Niveles y sedes que se pueden mostrar: en 2028, solo los que se abrieron. */
 export const nivelesAbiertos = (d: Datos): Nivel[] => NIVELES.filter((n) => !d.curso || d.curso.secciones.some((s) => GRADO[s.grado].nivel === n))
@@ -288,7 +340,7 @@ function marcaEjemplo(a: Alumno, f: string): Marca {
   return { e: 'presente' }
 }
 /** La asistencia de hoy espera a un docente de la prueba: la toma quien tiene la tutoría. */
-export const asistenciaPendiente = (d: Datos, seccion: string) => esLectivo(d.hoy) && CUENTAS_DOCENTE.includes(seccionPor(d, seccion)?.tutor ?? '') && !d.tomas[`${d.hoy}|${seccion}`]
+export const asistenciaPendiente = (d: Datos, seccion: string) => esLectivo(d.hoy) && CUENTAS_DOCENTE.includes(seccionPor(d, seccion)?.tutor ?? '') && !d.tomas[`${d.hoy}|${seccion}`] && !ausenteTemprano(d, seccionPor(d, seccion)!.tutor)
 
 /** Quien se fue a casa por una enfermedad contagiosa vuelve con su alta. A las familias sin cuenta se les da a los diez días. */
 export const finAislamiento = (d: Datos, c: Contagio) => c.alta?.fecha ?? (alumnoPor(d, c.alumno)?.ejemplo && alumnoPor(d, c.alumno)?.apoderado !== ROSA.dni ? sumarDias(c.fecha, 10) : '')

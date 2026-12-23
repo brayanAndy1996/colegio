@@ -13,6 +13,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
   const inicio = i('inicio', 'Inicio', House)
   const comunicados = i('comunicados', 'Comunicados', Megaphone)
   const apertura = i('apertura', anio === 2027 ? 'Apertura 2028' : 'Inicio de clases', School)
+  const trabajo = i('mi-trabajo', 'Mi trabajo', Fingerprint)
   const comedor = i('comedor', privada ? 'Comedor y kiosko' : 'Alimentación', UtensilsCrossed)
   if (rol === 'alumno') {
     const nav = [inicio, i('tareas', 'Tareas', BookOpen), i('notas', 'Notas', GraduationCap), i('horario', 'Horario', CalendarClock)]
@@ -24,12 +25,12 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
       nav,
       menu: [
         ...g('Mis clases', [...nav, i('cierre', 'Cierre de notas', FileCheck2), i('alumnos', 'Mis alumnos', Users), i('apertura', anio === 2028 ? 'Mi aula 2028' : 'Informe para 2028', School), i('horario', 'Mi horario', CalendarClock)]),
-        ...g('Colegio', [i('convivencia', 'Convivencia', ShieldAlert), comunicados, i('visitas', 'Visitas de estudio', MapPin), i('tramites', 'Citas con familias', FileText), i('ambientes', 'Reservar ambientes', DoorOpen), i('personal', 'Mi asistencia y permisos', Fingerprint)]),
+        ...g('Colegio', [i('convivencia', 'Convivencia', ShieldAlert), comunicados, i('visitas', 'Visitas de estudio', MapPin), i('tramites', 'Citas con familias', FileText), i('ambientes', 'Reservar ambientes', DoorOpen), trabajo]),
       ],
     }
   }
-  if (rol === 'topico') { const x = i('inicio', 'Tópico', HeartPulse); return { nav: [x, comunicados], menu: g('Tópico', [x, comunicados]) } }
-  if (rol === 'porteria') { const x = i('inicio', 'Portería', DoorOpen); return { nav: [x, comunicados], menu: g('Portería', [x, comunicados]) } }
+  if (rol === 'topico') { const x = i('inicio', 'Tópico', HeartPulse); return { nav: [x, trabajo, comunicados], menu: g('Tópico', [x, trabajo, comunicados]) } }
+  if (rol === 'porteria') { const x = i('inicio', 'Portería', DoorOpen); return { nav: [x, trabajo, comunicados], menu: g('Portería', [x, trabajo, comunicados]) } }
   if (rol === 'secretaria') {
     const nav = [inicio, i('admision', 'Matrícula', UserPlus), i('alumnos', 'Alumnos', Users), i('tramites', 'Trámites', FileText)]
     return {
@@ -37,6 +38,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
       menu: [
         ...g('Secretaría', [...nav, i('asistencia', 'Asistencia', CalendarCheck), i('cierre', 'Notas y libretas', FileCheck2), apertura, comunicados]),
         ...g('Servicios', [privada && i('cobranza', 'Caja y pensiones', Wallet), i('recojo', 'Recojo', DoorOpen), i('biblioteca', 'Biblioteca', Library), privada && i('comedor', 'Kiosko', UtensilsCrossed)]),
+        ...g('Personal', [i('personal', 'Personal', Users), trabajo]),
       ],
     }
   }

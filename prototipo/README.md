@@ -102,6 +102,16 @@ La rectificación se puede probar desde el primer día, con el I bimestre ya cer
 
 La hora también es simulada: siempre cae entre las 7 a. m. y las 5 p. m.
 
+## Probar el personal docente
+
+1. **Patricia → Panel:** hoy falta Raúl Benites. Elige quién lo cubre en 4.° A, o toca **Proponer y asignar**.
+2. **Rosa → Horario** y **Carlos → Mi horario** muestran el reemplazo.
+3. **Carlos → Mi trabajo:** marca su entrada, avisa que está enfermo o pide un permiso, y deja la actividad de las clases que perderá.
+4. **Milagros → Mi trabajo → Licencias:** pide maternidad. Patricia contrata a una suplente, que pasa a ser la tutora de Valentina mientras dura la licencia. Un DNI terminado en 666 sale con impedimento.
+5. **Nelly → Personal:** revisa los documentos de los legajos y, en junio, envía la asistencia de mayo.
+6. En diciembre, Patricia decide qué hacer con los contratos de la Sede Sur que vencen.
+7. Cambia a **Pública** en Configuración: las licencias van a la UGEL y vuelven con su resolución a los cinco días hábiles.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -120,6 +130,7 @@ src/dominio/     reglas, sin pantallas
   comunicados.ts audiencias, lectura, respuestas, reuniones y permiso de fotos
   visitas.ts     visitas de estudio: expediente, permisos, verificación y regreso
   salud.ts       ficha, historia, medicinas, atenciones, accidentes, contagios, campañas y botiquín
+  personal.ts    licencias, reemplazos, suplencias, legajo, contratos, marcación y asistencia mensual
   recojo.ts      quién recoge, código del día, portería, retiros, restricciones y movilidad
   mensajes.ts    conversaciones entre familia y docente
   banco.ts       tareas de los docentes simulados
@@ -156,9 +167,10 @@ npm run test:navegador
 - `apertura.test.ts`: informes, pasos previos, nómina final, archivo de 2027, primeras semanas y el año 2028 hasta su cierre.
 - `tareas.test.ts`: tope por día, plazos, revisión, comunicados, visitas de estudio, mensajes y fotos.
 - `salud.test.ts`: medicinas con receta, fiebre, emergencias, contagios, consentimientos, botiquín y entrega en portería.
+- `personal.test.ts`: máximos de cada licencia, UGEL, reemplazos, suplente, legajo, marcación y envío del mes.
 - `convivencia.test.ts`: justificaciones, tardanzas, ausencias, faltas, medidas, separación y protocolos.
 - `pagos.test.ts`: interés legal, comprobantes, caja, depósitos, becas, acuerdos, traslado y certificados.
 - `cierre.test.ts`: fechas, entrega, cierre, rectificación, promoción por grado y recuperación.
 - `recorrido.cjs`: una familia matricula a una alumna y la ven secretaría, docente y dirección.
-- `procesos.cjs`: tareas, comunicados, visitas, mensajes, asistencia, convivencia, pagos, caja y cobranza, planificación y apertura de 2028, horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, salud, recojo y otros, sobre el archivo único.
+- `procesos.cjs`: tareas, comunicados, visitas, mensajes, asistencia, convivencia, pagos, caja y cobranza, planificación y apertura de 2028, horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, salud, recojo, personal y otros, sobre el archivo único.
 - `pantallas.cjs`: abre todas las pantallas de cada perfil, en cuatro momentos de 2027 y tres de 2028, y busca errores y desbordes. Con `SOLO=2027` o `SOLO=2028` revisa un solo año.

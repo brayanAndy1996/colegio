@@ -1,5 +1,4 @@
 // Documentos que emite el colegio. Se arman con los datos del sistema y se pueden copiar o imprimir.
-import { atenciones } from '../dominio/salud'
 import { useRef, type ReactNode } from 'react'
 import { Button, toast } from '@heroui/react'
 import { Copy, Printer } from 'lucide-react'
@@ -11,6 +10,8 @@ import { hojaMensual } from '../dominio/asistencia'
 import { sinNombres } from '../dominio/disciplina'
 import { FALTAS, MEDIDAS, faltaPor, protocoloPor } from '../dominio/faltas'
 import { TIPO_BECA, estadoAcuerdo } from '../dominio/pagos'
+import { horasSemana, legajoDe } from '../dominio/personal'
+import { atenciones } from '../dominio/salud'
 import { historico } from '../dominio/plan'
 import { permisos } from '../dominio/visitas'
 import {
@@ -43,6 +44,8 @@ export type Doc = { archivo?: boolean } & (
   | { tipo: 'permiso-visita'; comunicado: string; alumno: string }
   | { tipo: 'relacion-visita'; id: string }
   | { tipo: 'golpe-cabeza'; atencion: string }
+  | { tipo: 'constancia-trabajo'; dni: string }
+  | { tipo: 'contrato-suplencia'; dni: string }
   | { tipo: 'accidente'; id: string }
   | { tipo: 'trayectoria'; alumno: string }
   | { tipo: 'reclamo'; reclamo: Reclamo }
@@ -50,7 +53,7 @@ export type Doc = { archivo?: boolean } & (
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente',
+  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente', 'constancia-trabajo': 'Constancia de trabajo', 'contrato-suplencia': 'Contrato de suplencia',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="min-w-0 text-muted">{k}</span><span className="max-w-[65%] shrink-0 text-right font-semibold">{v || '—'}</span></p>
 
@@ -212,6 +215,33 @@ function Contenido({ doc }: { doc: Doc }) {
         <ul className="mt-1 list-inside list-disc">{['Vomita más de una vez', 'Está muy somnoliento o cuesta que despierte', 'El dolor de cabeza aumenta', 'Está confundido, habla o camina raro', 'Tiene convulsiones o pierde el conocimiento', 'Le sale sangre o líquido claro por la nariz o los oídos'].map((y) => <li key={y}>{y}</li>)}</ul>
         <p className="mt-3">SAMU 106 · Bomberos 116. No le dé medicinas sin consultar a un médico.</p>
         <p className="mt-3 text-muted">Orientación general: no reemplaza la evaluación médica. Atendió {x.por ?? 'tópico'}.</p>
+      </>
+    )
+  }
+  if (doc.tipo === 'constancia-trabajo') {
+    const e = empleado(doc.dni)!
+    const c = legajoDe(d, doc.dni).contrato
+    return (
+      <>
+        {cab('Constancia de trabajo')}
+        <p>La dirección de {nombreColegio} deja constancia de que <b>{e.nombres} {e.apellidos}</b>, con DNI {e.dni}, trabaja en esta institución como <b>{e.cargo.charAt(0).toLowerCase() + e.cargo.slice(1)}</b>, desde el {fechaDoc(c.desde)}{c.hasta ? ` y hasta el ${fechaDoc(c.hasta)}` : ''}.</p>
+        <p className="mt-3">Se expide a pedido de la persona interesada, el {fechaDoc(d.hoy)}.</p>
+        {firma('99300002')}
+      </>
+    )
+  }
+  if (doc.tipo === 'contrato-suplencia') {
+    const s = d.suplencias.find((x) => x.dni === doc.dni)!
+    const t = empleado(s.titular)!
+    return (
+      <>
+        {cab('Contrato de trabajo de suplencia')}
+        <Linea k="Colegio" v={nombreColegio} /><Linea k="Suplente" v={`${s.nombres} ${s.apellidos}, DNI ${s.dni}`} /><Linea k="Puesto" v={t.cargo} /><Linea k="Jornada" v={`${horasSemana(d, s.titular) || horasSemana(d, s.dni)} horas de clase por semana${s.parcial ? ', a tiempo parcial' : ''}`} />
+        <p className="mt-2"><b>Causa:</b> cubrir temporalmente a {t.nombres} {t.apellidos}, titular del puesto, que está con licencia.</p>
+        <p className="mt-2"><b>Duración:</b> del {fechaDoc(s.desde)} al {fechaDoc(s.hasta)}. Termina cuando se reincorpora el titular, a quien se le reserva el puesto.</p>
+        <p className="mt-2">{nombreColegio} registra a la persona contratada en la planilla electrónica desde su primer día de trabajo.</p>
+        <p className="mt-2 text-muted">Resumen de prueba: el contrato real lo redacta el asesor legal, con la remuneración y los datos del empleador.</p>
+        {firma('99300002')}
       </>
     )
   }

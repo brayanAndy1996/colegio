@@ -33,6 +33,7 @@ export const CONFIG_BASE: Config = {
   cierre: { entrega: 2, libretas: 3 },
   cobranza: { interes: true, retiene: true, partes: 6 },
   tareas: { primaria: 2, secundaria: 3, tarde: 5 },
+  personal: { tolerancia: 5, reemplazos: 3 },
 }
 
 // ---------- Personal (cuentas de prueba) ----------
@@ -54,6 +55,7 @@ export const PERSONAL: Empleado[] = [
   e('99300002', 'Patricia', 'Salazar Vega', 'direccion', 'Directora general'),
   e('99300003', 'Rocío', 'Valdivia Paz', 'topico', 'Enfermera de tópico'),
   e('99300004', 'Óscar', 'Pumacahua Ríos', 'porteria', 'Portería de la Sede Central'),
+  e('99300005', 'Elsa', 'Cruz Palma', 'docente', 'Auxiliar de educación, Sede Central'),
 ]
 /** Docentes sin cuenta en la prueba: nombres generados, siempre los mismos. */
 const PLANTEL = new Map<string, Empleado>()
