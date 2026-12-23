@@ -159,8 +159,8 @@ test('el censo cuenta la matrícula por grado y sexo, y pide el motivo de cada r
   const suma = (d: Datos) => d.config.sedes.flatMap((s) => (['inicial', 'primaria', 'secundaria'] as const).map((n) => R.cedula(d, n, s.id))).flatMap((c) => c.filas).reduce((n, x) => n + x.h + x.m, 0)
   assert.equal(suma(D), alumnosDelAnio(D).filter((a) => a.ingreso <= D.hoy).length)
   const a = alumnosDelAnio(D).find((x) => seccionPor(D, x.seccion)!.id === 'central-P4-B')!
-  const nee = R.cedula(cambiarAlumno(D, a.id, { nee: true }), 'primaria', 'central').filas.find((x) => x.g === 'P4')!
-  assert.equal(nee.neeH + nee.neeM, 1)
+  const nee = (d: Datos) => { const x = R.cedula(d, 'primaria', 'central').filas.find((y) => y.g === 'P4')!; return x.neeH + x.neeM }
+  assert.deepEqual([nee(D), nee(cambiarAlumno(D, a.id, { nee: true }))], [1, 2])
   assert.throws(() => R.enviarCenso(D, 'matricula', 'Patricia'), /Se abre el 20 de julio/)
   assert.ok(R.enviarCenso({ ...D, hoy: '2027-07-20' }, 'matricula', 'Patricia').censos.matricula)
   const d = irADia(salir(D, a.id, 'retiro'), '2028-01-14')

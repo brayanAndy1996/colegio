@@ -39,7 +39,7 @@ const enviado = (d: Datos, c: Comunicado) => c.fecha <= d.hoy
 export function meLlega(d: Datos, c: Comunicado, dni: string, rol: Rol): boolean {
   if (rol === 'secretaria' || rol === 'direccion') return true
   const p = c.para
-  if (rol === 'topico' || rol === 'porteria') return c.de === dni || (enviado(d, c) && ['docentes', 'colegio'].includes(p.tipo))
+  if (rol === 'topico' || rol === 'porteria' || rol === 'psicologia') return c.de === dni || (enviado(d, c) && ['docentes', 'colegio'].includes(p.tipo))
   if (rol === 'docente') return c.de === dni || (enviado(d, c) && (p.tipo === 'docentes' || p.tipo === 'colegio' || (p.tipo === 'seccion' && seccionesDocente(d, dni).some((x) => x.id === p.id))))
   if (!enviado(d, c)) return false
   // A un alumno le llega todo lo de su sección, menos lo que es entre el colegio y su familia
@@ -110,7 +110,7 @@ export interface FormComunicado {
   para: Audiencia; tipo: Comunicado['tipo']; titulo: string; cuerpo: string; fecha?: string; limite?: string; archivo?: string
   opciones?: string[]; evento?: { fecha: string; hora: string; lugar: string }; visita?: string; informe?: string
 }
-const cargoDe = (dni: string) => { const e = empleado(dni)!; return e.rol === 'direccion' ? 'Dirección' : e.rol === 'secretaria' ? 'Secretaría académica' : e.rol === 'topico' ? 'Tópico' : `${nombreCorto(e)}, ${e.cargo.toLowerCase()}` }
+const cargoDe = (dni: string) => { const e = empleado(dni)!; return e.rol === 'direccion' ? 'Dirección' : e.rol === 'secretaria' ? 'Secretaría académica' : e.rol === 'topico' ? 'Tópico' : e.rol === 'psicologia' ? 'Psicología' : `${nombreCorto(e)}, ${e.cargo.toLowerCase()}` }
 export function publicarComunicado(d: Datos, dni: string, f: FormComunicado): [Datos, number] {
   const fecha = f.fecha || d.hoy
   if (f.titulo.trim().length < 4) falla('Escribe el asunto')

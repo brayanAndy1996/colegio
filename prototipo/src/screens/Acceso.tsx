@@ -40,6 +40,7 @@ export const CUENTAS: { dni: string; rol: Rol; quien: string; que: string }[] = 
   { dni: '99300001', rol: 'secretaria', quien: 'Nelly Cáceres', que: 'Secretaría: matrícula y trámites' },
   { dni: '99300002', rol: 'direccion', quien: 'Patricia Salazar', que: 'Dirección del colegio' },
   { dni: '99300003', rol: 'topico', quien: 'Rocío Valdivia', que: 'Enfermera de tópico' },
+  { dni: '99300006', rol: 'psicologia', quien: 'Teresa Valdez', que: 'Psicóloga y equipo de apoyo' },
   { dni: '99300004', rol: 'porteria', quien: 'Óscar Pumacahua', que: 'Portería: ingresos y recojo' },
   { dni: '98900076', rol: 'comedor', quien: 'Lidia Arce', que: 'Encargada del comedor y kiosko' },
   { dni: '98900073', rol: 'movilidad', quien: 'Gladys Torres', que: 'Acompañante de una movilidad' },
@@ -113,6 +114,7 @@ const TARJETA: Record<Rol, { t: string; d: string; I: typeof IlusFamilia; f: str
   direccion: { t: 'Dirección', d: 'Panel del colegio', I: IlusDireccion, f: 'bg-mint-100' },
   topico: { t: 'Tópico', d: 'Salud escolar', I: IlusDocente, f: 'bg-coral-100' },
   porteria: { t: 'Portería', d: 'Ingresos y recojo', I: IlusLibros, f: 'bg-peach-100' },
+  psicologia: { t: 'Psicología', d: 'Casos e inclusión', I: IlusDocente, f: 'bg-lav-100' },
   comedor: { t: 'Comedor', d: 'Almuerzos y kiosko', I: IlusLibros, f: 'bg-mint-100' },
   movilidad: { t: 'Movilidad', d: 'Ruta escolar', I: IlusMochila, f: 'bg-sky-100' },
 }

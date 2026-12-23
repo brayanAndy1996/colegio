@@ -19,6 +19,8 @@ import { AvisoVisitas } from './Visitas'
 import { AvisoSalud } from './Topico'
 import { AvisoTrabajo } from './MiTrabajo'
 import { AvisoAcompana } from './Acompana'
+import { AvisoInclusion } from './Inclusion'
+import { AvisoTutoria } from './Tutoria'
 import { AvisoReportes } from './Reportes'
 import { AvisoBiblioteca } from './Biblioteca'
 import { AvisoInventario } from './Inventario'
@@ -58,7 +60,7 @@ export function InicioDocente() {
         </div>
         <Button fullWidth size="lg" className="mt-4" variant={falta ? 'primary' : 'secondary'} onPress={() => ir('asistencia')}><ClipboardCheck className="size-5" /> {falta ? 'Tomar asistencia' : 'Ver asistencia'}</Button>
       </div>
-      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoTrabajo /><AvisoAcompana /><AvisoApertura /><AvisoVisitas /><AvisoSalud /><AvisoReportes /><AvisoBiblioteca /><AvisoInventario /><AvisoRaciones /></div>
+      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoTutoria /><AvisoTrabajo /><AvisoInclusion /><AvisoAcompana /><AvisoApertura /><AvisoVisitas /><AvisoSalud /><AvisoReportes /><AvisoBiblioteca /><AvisoInventario /><AvisoRaciones /></div>
       {(revisar > 0 || mensajes > 0 || just > 0 || citas > 0 || porEntregar > 0 || casos > 0) && (
         <div className="mt-3 flex flex-col gap-2">
           {porEntregar > 0 && <Fila icono={<FileCheck2 className="size-5" />} color="bg-lav-100 text-lav-600" titulo={`Cierre del ${nombrePeriodo(d, enCierre!)}`} detalle={`${porEntregar} ${porEntregar === 1 ? 'registro' : 'registros'} por entregar, hasta el ${fechaMedia(fechasCierre(d, enCierre!).entrega)}`} onPress={() => ir('cierre')} />}

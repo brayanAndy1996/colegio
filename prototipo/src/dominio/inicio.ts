@@ -1,6 +1,6 @@
 // Situación inicial de la prueba: lunes 17 de mayo de 2027, segunda semana del II bimestre.
 import { hora12, sumarHabiles } from './base.ts'
-import { CONFIG_BASE } from './catalogo.ts'
+import { CONFIG_BASE, seccionesDe } from './catalogo.ts'
 import { EJEMPLO, MATEO, ROSA, SOFIA, VALENTINA } from './poblacion.ts'
 import { AUSENTES, alumnosDelAnio, cobranza, cuotas, documentosPara, gradoDe, nombreCorto, notaDe, vencidas, type Moroso } from './reglas.ts'
 import { PRODUCTOS_BASE } from './servicios.ts'
@@ -9,9 +9,11 @@ import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, Grad
 
 /** Un alumno de ejemplo de esa sección. */
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
+const tutor = (seccion: string) => seccionesDe(seccion.split('-')[0]).find((s) => s.id === seccion)!.tutor
+const apo = (seccion: string, k: number) => { const p = EJEMPLO.apoderados[de(seccion, k).apoderado]; return `${p.nombres.split(' ')[0]} ${p.apellidos.split(' ')[0]}` }
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 20
+export const VERSION = 21
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string, extra: Partial<Tarea> = {}): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}`, ...extra })
@@ -51,7 +53,7 @@ export function datosIniciales(): Datos {
     informes: {},
     revision: {},
     config: structuredClone(CONFIG_BASE),
-    corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1, fac: 121, nc: 32, bec: 5, acu: 4, dev: 8, res: 42, inc: 16, vis: 5, acc: 4, rd: 27 },
+    corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1, fac: 121, nc: 32, bec: 5, acu: 4, dev: 8, res: 42, inc: 16, vis: 5, acc: 4, rd: 27, psi: 8 },
     alumnos: [],
     cambios: {},
     apoderados: {},
@@ -140,11 +142,11 @@ export function datosIniciales(): Datos {
     visitas: [
       {
         id: 'v2', codigo: 'VE-2027-0004', responsable: '99200004', acompanan: ['99200009'], secciones: ['central-S2-B'], destino: 'Planta de tratamiento de agua', lugar: 'Carretera Central km 9, Ate', objetivo: 'Conocer cómo se potabiliza el agua y relacionarlo con las áreas de Ciencia y Tecnología y Ciencias Sociales.',
-        actividades: ['Recorrido por la planta', 'Toma de muestras con el guía', 'Informe en equipos'], fecha: '2027-06-11', vuelve: '2027-06-11', sale: '8:00 a. m.', regresa: '1:00 p. m.', traslado: 'transporte', proveedor: 'Transportes de Prueba S.A.C.', horas: 1, docs: { ruc: 'ruc-transporte.pdf' }, pedida: '2027-05-14', estado: 'por aprobar',
+        actividades: ['Recorrido por la planta', 'Toma de muestras con el guía', 'Informe en equipos'], fecha: '2027-06-11', vuelve: '2027-06-11', sale: '8:00 a. m.', regresa: '1:00 p. m.', traslado: 'transporte', proveedor: 'Transportes de Prueba S.A.C.', horas: 1, docs: { accesible: 'bus-con-espacio-y-asistente.pdf', ruc: 'ruc-transporte.pdf' }, pedida: '2027-05-14', estado: 'por aprobar',
       },
       {
         id: 'v1', codigo: 'VE-2027-0003', responsable: '99200001', acompanan: ['99200003'], secciones: ['central-P4-A'], destino: 'Museo de sitio', lugar: 'Av. de Prueba 1200, Pueblo Libre', objetivo: 'Reconocer objetos de las primeras culturas y usar sus medidas en problemas de Matemática y Personal Social.',
-        actividades: ['Visita guiada', 'Taller de cerámica', 'Refrigerio en el parque'], fecha: '2027-05-28', vuelve: '2027-05-28', sale: '8:30 a. m.', regresa: '12:30 p. m.', traslado: 'transporte', proveedor: 'Transportes de Prueba S.A.C.', horas: 1, docs: { ruc: 'ruc-transporte.pdf', mtc: 'autorizacion-mtc.pdf' }, pedida: '2027-05-07', estado: 'aprobada', aprobada: { fecha: '2027-05-14', por: 'Patricia Salazar' }, comunicado: 'c1',
+        actividades: ['Visita guiada', 'Taller de cerámica', 'Refrigerio en el parque'], fecha: '2027-05-28', vuelve: '2027-05-28', sale: '8:30 a. m.', regresa: '12:30 p. m.', traslado: 'transporte', proveedor: 'Transportes de Prueba S.A.C.', horas: 1, docs: { accesible: 'bus-con-espacio-y-asistente.pdf', ruc: 'ruc-transporte.pdf', mtc: 'autorizacion-mtc.pdf' }, pedida: '2027-05-07', estado: 'aprobada', aprobada: { fecha: '2027-05-14', por: 'Patricia Salazar' }, comunicado: 'c1',
       },
     ],
     hilos: [
@@ -346,6 +348,35 @@ export function datosIniciales(): Datos {
     viajes: {},
     noVan: {},
     pedidosMovil: [],
+    ordenTemas: {},
+    sesiones: {},
+    temasPedidos: {},
+    conversaciones: [
+      { id: 'cv1', alumno: de('central-P4-A', 14).id, con: '99200001', pide: 'tutor', motivo: 'amigos', estado: 'hecha', creada: '2027-05-04', fecha: '2027-05-05', hora: '10:45 a. m.', lugar: 'Patio o corredor', acuerdos: 'Invitará a dos compañeros a su juego del recreo y me contará cómo le fue.', reserva: 'En el recreo se sienta sin compañía junto al kiosko desde fines de abril.', vuelve: '2027-05-17' },
+      { id: 'cv2', alumno: MATEO, con: '99200001', pide: 'tutor', motivo: 'metas', estado: 'hecha', creada: '2027-04-19', fecha: '2027-04-21', hora: '1:00 p. m.', lugar: 'Biblioteca', acuerdos: 'Leerá diez minutos cada noche y marcará su avance en la agenda.', reserva: 'Se cansa pronto con los textos largos. Conviene mirar cómo lee en clase.' },
+    ],
+    casosPsico: [
+      { id: 'ps7', codigo: 'PSI-2027-0007', alumno: de('central-S3-A', 10).id, abre: '2027-05-14', de: de('central-S3-A', 10).id, pide: 'estudiante', motivo: 'animo', observado: '', citas: [] },
+      { id: 'ps6', codigo: 'PSI-2027-0006', alumno: de('central-P6-B', 12).id, abre: HOY_INICIAL, de: tutor('central-P6-B'), pide: 'tutor', motivo: 'amigos', observado: 'Desde hace tres semanas no quiere hacer trabajos en grupo y dos veces salió del salón llorando.', intento: 'Conversamos el 6 y el 12 de mayo y cambié los grupos.', citas: [] },
+      {
+        id: 'ps5', codigo: 'PSI-2027-0005', alumno: de('central-S1-A', 6).id, abre: '2027-04-26', de: tutor('central-S1-A'), pide: 'tutor', motivo: 'animo', observado: 'Dejó de participar desde la segunda semana de abril y en el recreo se queda en el aula.', intento: 'Conversación el 21 de abril y llamada a su casa.',
+        permiso: { si: true, fecha: '2027-04-27', por: apo('central-S1-A', 6) },
+        citas: [{ id: 'ct1', fecha: '2027-04-30', hora: '10:00 a. m.', estado: 'hecha', nota: 'Primera entrevista. Se siente fuera del grupo desde el cambio de sección. Acordamos dos actividades.' }, { id: 'ct2', fecha: '2027-05-10', hora: '10:00 a. m.', estado: 'hecha', nota: 'Cumplió una de las dos actividades y volvió al taller de música.' }, { id: 'ct3', fecha: '2027-05-18', hora: '11:00 a. m.', estado: 'acordada' }],
+        aula: { texto: 'Darle un papel claro en los trabajos de grupo y saludarle por su nombre al entrar.', fecha: '2027-05-10' }, casa: { texto: 'Conversar cada noche cinco minutos sobre algo bueno del día, sin pantallas.', fecha: '2027-05-10' },
+      },
+      {
+        id: 'ps4', codigo: 'PSI-2027-0004', alumno: de('central-S4-B', 8).id, abre: '2027-04-05', de: tutor('central-S4-B'), pide: 'tutor', motivo: 'animo', observado: 'Se duerme en clase casi todos los días y bajó de peso desde marzo, según su mamá.', intento: 'Reunión con la familia el 2 de abril.',
+        permiso: { si: true, fecha: '2027-04-06', por: apo('central-S4-B', 8) }, citas: [{ id: 'ct4', fecha: '2027-04-08', hora: '9:00 a. m.', estado: 'hecha', nota: 'Entrevista con estudiante y su mamá. Necesita evaluación de salud.' }],
+        aula: { texto: 'Permitirle salir a tomar aire. No exponerle si se queda dormido.', fecha: '2027-04-08' }, salud: { centro: 'Centro de Salud Mental Comunitario de Prueba, San Borja', motivo: 'Evaluar sueño y alimentación, y orientar a su familia.', fecha: '2027-04-08', fue: '2027-04-16', avances: [{ fecha: '2027-04-16', texto: 'Tiene citas cada quince días. Asiste con su mamá.', por: 'Teresa Valdez' }] },
+      },
+      { id: 'ps3', codigo: 'PSI-2027-0003', alumno: de('central-P5-B', 9).id, abre: '2027-03-22', de: tutor('central-P5-B'), pide: 'tutor', motivo: 'casa', observado: 'Llegó varias veces sin tarea y dijo que extraña a su papá, que viajó por trabajo.', intento: 'Conversación y nota en la agenda.', permiso: { si: true, fecha: '2027-03-23', por: apo('central-P5-B', 9) }, citas: [{ id: 'ct5', fecha: '2027-03-26', hora: '9:30 a. m.', estado: 'hecha', nota: 'Se adapta bien. Llaman al papá tres veces por semana.' }], cierra: { fecha: '2027-04-23', motivo: 'Retomó sus tareas y su ánimo habitual.' } },
+    ],
+    pedagogicos: [],
+    planes: [],
+    saei: {
+      resolucion: 'RD-2027-0011', fecha: '2027-03-10', ugel: '2027-03-12', miembros: [{ dni: '99300006', funcion: 'Profesional de apoyo' }, { dni: '99300005', funcion: 'Auxiliar de educación' }],
+      actividades: [{ id: 'as3', tipo: 'docentes', tema: 'Cómo dar instrucciones por pasos', fecha: '2027-04-22', por: 'Teresa Valdez' }, { id: 'as2', tipo: 'direccion', tema: 'Barreras del local: gradas y ruido', fecha: '2027-04-08', por: 'Teresa Valdez' }, { id: 'as1', tipo: 'sensibiliza', tema: 'Todos aprendemos distinto, con familias', fecha: '2027-03-19', por: 'Teresa Valdez' }],
+    },
     movimientos: [
       { id: 'k1', alumno: MATEO, detalle: 'Almuerzo del día', fecha: '2027-05-14', hora: '1:05 p. m.', monto: -9 },
       { id: 'k2', alumno: MATEO, detalle: 'Recarga con Yape', fecha: '2027-05-13', hora: '8:40 p. m.', monto: 50 },

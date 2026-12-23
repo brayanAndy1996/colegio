@@ -3,6 +3,7 @@ import { INICIO_CLASES, azar, diaSemana, elegir, enumerar, esLectivo, fechaMedia
 import { AREAS, CUENTAS_DOCENTE, GRADO, empleado } from './catalogo.ts'
 import { avisar, falla, nuevoId } from './acciones.ts'
 import { BANCO, BANCO_SECUNDARIA } from './banco.ts'
+import { ajustesDe } from './inclusion.ts'
 import { ROSA } from './poblacion.ts'
 import { alumnoPor, asistio, docenteId, escalaDe, gradoDe, horarioDe, lista, marcaDe, memo, NOTA_MINIMA, nombreCorto, periodos, seccionPor, seccionesDocente, todasSecciones } from './reglas.ts'
 import type { Alumno, ClaseTarea, Datos, Entrega, Rol, Seccion, Tarea } from './tipos.ts'
@@ -69,10 +70,12 @@ export const tareasDe = (d: Datos, a: Alumno): Tarea[] => deSeccion(d, a.seccion
 
 // ---------- Plazos y entregas ----------
 /** Quien faltó con justificación el día de la entrega tiene un día de clase más desde que vuelve. */
-export function plazoDe(d: Datos, t: Tarea, a: Alumno): { vence: string; extra: boolean } {
+export function plazoDe(d: Datos, t: Tarea, a: Alumno): { vence: string; extra: boolean; apoyo?: boolean } {
   // Dirección autorizó postergar sus evaluaciones: lo que vencía en esas fechas se entrega al volver
   const pr = d.prorrogas.find((x) => x.alumno === a.id && x.modo === 'postergar' && t.vence >= x.desde && t.vence <= x.hasta)
   if (pr) return { vence: masLectivos(pr.hasta, 1), extra: true }
+  // Quien tiene «más tiempo» entre sus apoyos cuenta con un día de clase adicional
+  if (claseDe(t) === 'tarea' && ajustesDe(d, a.id).includes('tiempo') && (t.vence > d.hoy || marcaDe(d, a, t.vence)?.e !== 'justificada')) return { vence: masLectivos(t.vence, 1), extra: true, apoyo: true }
   if (t.vence > d.hoy || marcaDe(d, a, t.vence)?.e !== 'justificada') return { vence: t.vence, extra: false }
   let f = t.vence
   for (let k = 0; k < 40; k++) { f = sumarDias(f, 1); if (esLectivo(f) && (f > d.hoy || asistio(marcaDe(d, a, f)))) break }

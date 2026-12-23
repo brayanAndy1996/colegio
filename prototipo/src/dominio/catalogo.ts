@@ -57,6 +57,7 @@ export const PERSONAL: Empleado[] = [
   e('99300003', 'Rocío', 'Valdivia Paz', 'topico', 'Enfermera de tópico'),
   e('99300004', 'Óscar', 'Pumacahua Ríos', 'porteria', 'Portería de la Sede Central'),
   e('99300005', 'Elsa', 'Cruz Palma', 'docente', 'Auxiliar de educación, Sede Central'),
+  e('99300006', 'Teresa', 'Valdez Ruiz', 'psicologia', 'Psicóloga'),
 ]
 /** Personas de fuera que dan un servicio al colegio: tienen cuenta, pero no son su personal. */
 export const TERCEROS: Empleado[] = [

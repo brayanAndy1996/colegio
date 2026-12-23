@@ -14,6 +14,7 @@ import {
   aulasUsadas, clave2028, confirmarSecciones, contratar, cuadro2028, estadoHorario2028, guardarHorario2028, medirGrado, nomina2028, pasosPlan, plazasPorCubrir, prepararHorario2028, problema2028, problemasSecciones, proyeccion,
 } from './plan.ts'
 import { bancoSiguiente } from './textos.ts'
+import { ajuste, ajustesDe } from './inclusion.ts'
 import type { Alumno, Curso, Datos, NivelDx, Seccion } from './tipos.ts'
 
 /** Las semanas de gestión empiezan el primer día hábil de marzo. */
@@ -38,7 +39,7 @@ export function completarRecuperacion(d: Datos, por: string): [Datos, number] {
 
 // Información para el docente del año siguiente (Anexo 3 de la norma): se entrega a dirección antes de terminar el año
 export const desdeInforme = (d: Datos) => fechasCierre(d, periodos(d).length - 1).abre
-export const apoyosDe = (d: Datos, a: Alumno) => { const s = saludDe(d, a); return [a.nee ? 'Requiere apoyos educativos' : '', s.condiciones, s.alergias ? `Alergia: ${s.alergias}` : ''].filter(Boolean) }
+export const apoyosDe = (d: Datos, a: Alumno) => { const s = saludDe(d, a); const l = ajustesDe(d, a.id).map((x) => ajuste(x).t.toLowerCase()); return [l.length ? `Apoyos: ${enumerar(l)}` : a.nee ? 'Requiere apoyos educativos' : '', s.condiciones, s.alergias ? `Alergia: ${s.alergias}` : ''].filter(Boolean) }
 /** Recomendación que propone el sistema con los datos del año. El docente la corrige. */
 export function sugerencia(d: Datos, a: Alumno): string {
   const r = resumenAnio(d, a)
@@ -211,12 +212,13 @@ export function abrirAnio(d: Datos, por: string): Datos {
   const { previo: _, ...antes } = d
   const base: Datos = {
     ...d, anio: 2028, curso, previo: { ...antes, avisos: [], borradores: {} }, pagos, cambios,
-    corr: { ...d.corr, tra: 1, rec: 1, rat: 1, inc: 1, bec: 1, acu: 1, dev: 1, res: 1, vis: 1, acc: 1, rd: 1 },
+    corr: { ...d.corr, tra: 1, rec: 1, rat: 1, inc: 1, bec: 1, acu: 1, dev: 1, res: 1, vis: 1, acc: 1, rd: 1, psi: 1 },
     alumnos: d.alumnos.filter((a) => nomina[a.id]), postulaciones: d.postulaciones.filter((p) => p.anio === 2028), ratificaciones: {},
     asistencia: {}, tomas: {}, justificaciones: [], notas: {}, registros: {}, cierres: {}, comentarios: {}, recibidas: {}, rectificaciones: [], siagieNotas: {}, recuperacion: {}, horarios: [], borradores: {}, tareas: [], entregas: {},
     anulados: {}, becas: d.becas.filter((b) => nomina[b.alumno] && b.estado === 'aprobada' && (!b.hasta || b.hasta >= '2028')), acuerdos: [], depositos: [], devoluciones: d.devoluciones.filter((x) => x.estado === 'por pagar'), gestiones: [], recordatorios: {},
     comunicados: [{ id: 'n28', de: '99300002', cargo: 'Dirección', para: { tipo: 'colegio' }, tipo: 'importante', titulo: 'Empieza el año 2028', cuerpo: `Las clases empiezan el ${fechaMedia(INICIO_CLASES[2028])}, a las 8:00 a. m. En la app ya está la sección, el horario y la carpeta de cada estudiante. ¡Los esperamos!`, fecha: d.hoy, hora: '9:00 a. m.' }],
     lecturas: {}, respuestas: {}, firmas: {}, visitas: [], hilos: [], saltos: [], atenciones: [], medicinas: [], dosis: [], accidentes: d.accidentes.filter((x) => !x.cerrado && nomina[x.alumno]), contagios: [], campanas: [], recojos: Object.fromEntries(Object.entries(d.recojos).filter(([k]) => nomina[k])), restricciones: d.restricciones.filter((x) => nomina[x.alumno] && x.estado !== 'levantada'), retiros: [], salieron: {}, esperas: {}, puertas: {}, avisos: d.avisos.slice(0, 30), tramites: d.tramites.filter((t) => ['recibido', 'en proceso'].includes(t.estado) && nomina[t.alumno]), incidencias: d.incidencias.filter((i) => i.estado !== 'cerrada'), meritos: [], condicionales: {}, seguimientos: [], retornos: {}, salidas: [], siagieAsistencia: {},
+    ordenTemas: {}, sesiones: {}, temasPedidos: {}, conversaciones: [], casosPsico: d.casosPsico.filter((c) => nomina[c.alumno] && !c.cierra).map((c) => ({ ...c, citas: c.citas.filter((x) => x.estado !== 'acordada') })), pedagogicos: d.pedagogicos.filter((x) => nomina[x.alumno]), planes: d.planes.filter((x) => nomina[x.alumno]), saei: null,
     observaciones: [], colegiados: [], mejoras: d.mejoras.filter((x) => !x.hecha), reportes: [], motivosRetiro: {}, censos: {}, metas: Object.fromEntries(Object.entries(d.metas).map(([k, m]) => [k, { v: m!.v, cambios: [] }])), licencias: [], coberturas: {}, actividades: {}, suplencias: [], regularizaciones: [], partes: {}, marcaciones: {}, reservas: [], prestamos: d.prestamos.filter((p) => p.estado === 'perdido' && nomina[p.alumno]), colaLibros: [], recomendados: [], devueltos: {}, textosPrestados: {}, pedidosTexto: [], banco: bancoSiguiente(d), donados: {}, devolucionTextos: {}, restaurados: {}, bajaTextos: {}, siagieTextos: {}, textosUgel: {}, menus: {}, almuerzos: {}, prorrogas: [], supervisiones: [], quejasComida: d.quejasComida.filter((x) => !x.atendida), entregasPae: {}, consumoPae: {}, viajes: {}, noVan: {}, pedidosMovil: [], moviles: d.moviles.map((m) => ({ ...m, alumnos: m.alumnos.filter((x) => nomina[x]), en: Object.fromEntries(Object.entries(m.en).filter(([x]) => nomina[x])) })), nominas: {}, carpetas: d.carpetas, diagnostico: {}, informes: {}, revision: {},
   }
   let r: Datos = base

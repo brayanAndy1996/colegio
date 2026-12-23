@@ -34,6 +34,16 @@ function persona(c: string, grado: GradoId, sede: string, n: number, anio: numbe
   return { sexo, nombres: elegir(sexo === 'F' ? NINAS : NINOS, `no${c}`), apellidos: `${p} ${m}`, nacimiento, apoderado }
 }
 
+/** Tipos de discapacidad que pide el Anexo 2 de la norma del año escolar. "Otra" incluye condiciones del neurodesarrollo y del aprendizaje. */
+export type Condicion = 'intelectual leve' | 'intelectual moderada' | 'física' | 'TEA nivel 1' | 'TEA nivel 2' | 'baja visión' | 'hipoacusia' | 'otra'
+/** Estudiantes de ejemplo que ya tienen un plan educativo personalizado: sección, puesto en la lista y condición. */
+const CON_PLAN: [string, number, Condicion][] = [
+  ['central-P4-A', 6, 'TEA nivel 1'], ['central-I5-A', 5, 'hipoacusia'], ['central-S2-B', 9, 'baja visión'], ['central-P5-A', 10, 'otra'], ['central-P3-A', 12, 'hipoacusia'], ['central-P2-B', 7, 'intelectual leve'], ['central-S4-A', 11, 'física'], ['central-P6-A', 4, 'TEA nivel 1'],
+  ['norte-P3-A', 8, 'TEA nivel 2'], ['norte-I4-A', 3, 'TEA nivel 1'], ['norte-S1-A', 5, 'intelectual leve'], ['sur-P5-A', 6, 'intelectual moderada'], ['sur-S3-A', 9, 'hipoacusia'],
+]
+/** Alumno → su condición. */
+export const CONDICION: Record<string, Condicion> = {}
+
 function crear() {
   const alumnos: Alumno[] = []
   const apoderados: Record<string, Apoderado> = { [ROSA.dni]: ROSA }
@@ -54,7 +64,10 @@ function crear() {
       n++
       const p = persona(`${s.id}#${k}`, s.grado, s.sede, n, 2027, String(98500000 + n))
       apoderados[p.apoderado.dni] = p.apoderado
-      alumnos.push(base(String(99500000 + n), p.nombres, p.apellidos, p.sexo, p.nacimiento, s.id, p.apoderado.dni, n))
+      const id = String(99500000 + n)
+      const c = CON_PLAN.find((x) => x[0] === s.id && x[1] === k)
+      if (c) CONDICION[id] = c[2]
+      alumnos.push({ ...base(id, p.nombres, p.apellidos, p.sexo, p.nacimiento, s.id, p.apoderado.dni, n), ...(c && c[2] !== 'otra' ? { nee: true } : {}) })
     }
   }
   return { alumnos, apoderados }

@@ -26,8 +26,10 @@ import * as N from '../dominio/bienes'
 import * as C from '../dominio/comedor'
 import * as M from '../dominio/movilidad'
 import * as Q from '../dominio/tramites'
+import * as I from '../dominio/inclusion'
+import { casoPor } from '../dominio/tutoria'
 import { docsMovil } from '../dominio/recojo'
-import type { Gravedad, Nivel, Reclamo, Reporte } from '../dominio/tipos'
+import type { Firmas, Gravedad, Nivel, QuienFirma, Reclamo, Reporte, TipoBarrera } from '../dominio/tipos'
 import { QrEjemplo } from './QrEjemplo'
 import { Leyenda, Semana } from './Semana'
 import { Hoja, Nota } from './ui'
@@ -70,13 +72,18 @@ export type Doc = { archivo?: boolean } & (
   | { tipo: 'accidente'; id: string }
   | { tipo: 'trayectoria'; alumno: string }
   | { tipo: 'reclamo'; reclamo: Reclamo }
+  | { tipo: 'informe-pedagogico'; id: string }
+  | { tipo: 'plan-personal'; alumno: string; id?: string }
+  | { tipo: 'derivacion'; id: string }
 )
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', merito: 'Constancia de orden de mérito', resolucion: 'Resolución directoral', 'mis-datos': 'Datos que guarda el colegio', 'resolucion-traslado': 'Resolución de traslado', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', informe: 'Informe de gestión', 'reporte-texto': 'Reporte de pérdida de textos', 'ficha-banco': 'Ficha resumen del Banco del Libro', 'ficha-baja': 'Ficha de baja', 'acta-inventario': 'Acta de inventario', 'acta-supervision': 'Acta de supervisión', 'acta-raciones': 'Acta de entrega y recepción', 'relacion-movilidad': 'Relación de alumnos', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente', 'constancia-trabajo': 'Constancia de trabajo', 'ficha-observacion': 'Ficha de la visita', 'contrato-suplencia': 'Contrato de suplencia',
+  'informe-pedagogico': 'Informe pedagógico', 'plan-personal': 'Plan educativo personalizado', derivacion: 'Ficha de derivación', libreta: 'Informe de progreso', informe: 'Informe de gestión', 'reporte-texto': 'Reporte de pérdida de textos', 'ficha-banco': 'Ficha resumen del Banco del Libro', 'ficha-baja': 'Ficha de baja', 'acta-inventario': 'Acta de inventario', 'acta-supervision': 'Acta de supervisión', 'acta-raciones': 'Acta de entrega y recepción', 'relacion-movilidad': 'Relación de alumnos', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente', 'constancia-trabajo': 'Constancia de trabajo', 'ficha-observacion': 'Ficha de la visita', 'contrato-suplencia': 'Contrato de suplencia',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="min-w-0 text-muted">{k}</span><span className="max-w-[65%] shrink-0 text-right font-semibold">{v || '—'}</span></p>
+
+const Parte = ({ t, children }: { t: string; children: ReactNode }) => <section className="mt-3"><p className="font-bold">{t}</p>{children}</section>
 
 export function Documento({ doc, cerrar }: { doc: Doc | null; cerrar: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -131,7 +138,6 @@ function Contenido({ doc }: { doc: Doc }) {
     const niveles = NIVELES.filter((n) => d.config.niveles[n])
     const secs = secciones2028(d)
     const aforos = (n: Nivel) => [...new Set(secs.filter((s) => GRADO[s.grado].nivel === n).map((s) => s.aforo))].sort((x, y) => x - y).join(' o ')
-    const Parte = ({ t, children }: { t: string; children: ReactNode }) => <section className="mt-3"><p className="font-bold">{t}</p>{children}</section>
     return (
       <>
         {cab('Año escolar 2028')}
@@ -396,7 +402,6 @@ function Contenido({ doc }: { doc: Doc }) {
   if (doc.tipo === 'trayectoria') {
     const t = trayectoria(actual, doc.alumno)
     const x = t.antes
-    const Parte = ({ t, children }: { t: string; children: ReactNode }) => <section className="mt-3"><p className="font-bold">{t}</p>{children}</section>
     return (
       <>
         {cab('Información para el docente de 2028')}
@@ -411,6 +416,57 @@ function Contenido({ doc }: { doc: Doc }) {
         <Parte t="Apoyos y cuidados">{t.condicional && <p className="font-semibold text-peach-700">Matrícula condicional. {t.condicional}.</p>}{t.apoyos.length ? t.apoyos.map((y) => <p key={y}>{y}</p>) : !t.condicional && <p className="text-muted">Ninguno registrado.</p>}</Parte>
         {x && <Parte t="Recomendaciones para 2028"><p>{x.recomienda ?? 'Su docente de 2027 no dejó recomendaciones.'}</p></Parte>}
         <p className="mt-3 text-muted">Uso interno del docente y del equipo directivo. No se comparte con otras familias.</p>
+      </>
+    )
+  }
+  const firmas = (por: string, f: Firmas) => <Parte t="Firmas"><Linea k="Docente o tutor" v={nombreCorto(empleado(por)!)} />{(Object.keys(I.FIRMA) as QuienFirma[]).map((q) => <div key={q}><Linea k={I.FIRMA[q]} v={f[q] ? `${f[q]!.por}, ${fechaCorta(f[q]!.fecha)}` : 'Por firmar'} />{f[q]?.nota && <p className="text-xs">Agregó: {f[q]!.nota}</p>}</div>)}</Parte>
+  const apoyos = (l: string[]) => (Object.keys(I.GRUPO_AJUSTE) as I.GrupoAjuste[]).map((g) => { const x = l.filter((y) => I.ajuste(y).g === g); return x.length > 0 && <p key={g} className="mt-1"><span className="text-muted">{I.GRUPO_AJUSTE[g]}:</span> {x.map((y) => I.ajuste(y).t.toLowerCase()).join('; ')}.</p> })
+  if (doc.tipo === 'informe-pedagogico') {
+    const x = I.pedagogicos(d).find((y) => y.id === doc.id)!
+    const a = alumnoPor(d, x.alumno)!
+    return (
+      <>
+        {cab(`Año escolar ${x.fecha.slice(0, 4)} · partes del Anexo 1 de la norma`)}
+        <Linea k="Estudiante" v={`${a.nombres} ${a.apellidos}`} /><Linea k="Grado y sección" v={dondeEstudia(d, a)} /><Linea k="Fecha" v={fechaDoc(x.fecha)} /><Linea k="Motivo" v={x.motivo === 'alerta' ? 'Señales de alerta' : 'Seguimiento'} /><Linea k="Diagnóstico" v={x.diagnostico === 'si' ? x.cual : x.diagnostico === 'proceso' ? 'En proceso' : 'No tiene'} />
+        <Parte t="Fortalezas e intereses"><p>{x.fortalezas}</p></Parte>
+        <Parte t="Lo que se observa en el aula">{I.OBSERVA.map((o) => <div key={o.id} className="border-b border-dashed border-separator py-0.5"><p className="flex justify-between gap-3"><span className="text-muted">{o.t}</span><b className="shrink-0">{{ si: 'Sí', 'a veces': 'A veces', no: 'No' }[x.observa[o.id].v]}</b></p>{x.observa[o.id].v !== 'si' && <p className="text-xs">{x.observa[o.id].nota}</p>}</div>)}</Parte>
+        <Parte t="Barreras del entorno">{(Object.keys(I.BARRERA) as TipoBarrera[]).filter((b) => x.barreras[b]?.trim()).map((b) => <p key={b}><span className="text-muted">{I.BARRERA[b].t}:</span> {x.barreras[b]}</p>)}</Parte>
+        {x.familia && <Parte t="Su familia"><p>{x.familia}</p></Parte>}
+        <Parte t="Áreas donde necesita apoyo">{x.desafios.map((y) => <p key={y.area}><b>{y.area}.</b> Hoy: {y.logra} Apoyo: {y.apoyo}</p>)}</Parte>
+        <Parte t="Conclusión"><p>{x.conclusiones}</p></Parte>
+        <Parte t="Apoyos desde el primer día">{apoyos(x.ajustes)}</Parte>
+        <Parte t="Qué sigue"><p>{x.pep ? `Necesita un plan personalizado, desde el ${fechaDoc(x.inicia!)}.` : 'Sigue con estos apoyos y se vuelve a revisar.'}{x.externo.length > 0 && ` Se orienta a la familia hacia: ${x.externo.join('; ').toLowerCase()}.`}</p>{x.compromisos && <p className="mt-1">{x.compromisos}</p>}</Parte>
+        {firmas(x.por, x.firmas)}
+      </>
+    )
+  }
+  if (doc.tipo === 'plan-personal') {
+    const x = (doc.id && d.planes.find((y) => y.id === doc.id)) || I.planDe(d, doc.alumno)!
+    const a = alumnoPor(d, doc.alumno)!
+    return (
+      <>
+        {cab(`Del ${fechaDoc(x.desde)} al ${fechaDoc(x.hasta)}`)}
+        <Linea k="Estudiante" v={`${a.nombres} ${a.apellidos}`} /><Linea k="Grado y sección" v={dondeEstudia(d, a)} />
+        <Parte t="Metas">{x.metas.map((m) => <p key={m.meta} className="mt-1"><b>{m.area}.</b> {m.meta}. <span className="text-muted">Se verá así: {m.como.charAt(0).toLowerCase() + m.como.slice(1)}.</span></p>)}</Parte>
+        <Parte t="Apoyos">{apoyos(x.ajustes)}</Parte>
+        <Parte t="Cómo se evalúa"><p>Con criterios ajustados a este plan. La libreta indica los apoyos que recibió. Se revisa al cerrar cada {d.config.periodo}.</p></Parte>
+        {Object.keys(x.revisiones).length > 0 && <Parte t="Revisiones">{Object.entries(x.revisiones).map(([per, r]) => <p key={per}><b>{nombrePeriodo(d, Number(per))}:</b> {r.texto}</p>)}</Parte>}
+        {firmas(x.por, x.firmas)}
+      </>
+    )
+  }
+  if (doc.tipo === 'derivacion') {
+    const c = casoPor(d, doc.id)!
+    const a = alumnoPor(d, c.alumno)!
+    const s = c.salud!
+    return (
+      <>
+        {cab(fechaDoc(s.fecha))}
+        <Linea k="Para" v={s.centro} /><Linea k="Estudiante" v={`${a.nombres} ${a.apellidos}`} /><Linea k="DNI" v={a.id} /><Linea k="Nacimiento" v={fechaDoc(a.nacimiento)} /><Linea k="Grado" v={dondeEstudia(d, a)} /><Linea k="Quien le acompaña" v={(() => { const p = apoderadoPor(d, a.apoderado)!; return `${p.nombres} ${p.apellidos}, ${p.celular}` })()} />
+        <Parte t="Para qué se deriva"><p>{s.motivo}</p></Parte>
+        <Parte t="Pedimos al centro"><p>Una constancia de atención y, si la familia está de acuerdo, recomendaciones para el aula.</p></Parte>
+        <p className="mt-3 text-muted">Es información de salud. La lleva la familia en sobre cerrado.</p>
+        {firma('99300006')}
       </>
     )
   }
@@ -559,6 +615,7 @@ function Contenido({ doc }: { doc: Doc }) {
         })}
         <div className="mt-3"><Linea k="Conducta" v={fin ? `${notaConducta(d, a, doc.periodo) ?? '—'} · anual ${conductaAnual(d, a) ?? '—'}` : notaConducta(d, a, doc.periodo)} />{cn?.pub && cn.rec && <p className="text-xs">{cn.rec}</p>}{pr !== null && <Linea k="Promedio" v={pr.toFixed(1)} />}<Linea k="Asistencia" v={`${r.pct}% · ${r.tardanza} tardanzas · ${r.falta} faltas`} /></div>
         {comentario && <p className="mt-3"><b>Comentario de tutoría:</b> {comentario}</p>}
+        {(() => { const y = I.apoyosLibreta(d, a, doc.periodo); return y && <div className="mt-3"><p className="font-bold">Apoyos educativos que recibió</p>{apoyos(y.ajustes)}{y.texto && <p className="mt-1">{y.texto}</p>}</div> })()}
         {fin && <p className="mt-3 rounded bg-lav-50 p-2"><b>Situación final:</b> {fin.estado === 'promovido' ? (siguienteDe(d, a) ? `promovido a ${siguienteDe(d, a)!.nombre}` : 'concluyó la secundaria') : SITUACION[fin.estado].t.toLowerCase()}{fin.areas.length ? ` en ${fin.areas.join(', ')}` : ''}{fin.cargo ? `, con ${fin.cargo} por subsanar` : ''}{fin.condicional ? '. Matrícula 2028 condicional por conducta' : ''}. Criterio provisional.</p>}
         {lit && <p className="mt-2 text-xs text-muted">{Object.entries(LETRA_TEXTO).map(([k, v]) => `${k}: ${v.toLowerCase()}`).join(' · ')}</p>}
         {firma(s.tutor)}

@@ -14,11 +14,12 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 
 | Perfil | Qué hace |
 | --- | --- |
-| Familia | Postula, pide almuerzos y un lugar en la movilidad, sigue la ruta, reserva libros, cuida los textos prestados, paga, pide becas y acuerdos de pago, confirma la ficha de salud, envía medicinas con receta, decide quién recoge cada día, justifica faltas, firma permisos, responde consultas, escribe a los docentes, ve notas y tareas, decide sobre las fotos, pide constancias, reclama |
-| Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, reporta un hecho a dirección, usa el carné, la biblioteca y el comedor |
-| Docente | Toma asistencia, recomienda lecturas, recibe los textos y cuida los bienes de su aula, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, marca su asistencia, pide licencias, reemplaza a quien falta, mira su clase con las rúbricas, cumple compromisos y visita a colegas, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar. Ve qué hacer ante una alerta de salud, no la historia |
+| Familia | Da su permiso para psicología, firma el informe pedagógico y el plan personalizado, postula, pide almuerzos y un lugar en la movilidad, sigue la ruta, reserva libros, cuida los textos prestados, paga, pide becas y acuerdos de pago, confirma la ficha de salud, envía medicinas con receta, decide quién recoge cada día, justifica faltas, firma permisos, responde consultas, escribe a los docentes, ve notas y tareas, decide sobre las fotos, pide constancias, reclama |
+| Alumno (cuenta propia desde 1.° de secundaria) | Pide conversar con su tutor o con psicología, propone temas de tutoría, entrega tareas, ve notas y horario, reporta un hecho a dirección, usa el carné, la biblioteca y el comedor |
+| Docente | Lleva la hora de tutoría, conversa con sus estudiantes, deriva a psicología, prepara apoyos y planes personalizados, toma asistencia, recomienda lecturas, recibe los textos y cuida los bienes de su aula, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, marca su asistencia, pide licencias, reemplaza a quien falta, mira su clase con las rúbricas, cumple compromisos y visita a colegas, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar. Ve qué hacer ante una alerta de salud, no la historia |
 | Secretaría | Matricula, presta libros y textos, atiende averías, revisa documentos, prepara constancias y certificados, cambia datos de la ficha, emite libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, aprueba retiros antes de hora, lleva los legajos del personal, envía su asistencia mensual, marca lo registrado en SIAGIE |
-| Dirección | Firma documentos, decide exoneraciones y evaluaciones fuera de fecha, ve indicadores, fija metas, informa a familias, docentes y promotoría, prepara el censo, abre el inventario y aprueba bajas, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, visita las aulas y retroalimenta, cubre a los docentes que faltan, responde licencias, contrata suplentes, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
+| Dirección | Forma el equipo de apoyo, firma informes y planes, sigue los pasos ante un riesgo, firma documentos, decide exoneraciones y evaluaciones fuera de fecha, ve indicadores, fija metas, informa a familias, docentes y promotoría, prepara el censo, abre el inventario y aprueba bajas, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, visita las aulas y retroalimenta, cubre a los docentes que faltan, responde licencias, contrata suplentes, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
+| Psicología | Atiende casos con permiso de la familia, guarda notas reservadas, recomienda al aula y a la casa, deriva a un centro de salud y asesora en inclusión |
 | Tópico | Lleva la historia de enfermería, da medicinas, atiende, deriva emergencias, aísla contagios, organiza campañas y revisa el botiquín |
 | Portería | Registra ingresos tarde, cuenta a quienes llegan en movilidad, entrega a cada alumno y cuida a quien nadie recogió |
 | Comedor | En el privado sirve almuerzos, vende en el kiosko y responde a la supervisión. En el público recibe y reparte las raciones con el comité |
@@ -647,6 +648,56 @@ Pasos de un documento: la familia lo pide → secretaría lo prepara u observa �
 | Cualquiera comprueba un documento con su código y el DNI. Si uno no coincide, no se muestra ningún dato | Colegio |
 | Constancias en 1 y 2 días hábiles, orden de mérito y evaluaciones en 3, exoneraciones en 5 | Colegio |
 
+### 5.10. Tutoría y psicología
+
+Pasos de un caso: tutoría cuenta lo que vio → la familia da su permiso → psicología cita, guarda su nota y recomienda → si hace falta, deriva a un centro de salud → seguimiento mensual → cierre.
+
+| Regla | Origen |
+| --- | --- |
+| Dos horas semanales de tutoría en primaria y secundaria, dentro del horario. En inicial va en toda la jornada | Oficial, RVM 212-2020-MINEDU, 5.2.4.2 y anexo 2 [111] |
+| La tutoría trabaja tres dimensiones: personal, social y de los aprendizajes. No lleva nota | Oficial, 5.2.2 y 5.2.4.2 [111] |
+| Los estudiantes dicen de qué quieren conversar y su tutor puede atender algo que no estaba planeado | Oficial, 5.2.5.3 y 5.2.4.2 [111] |
+| Cada taller dura dos semanas. Los pedidos se cuentan sin nombres | Colegio. Los temas de la lista son propuesta nuestra |
+| La conversación individual se hace a la vista de otras personas adultas y se comunica a dirección y a la familia | Oficial, 5.2.4.1 [111] |
+| La información que da la familia se protege | Oficial, 5.2.4.4 [111] |
+| La familia lee el acuerdo. La nota reservada queda entre quien conversó y psicología. Si la pidió el estudiante, la familia no ve el tema | Colegio, a partir de la anterior |
+| «Conviene acercarse» usa hechos: faltas, notas, visitas a tópico y casos abiertos. No es un diagnóstico y solo lo ve su tutor | Colegio |
+| Al derivar se cuentan hechos y qué se hizo antes. El sistema no acepta que se escriba un diagnóstico | Colegio |
+| La atención de psicología necesita consentimiento informado | Oficial del gremio, Código de Ética, art. 27 [114]; en menores, con sus padres |
+| La primera escucha que pide el propio estudiante no espera el permiso; para seguir, sí | Colegio; falta confirmarlo con el área legal |
+| Las notas de psicología son secreto profesional: no salen de esa cuenta, ni siquiera para dirección | Oficial del gremio, art. 21 y 69 [114] |
+| El secreto cede si hay riesgo para la vida o el bienestar. Eso se dice antes de empezar | Oficial del gremio, art. 21 y 69 [114] |
+| Ante un riesgo no se espera el permiso: no dejarle sin compañía, llamar a la familia, pedir atención de salud, entregarle en buenas manos y acordar cómo vuelve. Cada paso guarda hora y persona | Colegio, a partir de las recomendaciones del Minsa [116]; falta el protocolo oficial |
+| Si el peligro puede venir de su casa, no se avisa a esa familia: se pide protección | Colegio, en línea con los protocolos de 5.3 |
+| Los avisos al celular no llevan detalles | Colegio |
+| Quien recibe atención fuera tiene seguimiento de su tutor | Oficial, 5.2.4.1 [111]; el plazo de un mes es nuestro |
+| El colegio previene el suicidio y coordina con salud. Línea 113, opción 5, a la vista de estudiantes y familias | Oficial, DS 011-2025-SA [115] |
+| Cada colegio debe contar con un profesional de psicología, de manera progresiva | Prensa sobre la Ley 31902 [117] |
+
+### 5.11. Educación inclusiva
+
+Pasos: quien tiene el aula o la tutoría hace el informe pedagógico → los apoyos empiezan ese día → firman familia, dirección y equipo de apoyo → plan personalizado → revisión en cada cierre → la libreta lleva los apoyos.
+
+| Regla | Origen |
+| --- | --- |
+| No se restringe la matrícula por discapacidad, trastornos del aprendizaje ni condiciones del neurodesarrollo | Oficial, norma del año escolar 2027, 5.2 [32] |
+| El informe pedagógico lleva las partes del Anexo 1: fortalezas, once puntos de observación, barreras, áreas, conclusiones, ajustes, derivación y firmas | Oficial, Anexo 1 [32] |
+| No hace falta un diagnóstico: el informe sirve también para señales de alerta | Oficial, Anexo 1 [32] |
+| La barrera está en el entorno: de acceso, de actitud, de enseñanza o de organización | Oficial, RVM 041-2024-MINEDU, 5.2.1 d) [113] |
+| Los ajustes empiezan de inmediato, mientras se prepara el plan | Oficial, Anexo 1, 4.1 [32] |
+| Primero el informe o la evaluación, después el plan personalizado | Oficial, 5.1 e) [113] |
+| El plan tiene hasta cuatro metas y vale con la firma de la familia y dirección | Colegio |
+| La evaluación se ajusta al plan, y la libreta dice qué apoyos recibió | Oficial, DS 007-2021-MINEDU, art. 22 [112] y RVM 094-2020-MINEDU [105] |
+| «Más tiempo» da un día de clase más en las tareas | Colegio |
+| Los demás docentes ven cómo apoyar, no el informe ni el diagnóstico. Secretaría solo sabe que requiere apoyos | Colegio, por acceso mínimo [104] |
+| Al terminar el año, los apoyos pasan al docente siguiente | Oficial, Anexo 3 [32] |
+| En marzo los apoyos siguen mientras se actualiza el plan | Colegio |
+| Cada colegio forma el equipo de apoyo (SAEI): resolución de dirección, al menos dos personas y envío a la UGEL | Oficial, 5.2.1.1 y 5.2.1.3 [113] |
+| Una reunión con docentes y dos asesorías a dirección por trimestre | Oficial, 5.2.1 c) [113] |
+| El colegio privado no cobra este servicio aparte | Oficial, 5.1 [113] |
+| Dirección informó a la UGEL cuántos estudiantes con discapacidad atiende, sin nombres, hasta el 19 de abril de 2027 | Oficial, 5.2 y Anexo 2 [32] |
+| Si va un estudiante con discapacidad, la visita de estudio pide las condiciones del transporte | Oficial, ver 5.6 |
+
 ## 6. Qué es real y qué es simulado en la prueba
 
 - **Funciona:** los datos se guardan en el navegador, se comparten entre perfiles y pestañas, y las reglas de este documento se aplican de verdad.
@@ -657,6 +708,7 @@ Pasos de un documento: la familia lo pide → secretaría lo prepara u observa �
 - **Salud y recojo:** las atenciones de cada día, la salida de las familias sin cuenta, los consentimientos y los documentos de la movilidad son inventados. La hora es simulada: siempre cae entre las 7 a. m. y las 5 p. m. Las alergias se comparan con la medicina por su nombre: es una ayuda, no reemplaza al médico.
 - **Trámites:** las notas de 2026 hacia atrás son inventadas. La firma digital, SIAGIE y la plataforma «Mi Certificado» se simulan: en el sistema real, el certificado y la constancia de matrícula salen de ahí. El QR es un dibujo; se comprueba con el código. La tarifa de S/ 20 es un ejemplo.
 - **Primeros puestos:** el permiso de las familias sin cuenta es inventado. La imagen dice que es un ejemplo de la versión de prueba.
+- **Tutoría, psicología e inclusión:** los casos, las notas, los planes de ejemplo y los pedidos de temas son inventados. Las familias sin cuenta dan su permiso al día siguiente y firman a los dos días. «Necesito ayuda hoy» no avisa a personas reales y la pantalla lo dice; las líneas 113, 100 y 106 sí funcionan. El filtro de diagnósticos busca palabras: es una ayuda. El centro de salud es de prueba.
 - **Personal:** de vez en cuando un docente sin cuenta avisa que está enfermo. Sus marcas, contratos y legajos son inventados. La resolución de la UGEL llega sola a los cinco días hábiles. Al marcar se elige la hora para probar una tardanza; en el sistema real la pone el servidor.
 - **Acompañamiento:** las visitas de los docentes sin cuenta y sus resultados son inventados. En las otras sedes las hace su coordinación con el paso de los días; en la central, quien prueba como dirección. El aviso de «parece una conclusión» busca palabras: es una ayuda, no entiende el texto. El registro en SIMON es simulado.
 - **Reportes:** las cifras se suman de los mismos registros que usan los demás módulos. Los resultados de 2026 son inventados y se pueden cambiar en Metas. Lo que queda a cargo de la coordinación académica se cumple solo. El censo no se conecta con ESCALE y no incluye materiales, servicios del local ni capacitación. Faltan los resultados de las evaluaciones nacionales.
@@ -716,6 +768,10 @@ Pasos de un documento: la familia lo pide → secretaría lo prepara u observa �
 39. Convalidación y revalidación de estudios en el extranjero: la norma permite que las haga el colegio. No están en la prueba.
 40. Primeros puestos: con el área legal, el texto del permiso y si desde los 14 años basta el del estudiante.
 41. Marca Veinte: buscarla en Indecopi (clases 9 y 42) antes de registrarla o imprimirla, y confirmar que `veinte.pe` esté libre. Es una palabra común: un especialista debe decir qué tanto se puede proteger.
+42. Psicología: con el área legal, el texto del permiso, si basta un apoderado, desde qué edad consiente también el estudiante y la primera escucha sin permiso.
+43. Riesgo de suicidio: el DS 011-2025-SA ordenó al Minsa un documento para prevenirlo; no encontramos el protocolo para colegios. Validar los cinco pasos con un profesional de salud mental antes de usarlos con estudiantes reales.
+44. Inclusión: la RVM 041-2024 se apoya en el DS 005-2021-MINEDU, hoy sin efecto. Confirmar que la obligación del colegio privado sigue igual con el nuevo reglamento, y el formato oficial del plan personalizado.
+45. Notas de 0 a 20 para quien tiene plan: la norma que lo explica es de 2020 y habla de niveles de logro.
 
 ## Fuentes
 
@@ -829,3 +885,10 @@ Pasos de un documento: la familia lo pide → secretaría lo prepara u observa �
 108. [ANPD: Opinión Consultiva 39-2021-JUS/DGTAIPD, las notas como dato personal](https://www.gob.pe/institucion/anpd/informes-publicaciones/2196151-oc-n-39-2021-jus-dgtaipd-sobre-la-naturaleza-de-las-notas-como-dato-personal-y-las-condiciones-de-su-entrega)
 109. [web.dev: compartir archivos con el menú del teléfono](https://web.dev/articles/web-share)
 110. [El Peruano: registro de marca ante Indecopi](https://elperuano.pe/noticia/177417-registro-de-marca-guia-para-efectuar-el-tramite-ante-indecopi)
+111. [RVM 212-2020-MINEDU: lineamientos de tutoría y orientación educativa](https://cdn.www.gob.pe/uploads/document/file/1439330/RVM%20N%C2%B0%20212-2020-MINEDU.pdf.pdf)
+112. [DS 007-2021-MINEDU: educación inclusiva](https://img.lpderecho.pe/wp-content/uploads/2021/05/Decreto-Supremo-007-2021-minedu-LP.pdf)
+113. [RVM 041-2024-MINEDU: Servicios de Apoyo Educativo](https://ugelmoho.gob.pe/web/wp-content/uploads/2025/05/RVM-041-2024-MINEDU-IMPLEMENTACION-SAEI-SAEE-PDF.pdf)
+114. [Colegio de Psicólogos del Perú: Código de Ética y Deontología](https://www.cpsp.pe/images/documentos/marco_legal/CPsP_CDN_codigo_de_etica_y_deontologia.pdf) (diciembre de 2024)
+115. [DS 011-2025-SA: salud mental en las instituciones educativas](https://busquedas.elperuano.pe/dispositivo/NL/2415136-1)
+116. [Minsa: reconocer las señales de alerta a tiempo](https://www.gob.pe/institucion/minsa/noticias/1442357-minsa-advierte-que-reconocer-las-senales-de-alerta-a-tiempo-contribuye-a-prevenir-el-suicidio)
+117. [Cayetano: el psicólogo educativo y la Ley 31902](https://psicologia.cayetano.edu.pe/noticias/violencia-escolar-rol-psicologo-educativo/)

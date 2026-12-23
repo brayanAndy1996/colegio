@@ -10,9 +10,10 @@ import type { Alumno, Aviso, Config, Datos, Persona, Rol, Seccion } from './domi
 
 const PERMISOS = {
   bienvenida: null, ingreso: null, perfil: null, postular: null, seguimiento: null, verificar: null,
-  inicio: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'comedor', 'movilidad'],
-  avisos: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'comedor', 'movilidad'],
-  comunicados: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'topico', 'porteria'],
+  inicio: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'comedor', 'movilidad', 'psicologia'],
+  avisos: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'comedor', 'movilidad', 'psicologia'],
+  comunicados: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'topico', 'porteria', 'psicologia'],
+  tutoria: ['apoderado', 'alumno', 'docente', 'direccion'], inclusion: ['docente', 'direccion', 'psicologia'],
   asistencia: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
   notas: ['apoderado', 'alumno'],
   tareas: ['apoderado', 'alumno', 'docente', 'direccion'], visitas: ['docente', 'direccion'],
@@ -24,8 +25,8 @@ const PERMISOS = {
   registro: ['docente'], cierre: ['docente', 'secretaria', 'direccion'],
   alumnos: ['docente', 'secretaria', 'direccion'], convivencia: ['apoderado', 'alumno', 'docente', 'direccion'],
   admision: ['secretaria', 'direccion'], cobranza: ['secretaria', 'direccion'],
-  topico: ['topico', 'direccion'], recojo: ['porteria', 'secretaria', 'direccion'], acompanamiento: ['docente', 'direccion'], personal: ['secretaria', 'direccion'], 'mi-trabajo': ['docente', 'secretaria', 'topico', 'porteria'], ambientes: ['docente', 'direccion'],
-  apertura: ['docente', 'secretaria', 'direccion'], horarios: ['direccion'], plan: ['direccion'], reportes: ['direccion'], informes: ['apoderado', 'docente', 'secretaria', 'topico', 'porteria', 'direccion'], configuracion: ['direccion'],
+  topico: ['topico', 'direccion'], recojo: ['porteria', 'secretaria', 'direccion'], acompanamiento: ['docente', 'direccion'], personal: ['secretaria', 'direccion'], 'mi-trabajo': ['docente', 'secretaria', 'topico', 'porteria', 'psicologia'], ambientes: ['docente', 'direccion'],
+  apertura: ['docente', 'secretaria', 'direccion'], horarios: ['direccion'], plan: ['direccion'], reportes: ['direccion'], informes: ['apoderado', 'docente', 'secretaria', 'topico', 'porteria', 'psicologia', 'direccion'], configuracion: ['direccion'],
 } satisfies Record<string, Rol[] | null>
 export type Ruta = keyof typeof PERMISOS
 const esRuta = (x: string): x is Ruta => x in PERMISOS

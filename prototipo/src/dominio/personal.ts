@@ -296,7 +296,7 @@ export function marcaPersonal(d: Datos, dni: string, f: string): MarcaDia | null
   const m = d.marcaciones[`${dni}|${f}`]
   if (m) return { ...m, ...(reg.length ? { regularizada: reg } : {}) }
   if (aus) return null
-  const manual = CUENTAS_DOCENTE.includes(dni) || ['99300001', '99300003', '99300004'].includes(dni)
+  const manual = CUENTAS_DOCENTE.includes(dni) || ['99300001', '99300003', '99300004', '99300006'].includes(dni)
   if (f === d.hoy && manual) return {}
   const k = `mp${dni}${f}`
   if (!manual && azar(`${k}f`) < 0.0015) return {}

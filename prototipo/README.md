@@ -172,6 +172,18 @@ La hora también es simulada: siempre cae entre las 7 a. m. y las 5 p. m.
 5. **Carlos → Primeros puestos** ve a todos y quién no quiere aparecer.
 6. **Patricia → Configuración:** sube el logo del colegio y elige qué se muestra.
 
+## Probar tutoría e inclusión
+
+1. **Sofía → Tutoría:** elige temas para conversar y pide hablar con su tutora o con la psicóloga.
+2. **Carlos → Tutoría:** adelanta un tema que pide su sección. En **Conversar**, acuerda una con Mateo y regístrala al día siguiente. Rosa lee el acuerdo, no la nota reservada.
+3. **Carlos → Tutoría › Psicología:** deriva a Mateo. Si escribe un diagnóstico, no se envía. **Rosa** da su permiso.
+4. **Teresa (psicología):** acuerda una cita, guarda su nota, recomienda al aula y a la casa, y deriva a un centro de salud. Entra como Carlos, Patricia y Rosa: nadie ve la nota.
+5. **Sofía → Necesito ayuda hoy:** el aviso llega a Teresa y a Patricia. Teresa marca el riesgo y se siguen los pasos, con hora y persona.
+6. **Carlos → Apoyos e inclusión:** haz el informe pedagógico de Mateo con el ejemplo. Los apoyos empiezan hoy: su tarea del 18 pasa al 19.
+7. **Rosa**, **Patricia** y **Teresa** firman. Carlos prepara el plan y, cuando lo firman, queda vigente.
+8. Salta al 19 de julio: Carlos revisa el plan de Joaquín y lo que escribe sale en su libreta.
+9. **Patricia → Inclusión › Equipo de apoyo:** cambia el equipo, emite la resolución y envíala a la UGEL.
+
 El nombre y el logo del software, **Veinte**, están en `src/marca.ts` y `public/favicon.svg`.
 
 ## Cómo está hecho

@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Alert, Button, Checkbox, CheckboxGroup, Chip, Description, Label, Radio, RadioGroup, toast } from '@heroui/react'
 import { AlertTriangle, BookX, Building2, CalendarRange, FileCheck2, GraduationCap, Info, Plus, School, ShieldAlert, Trash2, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react'
 import { useApp, type Ruta } from '../store'
+import { AvisoInclusion } from './Inclusion'
+import { AvisoTutoria } from './Tutoria'
 import { FIN_CLASES, INICIO_CLASES, diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, mayus, miles, soles, sumarDias, sumarHabiles } from '../dominio/base'
 import { NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
 import { tablero } from '../dominio/cierre'
@@ -76,7 +78,7 @@ export function InicioDireccion() {
           <button key={t} type="button" onClick={() => ir(r)} className="rounded-[22px] bg-white p-3.5 text-left shadow-sm"><span className={`flex size-9 items-center justify-center rounded-xl ${c}`}><I className="size-4.5" aria-hidden="true" /></span><p className="mt-2 text-xl font-extrabold tabular">{v}</p><p className="text-xs font-semibold text-muted">{t}</p></button>
         ))}
       </div>
-      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoTramites /><AvisoRecojo /><AvisoPersonal /><AvisoAcompana /><AvisoSalud /><AvisoApertura /><AvisoVisitas /><AvisoReportes /><AvisoBiblioteca /><AvisoInventario /><AvisoComedor /></div>
+      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoTutoria /><AvisoTramites /><AvisoRecojo /><AvisoPersonal /><AvisoAcompana /><AvisoSalud /><AvisoInclusion /><AvisoApertura /><AvisoVisitas /><AvisoReportes /><AvisoBiblioteca /><AvisoInventario /><AvisoComedor /></div>
       {(rec.length > 0 && esPrivada) || rect > 0 || abierto || plan || solicitudes > 0 || urge > 0 || demuna > 0 ? (
         <><Titulo>Pendientes de dirección</Titulo><div className="flex flex-col gap-2">
           {abierto && <Fila icono={<FileCheck2 className="size-5" />} color="bg-mint-100 text-mint-700" titulo={`Cierre del ${nombrePeriodo(d, enCierre!)}`} detalle={`${cierre!.entregados} de ${cierre!.registros} registros · ${cierre!.listas.length} secciones listas`} onPress={() => ir('cierre')} />}

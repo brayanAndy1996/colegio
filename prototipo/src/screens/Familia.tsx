@@ -4,6 +4,8 @@ import {
   BookOpen, CalendarClock, Check, ChevronLeft, ChevronRight, ClipboardSignature, Clock3, Download, FileText, GraduationCap, IdCard, Info, Megaphone, UserPlus, Wallet,
 } from 'lucide-react'
 import { useApp } from '../store'
+import { AvisoTutoria } from './Tutoria'
+import { ajuste, apoyosLibreta } from '../dominio/inclusion'
 import * as A from '../dominio/acciones'
 import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, iso, lectivosEntre, mayus, mesEscolar, nombreMes, partes, relativa, siguienteLectivo, soles, sumarDias, sumarHabiles, ultimoDia } from '../dominio/base'
 import { CONDUCTA, GRADO } from '../dominio/catalogo'
@@ -82,7 +84,7 @@ export function InicioFamilia() {
       {saludo}
       <SelectorHijo />
       {/* Lo urgente va primero */}
-      <div className="mt-4 flex flex-col gap-2 empty:hidden"><UrgenteSalud /><AvisoPuestos /><AvisoMovilidad /><AvisoBiblioteca /></div>
+      <div className="mt-4 flex flex-col gap-2 empty:hidden"><UrgenteSalud /><AvisoTutoria /><AvisoPuestos /><AvisoMovilidad /><AvisoBiblioteca /></div>
       {postulaciones.length > 0 && <div className="mt-3 flex flex-col gap-2">{postulaciones}</div>}
       {empieza ? (
         <div className="mt-4 flex items-center gap-3 rounded-[28px] bg-lav-100 p-5">
@@ -266,6 +268,7 @@ function NotasAnio({ d, a, archivo }: { d: Datos; a: Alumno; archivo: boolean })
   const f = fechasCierre(d, p)
   const version = versionLibreta(d, a, p)
   const comentario = cerrado ? comentarioDe(d, a, p) : ''
+  const apoyos = cerrado ? apoyosLibreta(d, a, p) : null
   const fin = situacionDe(d, a)
   const visto = d.recibidas[`${p}|${a.id}`]
   const sig = siguienteDe(d, a)
@@ -298,6 +301,7 @@ function NotasAnio({ d, a, archivo }: { d: Datos; a: Alumno; archivo: boolean })
             <div className="mt-3 rounded-[24px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3"><p className="font-bold">Libreta del {nombrePeriodo(d, p)}</p>{version > 1 && <Chip size="sm" variant="soft" color="warning">Versión {version}</Chip>}</div>
               {comentario && <p className="mt-1.5 text-sm"><span className="text-muted">Tutoría:</span> {comentario}</p>}
+              {apoyos && <p className="mt-1.5 text-sm"><span className="text-muted">Apoyos que recibió:</span> {apoyos.ajustes.map((x) => ajuste(x).t).join(', ')}.{apoyos.texto && ` ${apoyos.texto}`}</p>}
               <div className="mt-3 flex gap-2">
                 <Button variant="secondary" className="flex-1" onPress={() => setDoc({ tipo: 'libreta', alumno: a.id, periodo: p, archivo })}><Download className="size-4" /> Ver libreta</Button>
                 {rol === 'apoderado' && !visto && !archivo && <Button className="flex-1" onPress={() => hacer((x) => confirmarLibreta(x, a.id, p), 'Gracias por revisarla', 'El colegio ya lo sabe.')}><Check className="size-4" /> Ya la revisé</Button>}

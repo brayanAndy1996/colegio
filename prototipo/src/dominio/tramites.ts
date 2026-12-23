@@ -1,5 +1,7 @@
 // Trámites: constancias, certificados, cambios en la ficha, exoneraciones, evaluaciones fuera de fecha, datos personales y traslados.
 // Reglas: RM 010-2026-MINEDU (matrícula, ficha, constancia, exoneración y traslado), RVM 094-2020-MINEDU (evaluaciones y orden de mérito) y DS 016-2024-JUS (datos personales).
+import { pedagogicoDe, planDe } from './inclusion.ts'
+import { casos, conversacionesDe, verCaso } from './tutoria.ts'
 import { FIN_CLASES, INICIO_CLASES, azar, centavos, diasEntre, fechaMedia, semilla, sinTildes, sumarDias, sumarHabiles, titulo, validar } from './base.ts'
 import { AREAS, CUENTAS_DOCENTE, GRADOS, NIVEL_NOMBRE, empleado } from './catalogo.ts'
 import { DIRECCION, SECRETARIA, anotarCobro, avisar, cajaPara, cambiarAlumno, falla, horaActual, nuevoId, salir } from './acciones.ts'
@@ -298,11 +300,15 @@ export const especiales = (d: Datos, alumno: string) => ({ exo: d.exoneraciones.
 /** Lo que el colegio guarda de un estudiante y quién puede verlo. */
 export function datosGuardados(d: Datos, a: Alumno): { t: string; que: string; ve: string }[] {
   const n = (x: number, s: string, p: string) => `${x} ${x === 1 ? s : p}`
+  const psico = casos(d).filter((c) => c.alumno === a.id && verCaso(d, c, 'apoderado', a.apoderado)).length
   const as = Object.keys(d.asistencia).filter((k) => k.endsWith(`|${a.id}`)).length
   return [
     { t: 'Identidad y matrícula', que: 'Nombre, DNI, nacimiento, dirección, celular y correo de su familia', ve: 'Secretaría y dirección. El docente ve nombre y contacto' },
     { t: 'Notas y asistencia', que: `Notas de ${d.anio} y años anteriores${as ? `, ${n(as, 'día registrado', 'días registrados')} a mano` : ''}`, ve: 'Sus docentes, secretaría y dirección' },
     { t: 'Salud', que: `Ficha de salud y ${n(d.atenciones.filter((x) => x.alumno === a.id).length, 'atención', 'atenciones')} en tópico`, ve: 'Tópico. El docente solo ve qué hacer si pasa algo' },
+    { t: 'Tutoría', que: n(conversacionesDe(d, a.id).filter((x) => x.estado === 'hecha').length, 'conversación', 'conversaciones'), ve: 'Su tutor y psicología. A la familia y a dirección, solo los acuerdos' },
+    ...(psico ? [{ t: 'Psicología', que: n(psico, 'caso', 'casos'), ve: 'Solo psicología ve las notas. Su tutor recibe recomendaciones' }] : []),
+    ...(planDe(d, a.id) || pedagogicoDe(d, a.id) ? [{ t: 'Apoyos educativos', que: [pedagogicoDe(d, a.id) && 'Informe pedagógico', planDe(d, a.id) && 'plan personalizado'].filter(Boolean).join(' y '), ve: 'Su tutor, psicología y dirección. Los demás docentes ven solo cómo apoyar' }] : []),
     { t: 'Convivencia', que: n(d.incidencias.filter((x) => x.alumnos.includes(a.id)).length, 'registro', 'registros'), ve: 'Dirección y tutoría' },
     ...(d.config.gestion === 'privada' ? [{ t: 'Pagos', que: 'Cuotas, comprobantes y acuerdos', ve: 'Secretaría y dirección. El docente no' }] : []),
     { t: 'Imágenes', que: 'Tu decisión sobre publicar fotos', ve: 'Quien publica comunicados' },

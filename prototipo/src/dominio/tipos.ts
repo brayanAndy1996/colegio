@@ -1,5 +1,5 @@
 export type Nivel = 'inicial' | 'primaria' | 'secundaria'
-export type Rol = 'apoderado' | 'alumno' | 'docente' | 'secretaria' | 'direccion' | 'topico' | 'porteria' | 'comedor' | 'movilidad'
+export type Rol = 'apoderado' | 'alumno' | 'docente' | 'secretaria' | 'direccion' | 'topico' | 'porteria' | 'comedor' | 'movilidad' | 'psicologia'
 export type Gestion = 'privada' | 'publica'
 export type Periodo = 'bimestre' | 'trimestre'
 export type Tono = 'lav' | 'peach' | 'mint' | 'sky' | 'rose' | 'coral' | 'gris'
@@ -427,6 +427,45 @@ export interface Curso {
 }
 export type NivelDx = 'inicio' | 'proceso' | 'logrado'
 
+// ---------- Tutoría, psicología e inclusión ----------
+/** `reserva` solo la leen quien conversó y psicología; `acuerdos` los ve la familia. */
+export interface Conversacion {
+  id: string; alumno: string; con: string; pide: 'tutor' | 'estudiante'; motivo: string; estado: 'pedida' | 'acordada' | 'hecha' | 'anulada'
+  creada: string; fecha?: string; hora?: string; lugar?: string; acuerdos?: string; reserva?: string; vuelve?: string
+}
+export type PasoRiesgo = 'acompanar' | 'familia' | 'salud' | 'entrega' | 'volver'
+export interface CitaPsico { id: string; fecha: string; hora: string; estado: 'acordada' | 'hecha' | 'no vino'; nota?: string }
+/** Caso de psicología. `nota` de cada cita es secreto profesional: no sale de la cuenta de psicología. */
+export interface CasoPsico {
+  id: string; codigo: string; alumno: string; abre: string; de: string; pide: 'tutor' | 'estudiante' | 'familia'; motivo: string; observado: string; intento?: string; hoy?: boolean
+  permiso?: { si: boolean; fecha: string; por: string; texto?: string }
+  citas: CitaPsico[]
+  aula?: { texto: string; fecha: string }
+  casa?: { texto: string; fecha: string }
+  salud?: { centro: string; motivo: string; fecha: string; fue?: string; avances: { fecha: string; texto: string; por: string }[] }
+  riesgo?: { fecha: string; hora: string; por: string; casa: boolean; pasos: Partial<Record<PasoRiesgo, { fecha: string; hora: string; por: string; nota: string }>> }
+  cierra?: { fecha: string; motivo: string }
+}
+export type TipoBarrera = 'acceso' | 'actitud' | 'curricular' | 'organizacion'
+export type QuienFirma = 'familia' | 'direccion' | 'saei'
+export type Firmas = Partial<Record<QuienFirma, { fecha: string; por: string; nota?: string }>>
+export type Observado = 'si' | 'a veces' | 'no'
+/** Informe pedagógico, con las partes del Anexo 1 de la norma del año escolar 2027. */
+export interface Pedagogico {
+  id: string; alumno: string; fecha: string; por: string; motivo: 'seguimiento' | 'alerta'; diagnostico: 'si' | 'no' | 'proceso'; cual?: string
+  fortalezas: string; observa: Record<string, { v: Observado; nota?: string }>; barreras: Partial<Record<TipoBarrera, string>>; familia: string
+  desafios: { area: string; logra: string; apoyo: string }[]; conclusiones: string; ajustes: string[]; pep: boolean; inicia?: string; externo: string[]; compromisos: string; firmas: Firmas
+}
+export interface MetaPersonal { area: string; meta: string; como: string }
+export type AvanceMeta = 'lograda' | 'avanza' | 'cambiar'
+/** Plan educativo personalizado. `previo`: el que reemplaza. */
+export interface PlanPersonal {
+  id: string; alumno: string; informe?: string; desde: string; hasta: string; por: string; metas: MetaPersonal[]; ajustes: string[]; firmas: Firmas
+  revisiones: Record<number, { fecha: string; por: string; texto: string; avance: AvanceMeta[] }>; previo?: string
+}
+/** Equipo del Servicio de Apoyo Educativo Interno. */
+export interface Saei { resolucion: string; fecha: string; miembros: { dni: string; funcion: string }[]; ugel?: string; actividades: { id: string; tipo: 'sensibiliza' | 'docentes' | 'direccion'; tema: string; fecha: string; por: string }[] }
+
 /** Todo lo que se guarda. Lo que no está aquí se calcula. */
 export interface Datos {
   version: number
@@ -441,7 +480,7 @@ export interface Datos {
   informes: Record<string, { texto: string; fecha: string; por: string }> // alumno → recomendaciones para su docente del año siguiente
   revision: Record<string, string> // sección → cuándo revisó la tutoría esa información
   config: Config
-  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat' | 'fac' | 'nc' | 'bec' | 'acu' | 'dev' | 'res' | 'inc' | 'vis' | 'acc' | 'rd', number>
+  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat' | 'fac' | 'nc' | 'bec' | 'acu' | 'dev' | 'res' | 'inc' | 'vis' | 'acc' | 'rd' | 'psi', number>
   alumnos: Alumno[] // matriculados durante la prueba
   cambios: Record<string, Partial<Alumno>>
   apoderados: Record<string, Apoderado>
@@ -571,6 +610,14 @@ export interface Datos {
   noVan: Record<string, string> // fecha|alumno|ida o vuelta: motivo
   pedidosMovil: PedidoMovil[]
   movimientos: Movimiento[]
+  ordenTemas: Record<string, string[]> // seccion: en qué orden van los talleres de tutoría, si su tutor lo cambió
+  sesiones: Record<string, { fecha: string; por: string; tema: string; otro?: string; nota?: string }> // seccion|lunes de esa semana
+  temasPedidos: Record<string, string[]> // alumno: de qué quiere conversar en tutoría
+  conversaciones: Conversacion[]
+  casosPsico: CasoPsico[]
+  pedagogicos: Pedagogico[]
+  planes: PlanPersonal[]
+  saei: Saei | null
 }
 /** `grave`: puede poner en riesgo su vida. `plan`: qué hacer en una crisis. `limite`: lo que no puede hacer. `confirmada`: cuándo la revisó la familia. */
 export interface Salud { sangre: string; alergias: string; condiciones: string; seguro: string; emergencia: string; grave?: boolean; plan?: string; limite?: string; centro?: string; confirmada?: string }

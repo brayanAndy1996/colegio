@@ -65,7 +65,7 @@ type Cortes = Record<string, Par>
 const mas = (c: Cortes, k: string, n: number, t: number) => { const x = (c[k] ??= [0, 0]); x[0] += n; x[1] += t }
 
 // Calcular un periodo recorre todas las asistencias y notas. Lo que se guarda aquí mismo no las cambia, así que se reutiliza el resultado.
-const AJENAS = new Set<string>(['metas', 'mejoras', 'reportes', 'motivosRetiro', 'censos', 'avisos', 'comunicados', 'lecturas', 'respuestas', 'firmas', 'hilos', 'tareas', 'entregas', 'reservas', 'corr', 'imagen', 'previo', 'prestamos', 'colaLibros', 'librosNuevos', 'ejemplares', 'retirados', 'porReparar', 'recomendados', 'devueltos', 'textosPrestados', 'pedidosTexto', 'donados', 'devolucionTextos', 'restaurados', 'bajaTextos', 'siagieTextos', 'textosUgel', 'bienes', 'bienesNuevos', 'averias', 'bajas', 'inventarios', 'saldos', 'limites', 'movimientos', 'bloqueos', 'menus', 'almuerzos', 'productos', 'concesion', 'supervisiones', 'quejasComida', 'caes', 'entregasPae', 'consumoPae', 'moviles', 'viajes', 'noVan', 'pedidosMovil', 'tramites', 'emitidos', 'reclamos', 'prorrogas', 'verPuesto'])
+const AJENAS = new Set<string>(['ordenTemas', 'sesiones', 'temasPedidos', 'conversaciones', 'casosPsico', 'pedagogicos', 'planes', 'saei', 'metas', 'mejoras', 'reportes', 'motivosRetiro', 'censos', 'avisos', 'comunicados', 'lecturas', 'respuestas', 'firmas', 'hilos', 'tareas', 'entregas', 'reservas', 'corr', 'imagen', 'previo', 'prestamos', 'colaLibros', 'librosNuevos', 'ejemplares', 'retirados', 'porReparar', 'recomendados', 'devueltos', 'textosPrestados', 'pedidosTexto', 'donados', 'devolucionTextos', 'restaurados', 'bajaTextos', 'siagieTextos', 'textosUgel', 'bienes', 'bienesNuevos', 'averias', 'bajas', 'inventarios', 'saldos', 'limites', 'movimientos', 'bloqueos', 'menus', 'almuerzos', 'productos', 'concesion', 'supervisiones', 'quejasComida', 'caes', 'entregasPae', 'consumoPae', 'moviles', 'viajes', 'noVan', 'pedidosMovil', 'tramites', 'emitidos', 'reclamos', 'prorrogas', 'verPuesto'])
 const vistos: Datos[] = []
 const lugar = (d: Datos) => vistos.findIndex((x) => x === d || (Object.keys(d) as (keyof Datos)[]).every((k) => AJENAS.has(k) || x[k] === d[k]))
 /** Si las cifras de estos datos ya se sumaron, la pantalla no necesita avisar que está calculando. */
@@ -406,7 +406,7 @@ export function enviarInforme(d: Datos, f: FormInforme): [Datos, Reporte] {
     x = publicarComunicado(x, DIRECCION, { para: f.para === 'equipo' ? { tipo: 'docentes' } : f.sede === 'todas' ? { tipo: 'colegio' } : { tipo: 'sede', id: f.sede }, tipo: f.reunion ? 'reunion' : 'general', titulo: t, cuerpo: `${r.motivo ? `Qué cambia: ${r.motivo}\n\n` : ''}${r.mensaje}`, informe: r.id, ...(f.reunion ? { evento: f.reunion } : {}) })[0]
   }
   // El comunicado llega a los docentes; al resto del personal le llega un aviso
-  if (f.para === 'equipo') for (const dni of ['99300001', '99300003', '99300004']) x = avisar(x, dni, 'Informe del colegio', `${esAnio(d, f.per) ? `Año ${d.anio}` : nombrePeriodo(d, f.per)}: resultados y qué haremos`, { ruta: 'informes' })
+  if (f.para === 'equipo') for (const dni of ['99300001', '99300003', '99300004', '99300006']) x = avisar(x, dni, 'Informe del colegio', `${esAnio(d, f.per) ? `Año ${d.anio}` : nombrePeriodo(d, f.per)}: resultados y qué haremos`, { ruta: 'informes' })
   return [x, r]
 }
 /** Lo que ya no coincide con un informe enviado, por una rectificación o una falta justificada después. */
