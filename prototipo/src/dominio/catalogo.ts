@@ -32,6 +32,7 @@ export const CONFIG_BASE: Config = {
   cuotaIngreso: 1500,
   cierre: { entrega: 2, libretas: 3 },
   cobranza: { interes: true, retiene: true, partes: 6 },
+  tareas: { primaria: 2, secundaria: 3, tarde: 5 },
 }
 
 // ---------- Personal (cuentas de prueba) ----------

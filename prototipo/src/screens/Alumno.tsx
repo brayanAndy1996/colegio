@@ -2,7 +2,8 @@ import { Avatar, Chip } from '@heroui/react'
 import { BookOpen, Bus, CalendarClock, ChevronRight, IdCard, Library, UtensilsCrossed } from 'lucide-react'
 import { useApp } from '../store'
 import { esLectivo, fechaLarga, fechaMedia, mayus, relativa, siguienteLectivo, soles } from '../dominio/base'
-import { areasDe, dondeEstudia, estadoTarea, horarioDe, iniciales, notaDe, periodoActual, racha, seccionPor, tareasDe } from '../dominio/reglas'
+import { areasDe, dondeEstudia, horarioDe, iniciales, notaDe, periodoActual, racha, seccionPor } from '../dominio/reglas'
+import { pendientesDe } from '../dominio/tareas'
 import { IlusMochila } from '../components/Ilustraciones'
 import { QrEjemplo } from '../components/QrEjemplo'
 import { Encabezado, Fila, Nota, Pantalla, TONO, Titulo } from '../components/ui'
@@ -12,7 +13,7 @@ export function InicioAlumno() {
   const a = alumno!
   const dia = esLectivo(d.hoy) ? d.hoy : siguienteLectivo(d.hoy)
   const clase = horarioDe(d, seccionPor(d, a.seccion)!, dia)[0]
-  const pend = tareasDe(d, a).filter((t) => ['pendiente', 'vencida'].includes(estadoTarea(d, t, a))).sort((x, y) => x.vence.localeCompare(y.vence))
+  const pend = pendientesDe(d, a).map((x) => ({ ...x.t, vence: x.vence }))
   const per = periodoActual(d)
   const notas = areasDe(d, a).flatMap((x) => x.competencias.map((c, i) => ({ area: x.nombre, c, n: notaDe(d, a, per, x.nombre, i) }))).filter((x) => x.n?.pub).slice(0, 3)
   const prest = d.prestamos.find((p) => p.alumno === a.id)

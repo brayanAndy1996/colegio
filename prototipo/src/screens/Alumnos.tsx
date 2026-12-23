@@ -12,7 +12,8 @@ import { historial, textoHistorial } from '../dominio/disciplina'
 import type { Alumno, Nivel, Salud } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
 import { QrEjemplo } from '../components/QrEjemplo'
-import { Campo, Cara, Datos2, Elegir, Encabezado, Fila, Hoja, Nota, Pantalla, Pastillas, SelectorHijo, SelectorSede, Titulo, Vacio } from '../components/ui'
+import { USOS_IMAGEN, imagenDe, permitirImagen } from '../dominio/comunicados'
+import { Campo, Cara, Datos2, Elegir, Encabezado, Fila, Hoja, Interruptor, Nota, Pantalla, Pastillas, SelectorHijo, SelectorSede, Titulo, Vacio } from '../components/ui'
 
 const PARENTESCO = ['Abuelo o abuela', 'Tío o tía', 'Hermano mayor de edad', 'Movilidad escolar', 'Otro']
 
@@ -37,6 +38,7 @@ export function FichaFamilia() {
     hacer((x) => ({ ...x, autorizados: { ...x.autorizados, [dni]: [...(x.autorizados[dni] ?? []), { id: A.nuevoId('a'), nombre: titulo(f.nombre), dni: f.dni, parentesco: f.parentesco, celular: f.celular, estado: 'por validar' }] } }), 'Persona agregada', 'Secretaría valida su DNI antes del primer recojo.')
     setNuevo(false); setVisto(false); setF({ nombre: '', dni: '', parentesco: PARENTESCO[0], celular: '' })
   }
+  const foto = imagenDe(d, a)
   const atenciones = d.atenciones.filter((x) => x.alumno === a.id)
   return (
     <Pantalla encabezado={<Encabezado titulo="Ficha del alumno" />}>
@@ -53,6 +55,12 @@ export function FichaFamilia() {
       </div>
       <div className="mb-3 mt-6 flex items-center justify-between"><h2 className="text-[17px] font-bold">Salud</h2><Button size="sm" variant="secondary" onPress={() => setEdita({ ...salud, emergencia: salud.emergencia || apo.celular })}><Pencil className="size-4" /> Editar</Button></div>
       <Datos2 filas={[['Grupo sanguíneo', salud.sangre || 'Por completar'], ['Alergias', salud.alergias || 'Ninguna registrada'], ['Condiciones', salud.condiciones || 'Ninguna registrada'], ['Seguro', salud.seguro || 'Por completar'], ['Emergencia', salud.emergencia || apo.celular]]} />
+      <Titulo>Fotos de {a.nombres}</Titulo>
+      <div className="rounded-[24px] bg-white p-4 shadow-sm">
+        <p className="text-sm text-muted">{foto ? `Decidiste el ${fechaMedia(d.imagen[a.id].fecha)}. Puedes cambiarlo cuando quieras.` : 'El colegio no publica fotos sin tu permiso. Elige dónde sí.'}</p>
+        <div className="mt-3 flex flex-col gap-4">{USOS_IMAGEN.map((u) => <Interruptor key={u.id} titulo={u.t} isSelected={!!foto?.[u.id]} onChange={(v) => hacer((x) => permitirImagen(x, a.id, USOS_IMAGEN.map((y) => y.id).filter((y) => (y === u.id ? v : foto?.[y])), dni), v ? 'Permiso registrado' : 'Permiso retirado', v ? u.t : `Ya no se publicará en: ${u.t.toLowerCase()}`)} />)}</div>
+        {!foto && <Button fullWidth variant="secondary" className="mt-4" onPress={() => hacer((x) => permitirImagen(x, a.id, [], dni), 'Respuesta registrada', 'No se publicarán sus fotos.')}>No autorizo ninguno</Button>}
+      </div>
       <Titulo>Atenciones en tópico</Titulo>
       <div className="flex flex-col gap-2">{!atenciones.length && <Vacio>Sin atenciones este año.</Vacio>}{atenciones.map((x) => <Fila key={x.id} icono={<HeartPulse className="size-5" />} color="bg-coral-100 text-coral-700" titulo={x.motivo} detalle={`${fechaCorta(x.fecha)}, ${x.hora} · ${x.accion}`} />)}</div>
       <Titulo>Matrícula</Titulo>
@@ -149,7 +157,7 @@ function FichaAlumno({ id, cerrar, alerta }: { id: string; cerrar: () => void; a
             <div className="mt-2"><Datos2 filas={[['Este mes', `${mes.falta} faltas · ${mes.tardanza} tardanzas`], ['Por debajo de 11', riesgo.length ? riesgo.map((x) => x.nombre).join(', ') : 'Ninguna área'], ['Situación final', fin.estado === 'pendiente' ? '' : `${SITUACION[fin.estado].t}${fin.condicional ? ', matrícula condicional' : ''}`], ['Inclusión', a.nee ? 'Requiere apoyos' : ''], ...(rol === 'docente' || rol === 'direccion' ? [['Convivencia', `${textoHistorial(h)}${h.meritos ? ` · ${h.meritos} ${h.meritos === 1 ? 'reconocimiento' : 'reconocimientos'}` : ''}`] as [string, string]] : []), ...(oficina && esPrivada ? [['Pensiones', debe ? `${soles(debe)} vencidos` : 'Al día'] as [string, string]] : [])]} /></div>
             {d.anio === 2028 && <Button fullWidth variant="secondary" className="mt-3" onPress={() => setDoc({ tipo: 'trayectoria', alumno: a.id })}><FileText className="size-4" /> {d.previo && alumnoActual(d.previo, a.id) ? 'Cómo le fue en 2027' : 'Ficha de llegada'}</Button>}
           </Tabs.Panel>
-          <Tabs.Panel id="Familia" className="pt-3"><Datos2 filas={[['Apoderado', `${apo.nombres} ${apo.apellidos}`], ['Parentesco', apo.parentesco], ['Celular', <a key="t" className="text-lav-600" href={`tel:+51${apo.celular}`}>{apo.celular}</a>], ['Correo', apo.correo], ...(oficina ? [['Dirección', apo.direccion] as [string, string]] : [])]} /></Tabs.Panel>
+          <Tabs.Panel id="Familia" className="pt-3"><Datos2 filas={[['Apoderado', `${apo.nombres} ${apo.apellidos}`], ['Parentesco', apo.parentesco], ['Celular', <a key="t" className="text-lav-600" href={`tel:+51${apo.celular}`}>{apo.celular}</a>], ['Correo', apo.correo], ['Fotos', (() => { const f = imagenDe(d, a); const l = USOS_IMAGEN.filter((u) => f?.[u.id]).map((u) => ({ web: 'web', redes: 'redes', impreso: 'impresos' })[u.id]); return l.length ? `Sí: ${l.join(', ')}` : f ? 'No autoriza' : 'Sin respuesta' })()], ...(oficina ? [['Dirección', apo.direccion] as [string, string]] : [])]} /></Tabs.Panel>
           <Tabs.Panel id="Salud" className="pt-3"><Datos2 filas={[['Alergias', s.alergias || 'Ninguna registrada'], ['Condiciones', s.condiciones || 'Ninguna registrada'], ['Sangre', s.sangre || 'Por completar'], ['Seguro', s.seguro || 'Por completar'], ['Emergencia', s.emergencia || apo.celular]]} /><p className="mt-2 text-xs text-muted">Información reservada: la ven dirección, tutoría, secretaría y tópico.</p></Tabs.Panel>
           {oficina && (
             <Tabs.Panel id="Matrícula" className="flex flex-col gap-2 pt-3">

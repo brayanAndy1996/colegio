@@ -14,11 +14,11 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 
 | Perfil | Qué hace |
 | --- | --- |
-| Familia | Postula, paga, pide becas y acuerdos de pago, justifica faltas, autoriza, ve notas y tareas, pide constancias, reclama |
+| Familia | Postula, paga, pide becas y acuerdos de pago, justifica faltas, firma permisos, responde consultas, escribe a los docentes, ve notas y tareas, decide sobre las fotos, pide constancias, reclama |
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, reporta un hecho a dirección, usa el carné, la biblioteca y el comedor |
-| Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, crea tareas, envía comunicados, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar |
+| Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar |
 | Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, planifica y abre el año siguiente, aprueba las nóminas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, aprueba permisos, configura |
+| Dirección | Ve indicadores, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, aprueba permisos, configura |
 
 ## 2. Matrícula de un alumno nuevo
 
@@ -185,6 +185,26 @@ No existe todavía una norma del año escolar 2028: se usa la de 2027 como refer
 | Una deuda de 2028 no retiene el certificado de 2027 | Se deduce de [3] |
 | Notas, libretas, certificado y estado de cuenta de 2027 se siguen viendo, también si el alumno egresó o se fue | Colegio |
 
+### 3.7. Tareas
+
+El docente envía tareas, avisa evaluaciones o pide materiales. La familia y el alumno los ven en una agenda por semana.
+
+| Regla | Origen |
+| --- | --- |
+| Inicial no lleva tareas a casa. El docente puede proponer una actividad en familia, voluntaria y sin nota | Declaración del Minedu en prensa, de 2013 [41]; falta una norma vigente |
+| La evaluación es formativa: cada tarea dice su competencia y qué se valora, y se devuelve con un comentario | En línea con la norma técnica 2027 [32] |
+| El docente informa a la familia sobre avances y dificultades de forma permanente | Oficial, norma técnica 2027, 6.1.3 [32] |
+| Máximo de entregas por día en una sección, entre todas las áreas: 2 en primaria y 3 en secundaria | Colegio; no encontramos una cifra oficial |
+| Una sola evaluación por día. Los materiales y el refuerzo para algunos alumnos no cuentan en el máximo | Colegio |
+| La entrega cae en un día con clase de esa área. El plazo se puede alargar, no acortar | Colegio |
+| Se recibe con retraso hasta 5 días de clase después. El retraso se muestra, pero no baja la nota | Colegio |
+| Quien faltó con justificación ese día tiene un día de clase más desde que vuelve | Colegio |
+| El docente puede devolver una tarea para que se corrija. Una nota menor a 11 (o C) exige escribir qué mejorar | Colegio, igual que en el registro de notas |
+| En secundaria entrega el alumno desde su cuenta; en primaria, su familia | Colegio |
+| Las tareas sugieren la nota de su competencia. La decide el docente | Colegio; la norma aún no define el cálculo |
+| El celular no se usa durante las clases, salvo con un fin pedagógico o por una necesidad específica: la agenda se consulta en casa | Prensa, DS 018-2026-MINEDU [43] |
+| El tutor y dirección ven la carga por día, el cumplimiento y quién dejó tres o más tareas sin entregar | Colegio |
+
 ## 4. Pagos, cobranza y reclamos (solo gestión privada)
 
 ### 4.1. Cobros y comprobantes
@@ -233,7 +253,7 @@ No existe todavía una norma del año escolar 2028: se usa la de 2027 como refer
 | --- | --- |
 | Libro de Reclamaciones: respuesta en 15 días hábiles, sin prórroga | Guía [9] y El Peruano [28] |
 
-## 5. Asistencia, convivencia, salud y recojo
+## 5. Asistencia, convivencia, salud y comunicación
 
 ### 5.1. Asistencia
 
@@ -300,11 +320,41 @@ Son siete, con sus tareas, documentos y plazos en días hábiles, según la RM 3
 - Tópico ve las alergias del alumno antes de registrar la atención y no da medicinas sin autorización escrita.
 - Solo recoge al alumno una persona validada por secretaría, con el QR del día y su DNI.
 
+### 5.5. Comunicados y mensajes
+
+| Regla | Origen |
+| --- | --- |
+| Cinco tipos: informativo, importante (con «Enterado»), reunión (con confirmación), consulta (con opciones) y permiso (con firma) | Colegio |
+| Van a todo el colegio, una sede, un nivel, un grado, una sección, algunas familias o solo a docentes. Un docente escribe solo a sus secciones | Colegio |
+| Se pueden programar. Lo enviado no se borra: se corrige o se anula a la vista, y todos lo vuelven a recibir | Colegio |
+| El permiso guarda quién lo firmó, con DNI, fecha y hora | Colegio; en las visitas, la norma pide autorización escrita [39] |
+| Se sabe qué familias no usan la aplicación. A ellas se les da el papel y el colegio registra su firma | Colegio |
+| De cada reunión quedan la asistencia y los acuerdos, y los reciben todos, también quien faltó | Colegio |
+| Los mensajes son entre una familia y un docente de su hijo. No hay grupos, y los alumnos no escriben en privado a los docentes | Colegio |
+| Atención de mensajes de 7:00 a. m. a 6:00 p. m., en días hábiles | Colegio; no encontramos una norma peruana sobre este horario |
+| Para publicar una foto se necesita el consentimiento previo, expreso e informado de la familia, con el uso y el lugar. Sin respuesta cuenta como no, y se puede retirar | El Peruano [42], sobre la Ley 29733 |
+
+### 5.6. Visitas de estudio
+
+Pasos: el docente la pide → dirección la aprueba u observa → las familias firman → verificación antes de subir → regreso.
+
+| Regla | Origen |
+| --- | --- |
+| Toda salida necesita autorización escrita de la familia, que puede excluir alguna actividad | Oficial, RVM 271-2019-MINEDU, 5.1.1.4 y 5.3 [39]; en 2026 las UGEL recordaron que es obligatoria [40] |
+| Con traslado: relación de participantes con DNI, RUC activo y habido de la empresa y autorización de transporte vigente. Si es agencia, también su inscripción en el MINCETUR | Oficial, 5.1.1.4 y 5.1.1.6 [39] |
+| Si va un estudiante con discapacidad, el proveedor garantiza condiciones para llevarlo | Oficial, 5.1.1.6 [39] |
+| Antes de subir se revisan la lista, el SOAT, la inspección técnica, la tarjeta de circulación y la licencia. En trayectos de más de 4 horas, dos conductores. Si algo falla, no se sale | Oficial, 5.2 [39] |
+| Más de 24 horas: expediente completo dos meses antes, decisión 45 días antes con resolución, copia a la UGEL en 7 días y autorización notarial | Oficial, 5.1 [39] |
+| Dirección no autoriza viajes fuera del periodo lectivo o sin personal del colegio | Oficial, 5.1.7 [39] |
+| Una salida de un día se pide con 5 días hábiles, y los permisos se reciben hasta 2 días hábiles antes | Colegio |
+| Quien no tiene permiso firmado se queda en el colegio, con actividades | Colegio; la norma pide un trabajo equivalente para quien no viaja por fuerza mayor |
+
 ## 6. Qué es real y qué es simulado en la prueba
 
 - **Funciona:** los datos se guardan en el navegador, se comparten entre perfiles y pestañas, y las reglas de este documento se aplican de verdad.
 - **Simulado:** reportes al SíseVe, avisos a la UGEL y la DEMUNA, pagos, boletas ante SUNAT, correos, códigos QR, ubicación de la movilidad y registro en SIAGIE. El archivo de notas que descarga secretaría es una tabla propia, no el formato oficial. De los archivos adjuntos solo se guarda el nombre.
 - **Fijo, sin edición:** inventario, menú y catálogo de biblioteca.
+- **Tareas y mensajes:** las familias y docentes sin cuenta entregan, revisan, leen y contestan con el paso de los días. Los porcentajes son inventados. Al saltar varias semanas, lo que venció en medio se da por hecho.
 - **Año 2028:** los alumnos que ya estaban pasan de grado con sus datos. Los ingresantes que faltan para llegar a lo previsto en el plan son simulados, igual que el diagnóstico y los informes de los docentes sin cuenta.
 - **Límites:** la prueba llega hasta el cierre de 2028 y su recuperación, en febrero de 2029; no incluye la matrícula 2029. Guarda un solo año anterior. El generador trabaja una sede a la vez y no cambia tutores.
 
@@ -328,7 +378,10 @@ Son siete, con sus tareas, documentos y plazos en días hábiles, según la RM 3
 7. RM 010-2026-MINEDU: plazos exactos de la DEMUNA y del retiro por inasistencia.
 8. Plazo para aprobar la nómina de matrícula en SIAGIE: no lo encontramos. Solo vimos el de las nóminas adicionales, 60 días antes de terminar el año, en una nota de 2020 [36].
 9. Diagnóstico de 2028: materiales, áreas y si hay que reportarlo.
-10. Ajuste del DS 004-2018-MINEDU a los nuevos lineamientos de disciplina: el decreto lo ordenó y aún no lo encontramos publicado.
+10. Tareas: si hay una norma vigente sobre inicial y sobre la cantidad para la casa.
+11. Reglamento de datos personales de 2025: desde qué edad puede consentir el propio estudiante el uso de su imagen.
+12. Con la UGEL: si acepta el permiso firmado desde la aplicación, y si hay suspensiones de viajes por región.
+13. Ajuste del DS 004-2018-MINEDU a los nuevos lineamientos de disciplina: el decreto lo ordenó y aún no lo encontramos publicado.
 
 ## Fuentes
 
@@ -370,3 +423,8 @@ Son siete, con sus tareas, documentos y plazos en días hábiles, según la RM 3
 36. [UGEL 01: aprobación de nóminas adicionales en SIAGIE](https://www.gob.pe/institucion/ugelsanjuandemiraflores/noticias/732398-aprobacion-de-nominas-adicionales-via-siagie) (2020; cita la RM 665-2018-MINEDU)
 37. [Micole: qué es el SIAGIE y qué datos registra](https://www.micole.net/pe/articulos/escolarizacion-y-eleccion-de-centro/guia-para-elegir-colegio/siagie-que-es-que-datos-registra-y-como-consultarlo)
 38. [UGEL 06: oficio múltiple 55-2026 sobre la evaluación diagnóstica](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00055-2026-mineduvmgi-drelm-ugel06dir-agebre-1774531306.pdf)
+39. [RVM 271-2019-MINEDU: viajes de estudiantes en el periodo lectivo](https://www.ugelgranchimu.gob.pe/wp-content/uploads/2025/10/norma-tecnica-orientaciones-para-la-realizacion-de-viajes-de-estudios.pdf) (copia de la UGEL Gran Chimú)
+40. [UGEL 05: oficio múltiple 184-2026 sobre el cumplimiento de esa norma](https://www.gob.pe/institucion/ugel05/informes-publicaciones/8562126-oficio-multiple-n-00184-2026-minedu-vmgi-drelm-ugel05-dir-asgese)
+41. [Andina: inicial no lleva tareas a casa](https://andina.pe/agencia/noticia-minedu-esta-prohibido-ninos-educacion-inicial-lleven-tarea-a-casa-463251.aspx) (junio de 2013)
+42. [El Peruano: datos personales e imágenes de menores en los colegios](https://www.elperuano.pe/noticia/233260-atencion-padre-de-familia-consulte-el-tratamiento-de-los-datos-personales-de-menores-en-los-colegios) (enero de 2024, anterior al reglamento de 2025)
+43. [El Peruano: cómo se usarán los celulares en los colegios](https://elperuano.pe/noticia/306604-como-se-usaran-los-celulares-en-los-colegios-conoce-las-nuevas-reglas-aprobadas-por-el-minedu)

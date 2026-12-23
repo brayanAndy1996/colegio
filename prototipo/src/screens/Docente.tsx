@@ -8,11 +8,14 @@ import { AREAS, CONDUCTA, GRADO, NIVEL_NOMBRE, empleado } from '../dominio/catal
 import { guardarComentario, registrosDe } from '../dominio/cierre'
 import { historial, pendientesDe, porReiteracion } from '../dominio/disciplina'
 import {
-  NE, NOTA_MINIMA, alumnoPor, asistenciaPendiente, cierreDe, clasesDocente, comentarioDe, entregaDe, esBaja, fechasCierre, lista, marcaDe, nombreCorto, nombrePeriodo, notaDe, periodoActual, periodoEnCierre, periodos, registroDe, seccionPor, seccionesDocente,
+  NE, NOTA_MINIMA, alumnoPor, asistenciaPendiente, cierreDe, clasesDocente, comentarioDe, esBaja, fechasCierre, lista, marcaDe, nombreCorto, nombrePeriodo, notaDe, periodoActual, periodoEnCierre, periodos, registroDe, seccionPor, seccionesDocente,
 } from '../dominio/reglas'
 import type { EstadoAsistencia, Marca, NotaReg, Seccion } from '../dominio/tipos'
 import { IlusDocente } from '../components/Ilustraciones'
+import { evidencias, notaSugerida, porRevisar } from '../dominio/tareas'
+import { esperaDocente, hilosDe } from '../dominio/mensajes'
 import { AvisoApertura } from './Apertura'
+import { AvisoVisitas } from './Visitas'
 import { Botonera, Campo, Cara, Elegir, Encabezado, Fila, Hoja, Interruptor, Pantalla, Pastillas, Titulo, TONO, Vacio, tonoNota } from '../components/ui'
 
 function useMisSecciones(): Seccion[] {
@@ -28,7 +31,8 @@ export function InicioDocente() {
   const clases = esLectivo(d.hoy) ? clasesDocente(d, dni, d.hoy).map((b) => ({ s: seccionPor(d, b.seccion)!, b })) : []
   const falta = secs.find((s) => asistenciaPendiente(d, s.id))
   const just = d.justificaciones.filter((j) => j.estado === 'enviada' && secs.some((s) => s.tutor === dni && s.id === alumnoPor(d, j.alumno)?.seccion)).length
-  const revisar = d.tareas.filter((t) => t.docente === dni).reduce((n, t) => n + lista(d, t.seccion).filter((a) => { const e = entregaDe(d, t, a); return e && e.nota === undefined }).length, 0)
+  const revisar = porRevisar(d, dni).length
+  const mensajes = hilosDe(d, dni).filter(esperaDocente).length
   const enCierre = periodoEnCierre(d)
   const porEntregar = enCierre === null ? 0 : registrosDe(d, dni).filter((x) => registroDe(d, enCierre, x.s, x.ar.nombre).estado !== 'entregado').length
   const mios = secs.filter((s) => s.tutor === dni).flatMap((s) => lista(d, s.id))
@@ -46,14 +50,15 @@ export function InicioDocente() {
         </div>
         <Button fullWidth size="lg" className="mt-4" variant={falta ? 'primary' : 'secondary'} onPress={() => ir('asistencia')}><ClipboardCheck className="size-5" /> {falta ? 'Tomar asistencia' : 'Ver asistencia'}</Button>
       </div>
-      <div className="mt-3 empty:hidden"><AvisoApertura /></div>
-      {(revisar > 0 || just > 0 || citas > 0 || porEntregar > 0 || casos > 0) && (
+      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoApertura /><AvisoVisitas /></div>
+      {(revisar > 0 || mensajes > 0 || just > 0 || citas > 0 || porEntregar > 0 || casos > 0) && (
         <div className="mt-3 flex flex-col gap-2">
           {porEntregar > 0 && <Fila icono={<FileCheck2 className="size-5" />} color="bg-lav-100 text-lav-600" titulo={`Cierre del ${nombrePeriodo(d, enCierre!)}`} detalle={`${porEntregar} ${porEntregar === 1 ? 'registro' : 'registros'} por entregar, hasta el ${fechaMedia(fechasCierre(d, enCierre!).entrega)}`} onPress={() => ir('cierre')} />}
           {just > 0 && <Fila icono={just} color="bg-peach-100 text-peach-700" titulo="Justificaciones por revisar" onPress={() => ir('asistencia')} />}
           {casos > 0 && <Fila icono={casos} color="bg-coral-100 text-coral-700" titulo="Convivencia por atender" onPress={() => ir('convivencia')} />}
           {citas > 0 && <Fila icono={citas} color="bg-sky-100 text-sky-700" titulo="Citas pedidas por familias" onPress={() => ir('tramites')} />}
           {revisar > 0 && <Fila icono={revisar} titulo="Entregas por revisar" onPress={() => ir('tareas')} />}
+          {mensajes > 0 && <Fila icono={mensajes} color="bg-lav-100 text-lav-600" titulo="Mensajes de familias por responder" onPress={() => ir('comunicados', 'mensajes')} />}
         </div>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2.5">
@@ -207,6 +212,8 @@ export function RegistroNotas() {
   // Al completar una fila sigue a la vista: se filtra por lo que ya estaba guardado
   const faltan = alumnos.filter((a) => { const g = guardada(a.id); return !g || (esBaja(g.v) && (g.rec ?? '').length < 10) })
   const vista = solo && !fijo && faltan.length ? faltan : alumnos
+  const evid = new Map(conducta ? [] : alumnos.map((a) => [a.id, evidencias(d, a, per, area, idx)] as const))
+  const sugeridas = alumnos.flatMap((a) => { const l = evid.get(a.id) ?? []; const x = notaSugerida(l); return x === null ? [] : [{ a, l, s: x }] })
   const periodosAbiertos = periodos(d).map((_, i) => i).filter((i) => i === periodoActual(d) || i === enCierre || i === per)
   return (
     <Pantalla encabezado={<Encabezado titulo="Registro de notas" atras={pa ? 'cierre' : undefined} />}>
@@ -221,6 +228,7 @@ export function RegistroNotas() {
       </div>
       {fijo && <div className="mt-3 flex items-center gap-3 rounded-[22px] bg-white p-4 shadow-sm"><Lock className="size-5 shrink-0 text-lav-600" aria-hidden="true" /><p className="min-w-0 flex-1 text-sm">{cierre ? 'Periodo cerrado. Una nota solo cambia con una rectificación.' : `Entregado el ${fechaMedia(reg.fecha!)}. Para cambiarlo, dirección te lo tiene que devolver.`}</p>{cierre && <Button size="sm" variant="secondary" onPress={() => ir('cierre')}>Pedir</Button>}</div>}
       {reg.estado === 'observado' && !cierre && <p className="mt-3 rounded-[22px] bg-peach-100 p-4 text-sm text-peach-700"><b>Dirección:</b> {reg.obs}</p>}
+      {!fijo && !conducta && sugeridas.length > 0 && <div className="mt-3 flex items-center justify-between gap-3 rounded-[22px] bg-white p-3.5 shadow-sm"><p className="text-sm"><b>{Math.max(...sugeridas.map((x) => x.l.length))} {Math.max(...sugeridas.map((x) => x.l.length)) === 1 ? 'tarea' : 'tareas'}</b> de esta competencia <span className="block text-muted">Orientan la nota; tú decides.</span></p><Button size="sm" variant="secondary" isDisabled={!sugeridas.some((x) => v(x.a.id) === '')} onPress={() => setBorr({ ...borr, ...Object.fromEntries(sugeridas.filter((x) => v(x.a.id) === '').map((x) => [k(x.a.id), { v: String(x.s), rec: r(x.a.id) }])) })}>Sugerir notas</Button></div>}
       {!fijo && faltan.length > 0 && faltan.length < alumnos.length && <div className="mt-3 flex items-center justify-between gap-3"><p className="text-sm font-semibold">{solo ? `${vista.length} por completar` : `${alumnos.length} alumnos`}</p><Button size="sm" variant="secondary" onPress={() => setSolo(!solo)}>{solo ? 'Ver todos' : `Solo los que faltan (${faltan.length})`}</Button></div>}
       <ul className="mt-4 flex flex-col gap-2">
         {vista.map((a) => {
@@ -229,6 +237,7 @@ export function RegistroNotas() {
             <li key={a.id} className="flex items-center gap-2 rounded-[20px] bg-white p-2.5 pl-3.5 shadow-sm">
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{a.apellidos.split(' ')[0]}, {a.nombres}</span>
                 {conducta && <FaltasDelPeriodo id={a.id} per={per} />}
+                {(evid.get(a.id)?.length ?? 0) > 0 && <span className="block truncate text-xs text-muted">Tareas: {evid.get(a.id)!.map((x) => x.e?.nota ?? (x.estado === 'entregada' ? 'por revisar' : 'no entregó')).join(' · ')}</span>}
                 {mala(x) ? <span className="block text-xs font-semibold text-coral-700">Debe estar entre 0 y 20</span> : sinTexto(a.id) ? <span className="block text-xs font-semibold text-coral-700">{x === NE ? 'Falta el motivo' : conducta ? 'Falta describir la conducta' : 'Falta la recomendación'}</span> : x === NE ? <span className="block truncate text-xs text-muted">{r(a.id)}</span> : guardada(a.id) && !borr[k(a.id)] ? <span className="block text-xs text-muted">{guardada(a.id)!.pub ? 'Publicada' : 'Borrador'}</span> : null}</span>
               {(x !== '' || !fijo) && <button type="button" onClick={() => { setRec(a.id); setCom(comentarioDe(d, a, per)) }} aria-label={`${conducta ? 'Descripción' : 'Recomendación'} para ${nombreCorto(a)}`} className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${r(a.id) ? 'bg-lav-100 text-lav-600' : 'text-muted'}`}><MessageSquareText className="size-5" /></button>}
               {lit ? (

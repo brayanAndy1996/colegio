@@ -5,11 +5,11 @@ import { AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, LIBRE_BASE, empleado } from '.
 import { REGLAS_BASE, conHorario, revisarCuadro, validar } from './horario.ts'
 import { ROSA } from './poblacion.ts'
 import {
-  NE, aPagar, alumnoPor, apoderadoPor, certificadoRetenido, cierreDe, cuotas, depositosDe, destinatarios, dniOcupado, documentosPara, dondeEstudia, entregaDe, esBaja, escalaDe, hayVacante, lista, marcaDe, matriculaAbierta, nombrePeriodo, periodos, registroDe,
+  NE, aPagar, alumnoPor, apoderadoPor, certificadoRetenido, cierreDe, cuotas, depositosDe, dniOcupado, documentosPara, dondeEstudia, esBaja, escalaDe, hayVacante, lista, marcaDe, matriculaAbierta, nombrePeriodo, periodos, registroDe,
   hijosDe, interesAl, liquidacionDe, nombreCorto, pausaCobro, perfilesDe, porPagar, problemaDe, puedeEvaluarse, revisarGrado, seccionPor, secciones2028, tarifa, vacantesSeccion, versionHorario,
 } from './reglas.ts'
 import type {
-  Alumno, Anio, Apoderado, Atencion, Audiencia, BorradorHorario, Caja, Cobro, Comunicado, Cuota, Datos, Devolucion, NotaCredito, EstadoDoc, Justificacion, Marca, NotaReg, Postulacion, Reclamo, Tarea, Tramite, VersionHorario,
+  Alumno, Anio, Apoderado, Atencion, BorradorHorario, Caja, Cobro, Cuota, Datos, Devolucion, NotaCredito, EstadoDoc, Justificacion, Marca, NotaReg, Postulacion, Reclamo, Tramite, VersionHorario,
 } from './tipos.ts'
 
 export function horaActual() {
@@ -277,29 +277,6 @@ export function publicarHorario(d: Datos, sede: string, desde: string, dni: stri
 }
 
 // ---------- Tareas ----------
-export function crearTarea(d: Datos, t: Omit<Tarea, 'id' | 'creada'>): Datos {
-  if (t.titulo.trim().length < 4) falla('Escribe un título para la tarea')
-  if (t.detalle.trim().length < 10) falla('Escribe las indicaciones')
-  if (t.vence <= d.hoy) falla('La entrega debe ser desde mañana')
-  let r: Datos = { ...d, tareas: [{ ...t, id: nuevoId('n'), creada: d.hoy }, ...d.tareas] }
-  for (const a of lista(d, t.seccion)) r = avisar(r, a.apoderado, `Tarea nueva para ${a.nombres}`, `${t.area}: ${t.titulo} · ${fechaMedia(t.vence)}`, { ruta: 'tareas', alumno: a.id })
-  return r
-}
-export function entregarTarea(d: Datos, tarea: string, alumno: string, archivo: string, comentario: string): Datos {
-  const t = d.tareas.find((x) => x.id === tarea)!
-  if (!archivo && comentario.trim().length < 3) falla('Sube un archivo o escribe tu respuesta')
-  const r = { ...d, entregas: { ...d.entregas, [`${tarea}|${alumno}`]: { fecha: d.hoy, archivo: archivo || undefined, comentario: comentario.trim() || undefined, tarde: t.vence < d.hoy || undefined } } }
-  return avisar(r, t.docente, 'Tarea entregada', `${nombreCorto(alumnoPor(d, alumno)!)} · ${t.titulo}`, { ruta: 'tareas' })
-}
-export function calificarTarea(d: Datos, tarea: string, alumno: string, nota: number | string, retro: string): Datos {
-  const t = d.tareas.find((x) => x.id === tarea)!
-  const a = alumnoPor(d, alumno)!
-  const e = entregaDe(d, t, a) ?? falla('El alumno aún no entrega')
-  if (typeof nota === 'number' && (!Number.isInteger(nota) || nota < 0 || nota > 20)) falla('La nota va de 0 a 20')
-  const r = { ...d, entregas: { ...d.entregas, [`${tarea}|${alumno}`]: { ...e, nota, retro: retro.trim() || undefined } } }
-  return avisar(r, a.apoderado, `Tarea revisada: ${nota}`, `${a.nombres} · ${t.titulo}`, { ruta: 'tareas', alumno })
-}
-
 // ---------- Pagos ----------
 /** Desde este monto, un concepto no se puede cobrar en efectivo (Ley 28194). */
 export const TOPE_EFECTIVO = 2000
@@ -412,17 +389,6 @@ export function salir(d: Datos, id: string, salida: Alumno['salida'] = 'traslado
 }
 
 // ---------- Comunicados ----------
-export function publicarComunicado(d: Datos, dni: string, f: { para: Audiencia; tipo: Comunicado['tipo']; titulo: string; cuerpo: string; limite?: string }): [Datos, number] {
-  if (f.titulo.trim().length < 4) falla('Escribe el asunto')
-  if (f.cuerpo.trim().length < 10) falla('Escribe el mensaje')
-  if (f.tipo === 'autorizacion' && (!f.limite || f.limite <= d.hoy)) falla('Indica hasta cuándo se recibe la autorización')
-  const e = empleado(dni)!
-  const c: Comunicado = { id: nuevoId('n'), de: dni, cargo: e.rol === 'direccion' ? 'Dirección' : e.rol === 'secretaria' ? 'Secretaría académica' : `${nombreCorto(e)}, ${e.cargo.toLowerCase()}`, fecha: d.hoy, hora: horaActual(), ...f, titulo: f.titulo.trim(), cuerpo: f.cuerpo.trim() }
-  return [{ ...d, comunicados: [c, ...d.comunicados] }, f.para.tipo === 'docentes' ? 9 : destinatarios(d, c).length]
-}
-export const leer = (d: Datos, id: string, dni: string): Datos => (d.lecturas[`${id}|${dni}`] ? d : { ...d, lecturas: { ...d.lecturas, [`${id}|${dni}`]: d.hoy } })
-export const responder = (d: Datos, id: string, alumno: string, r: 'si' | 'no'): Datos => ({ ...d, respuestas: { ...d.respuestas, [`${id}|${alumno}`]: r } })
-
 // ---------- Trámites y reclamos ----------
 export const TRAMITES = [
   { id: 'constancia-matricula', t: 'Constancia de matrícula', d: 'Lista en 1 día hábil', plazo: 1 },
@@ -495,7 +461,8 @@ export function irADia(d: Datos, fecha: string): Datos {
   // Al saltar varios días, secretaría ya cerró la caja que quedó abierta
   const c = cajaAbierta(d)
   const cajas = c && diasEntre(c.fecha, fecha) > 4 ? d.cajas.map((x) => (x.id === c.id ? { ...x, cierra: '4:30 p. m.', esperado: efectivoEn(d, c), contado: efectivoEn(d, c) } : x)) : d.cajas
-  return avisosDePago(d, { ...d, cajas, hoy: fecha })
+  const saltos: Datos['saltos'] = diasEntre(d.hoy, fecha) > 4 ? [...d.saltos, [d.hoy, fecha]] : d.saltos
+  return avisosDePago(d, { ...d, cajas, saltos, hoy: fecha })
 }
 /** Pasa al siguiente día hábil: en las semanas de gestión no hay clases, pero el colegio trabaja. */
 export const pasarDia = (d: Datos): Datos => irADia(d, sumarHabiles(d.hoy, 1))

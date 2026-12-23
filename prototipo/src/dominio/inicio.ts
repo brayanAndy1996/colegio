@@ -9,10 +9,10 @@ import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, Grad
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 11
+export const VERSION = 12
 
-const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string): Tarea =>
-  ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}` })
+const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string, extra: Partial<Tarea> = {}): Tarea =>
+  ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}`, ...extra })
 
 function post(n: number, anio: 2027 | 2028, dia: string, al: [string, string, 'F' | 'M', string], apo: [string, string, string], grado: GradoId, sede: string, extra: Partial<Postulacion>, entregados = 9): Postulacion {
   const apoderado: Apoderado = { dni: String(98900000 + n), nombres: apo[0], apellidos: apo[1], parentesco: apo[2], celular: `90001000${n}`, correo: `familia${n}@correo.example`, direccion: 'Av. Aviación 2450, San Borja' }
@@ -43,7 +43,7 @@ export function datosIniciales(): Datos {
     informes: {},
     revision: {},
     config: structuredClone(CONFIG_BASE),
-    corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1, fac: 121, nc: 32, bec: 5, acu: 4, dev: 8, res: 42, inc: 16 },
+    corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1, fac: 121, nc: 32, bec: 5, acu: 4, dev: 8, res: 42, inc: 16, vis: 5 },
     alumnos: [],
     cambios: {},
     apoderados: {},
@@ -85,18 +85,20 @@ export function datosIniciales(): Datos {
       retiene: true, interes: true, reglamento: '', servicios: 'Tutoría, tópico y biblioteca', resolucion: 'R.D. N.° 0000-0000 (ejemplo)', promotor: 'Promotora Amanecer S.A.C. (ejemplo)', matricula: '2028-01-10',
     },
     tareas: [
-      t('t1', 'P4-A', 'Matemática', '99200001', 'Fracciones homogéneas', 'Resolver los ejercicios 1 al 12 de la página 48 del cuaderno de trabajo y explicar el ejercicio 12 con un dibujo.', '14', '18'),
-      t('t2', 'P4-A', 'Comunicación', '99200003', 'Leyenda de mi región', 'Escribir una leyenda corta (una página) sobre la región de un familiar. Puede llevar ilustración.', '13', '20'),
-      t('t3', 'P4-A', 'Ciencia y Tecnología', '99200004', 'Germinador de frijol', 'Registrar con fotos el crecimiento del frijol durante 5 días.', '14', '21'),
-      t('t4', 'P4-A', 'Inglés', '99200005', 'My family tree', 'Árbol genealógico con 8 miembros y una oración por cada uno.', '10', '14'),
-      t('t5', 'P4-A', 'Personal Social', '99200009', 'Línea de tiempo personal', 'Seis momentos importantes de tu vida con fotos o dibujos.', '03', '11'),
-      t('t6', 'P4-A', 'Matemática', '99200001', 'Problemas con dinero', 'Ficha 6: compras en el mercado.', '04', '10'),
-      t('t7', 'P4-B', 'Matemática', '99200001', 'Fracciones homogéneas', 'Resolver los ejercicios 1 al 12 de la página 48 del cuaderno de trabajo.', '14', '18'),
-      t('t8', 'I5-A', 'Comunicación', '99200002', 'Mi cuento favorito', 'Traer el cuento favorito de casa para contarlo en ronda.', '14', '19'),
-      t('t9', 'S2-B', 'Matemática', '99200001', 'Ecuaciones lineales', 'Práctica dirigida 4: problemas 1 al 15.', '13', '18'),
-      t('t10', 'S2-B', 'Ciencias Sociales', '99200009', 'Ensayo: la civilización Caral', 'Ensayo de 2 páginas con 3 fuentes citadas.', '10', '21'),
-      t('t11', 'S2-B', 'Inglés', '99200005', 'Podcast en parejas', 'Grabar 3 minutos sobre hábitos saludables.', '05', '14'),
-      t('t12', 'P5-A', 'Matemática', '99200001', 'Múltiplos y divisores', 'Ficha 9 completa.', '12', '19'),
+      t('t1', 'P4-A', 'Matemática', '99200001', 'Fracciones homogéneas', 'Resolver los ejercicios 1 al 12 de la página 48 del cuaderno de trabajo y explicar el ejercicio 12 con un dibujo.', '14', '18', { comp: 0, criterios: ['Representa la fracción con un dibujo', 'Explica cómo llegó al resultado'] }),
+      t('t2', 'P4-A', 'Comunicación', '99200003', 'Leyenda de mi región', 'Escribir una leyenda corta (una página) sobre la región de un familiar. Puede llevar ilustración.', '13', '20', { comp: 2, criterios: ['Tiene inicio, nudo y desenlace', 'Cuida la ortografía'] }),
+      t('t3', 'P4-A', 'Ciencia y Tecnología', '99200004', 'Germinador de frijol', 'Registrar con fotos el crecimiento del frijol durante 5 días.', '14', '21', { comp: 0 }),
+      t('t4', 'P4-A', 'Inglés', '99200005', 'My family tree', 'Árbol genealógico con 8 miembros y una oración por cada uno.', '10', '14', { comp: 2 }),
+      t('t5', 'P4-A', 'Personal Social', '99200009', 'Línea de tiempo personal', 'Seis momentos importantes de tu vida con fotos o dibujos.', '03', '11', { comp: 0 }),
+      t('t6', 'P4-A', 'Matemática', '99200001', 'Problemas con dinero', 'Ficha 6: compras en el mercado.', '04', '10', { comp: 0 }),
+      t('t7', 'P4-B', 'Matemática', '99200001', 'Fracciones homogéneas', 'Resolver los ejercicios 1 al 12 de la página 48 del cuaderno de trabajo.', '14', '18', { comp: 0 }),
+      t('t8', 'I5-A', 'Comunicación', '99200002', 'Leemos juntos', 'Lean en familia su cuento favorito y conversen sobre el personaje que más les gustó. Si quieren, compartan una foto o un dibujo.', '14', '21', { clase: 'familia', comp: 1 }),
+      t('t9', 'S2-B', 'Matemática', '99200001', 'Ecuaciones lineales', 'Práctica dirigida 4: problemas 1 al 15.', '13', '18', { comp: 1 }),
+      t('t10', 'S2-B', 'Ciencias Sociales', '99200009', 'Ensayo: la civilización Caral', 'Ensayo de 2 páginas con 3 fuentes citadas.', '10', '21', { comp: 0 }),
+      t('t11', 'S2-B', 'Inglés', '99200005', 'Podcast en parejas', 'Grabar 3 minutos sobre hábitos saludables.', '05', '14', { comp: 0 }),
+      t('t12', 'P5-A', 'Matemática', '99200001', 'Múltiplos y divisores', 'Ficha 9 completa.', '12', '19', { comp: 0 }),
+      t('t13', 'S2-B', 'Matemática', '99200001', 'Práctica calificada', 'Ecuaciones lineales y sus gráficas. Traer regla.', '17', '20', { clase: 'evaluacion', comp: 1 }),
+      t('t14', 'P4-A', 'Arte y Cultura', '99200006', 'Materiales para el mural', 'Témperas, un pincel grueso y papel reciclado.', '14', '20', { clase: 'materiales' }),
     ],
     entregas: {
       [`t4|${MATEO}`]: { fecha: '2027-05-14', archivo: 'family-tree.jpg' },
@@ -116,14 +118,32 @@ export function datosIniciales(): Datos {
     gestiones: [],
     recordatorios: {},
     comunicados: [
-      { id: 'c1', de: '99200001', cargo: 'Carlos Mendoza, tutor de 4.° A', para: { tipo: 'seccion', id: 'central-P4-A' }, tipo: 'autorizacion', titulo: 'Visita al museo de sitio', cuerpo: 'El viernes 28 de mayo visitaremos un museo de sitio, de 8:30 a. m. a 12:30 p. m. El traslado es en bus contratado por el colegio. Necesitamos su autorización firmada para que su hijo participe.', fecha: '2027-05-17', hora: '7:12 a. m.', limite: '2027-05-26' },
+      { id: 'c1', de: '99300002', cargo: 'Dirección', para: { tipo: 'seccion', id: 'central-P4-A' }, tipo: 'autorizacion', titulo: 'Permiso: museo de sitio', cuerpo: 'El viernes 28 de mayo visitaremos un museo de sitio, de 8:30 a. m. a 12:30 p. m. El traslado lo hace una empresa contratada por el colegio. Acompañan Carlos Mendoza y Lucía Paredes. No tiene costo adicional. Sin su permiso firmado, su hijo se queda en el colegio con actividades.', fecha: '2027-05-17', hora: '7:12 a. m.', limite: '2027-05-26', visita: 'v1' },
       { id: 'c2', de: '99300002', cargo: 'Dirección', para: { tipo: 'colegio' }, tipo: 'importante', titulo: 'Simulacro de sismo', cuerpo: 'El jueves 20 de mayo a las 10:00 a. m. realizaremos un simulacro de evacuación. Verifique que el contacto de emergencia de su hijo esté al día en la ficha.', fecha: '2027-05-14', hora: '3:20 p. m.' },
-      { id: 'c3', de: '99200001', cargo: 'Carlos Mendoza, tutor de 4.° A', para: { tipo: 'seccion', id: 'central-P4-A' }, tipo: 'general', titulo: 'Reunión de padres de 4.° A', cuerpo: 'Viernes 21 de mayo, 6:00 p. m., en el aula 207. Revisaremos los resultados del I bimestre y el plan del II bimestre.', fecha: '2027-05-13', hora: '11:05 a. m.' },
+      { id: 'c3', de: '99200001', cargo: 'Carlos Mendoza, tutor de 4.° A', para: { tipo: 'seccion', id: 'central-P4-A' }, tipo: 'reunion', titulo: 'Reunión de padres de 4.° A', cuerpo: 'Revisaremos los resultados del I bimestre y el plan del II bimestre.', fecha: '2027-05-13', hora: '11:05 a. m.', evento: { fecha: '2027-05-21', hora: '6:00 p. m.', lugar: 'Aula 207' } },
+      { id: 'c6', de: '99300002', cargo: 'Dirección', para: { tipo: 'nivel', id: 'primaria' }, tipo: 'encuesta', titulo: 'Escuela de familias: elige el horario', cuerpo: 'En junio empezamos cuatro talleres sobre cómo acompañar el aprendizaje en casa. Dinos qué horario te sirve más.', fecha: '2027-05-14', hora: '9:30 a. m.', limite: '2027-05-21', opciones: ['Viernes, 6:00 p. m.', 'Sábado, 9:00 a. m.', 'Virtual, jueves 7:30 p. m.'] },
       { id: 'c4', de: '99300001', cargo: 'Secretaría académica', para: { tipo: 'colegio' }, tipo: 'general', titulo: 'Libretas del I bimestre disponibles', cuerpo: 'Las libretas del I bimestre ya se pueden ver en la sección Notas.', fecha: '2027-05-12', hora: '9:00 a. m.' },
       { id: 'c5', de: '99300002', cargo: 'Dirección', para: { tipo: 'docentes' }, tipo: 'general', titulo: 'Registro de notas del II bimestre', cuerpo: 'Las notas se registran por competencia, de 0 a 20 desde 2.° de primaria. Si la nota es menor a 11, incluyan una recomendación para la familia. Los registros se entregan desde el lunes 19 de julio.', fecha: '2027-05-10', hora: '8:10 a. m.' },
     ],
     lecturas: { [`c3|${ROSA.dni}`]: '2027-05-13', [`c4|${ROSA.dni}`]: '2027-05-12' },
     respuestas: {},
+    firmas: {},
+    visitas: [
+      {
+        id: 'v2', codigo: 'VE-2027-0004', responsable: '99200004', acompanan: ['99200009'], secciones: ['central-S2-B'], destino: 'Planta de tratamiento de agua', lugar: 'Carretera Central km 9, Ate', objetivo: 'Conocer cómo se potabiliza el agua y relacionarlo con las áreas de Ciencia y Tecnología y Ciencias Sociales.',
+        actividades: ['Recorrido por la planta', 'Toma de muestras con el guía', 'Informe en equipos'], fecha: '2027-06-11', vuelve: '2027-06-11', sale: '8:00 a. m.', regresa: '1:00 p. m.', traslado: 'transporte', proveedor: 'Transportes de Prueba S.A.C.', horas: 1, docs: { ruc: 'ruc-transporte.pdf' }, pedida: '2027-05-14', estado: 'por aprobar',
+      },
+      {
+        id: 'v1', codigo: 'VE-2027-0003', responsable: '99200001', acompanan: ['99200003'], secciones: ['central-P4-A'], destino: 'Museo de sitio', lugar: 'Av. de Prueba 1200, Pueblo Libre', objetivo: 'Reconocer objetos de las primeras culturas y usar sus medidas en problemas de Matemática y Personal Social.',
+        actividades: ['Visita guiada', 'Taller de cerámica', 'Refrigerio en el parque'], fecha: '2027-05-28', vuelve: '2027-05-28', sale: '8:30 a. m.', regresa: '12:30 p. m.', traslado: 'transporte', proveedor: 'Transportes de Prueba S.A.C.', horas: 1, docs: { ruc: 'ruc-transporte.pdf', mtc: 'autorizacion-mtc.pdf' }, pedida: '2027-05-07', estado: 'aprobada', aprobada: { fecha: '2027-05-14', por: 'Patricia Salazar' }, comunicado: 'c1',
+      },
+    ],
+    hilos: [
+      { id: 'h1', alumno: de('central-P4-A', 3).id, familia: de('central-P4-A', 3).apoderado, docente: '99200001', asunto: 'Fracciones homogéneas', mensajes: [{ de: de('central-P4-A', 3).apoderado, texto: 'Buenos días, profesor. No entendimos el ejercicio 12: ¿el dibujo es de una sola fracción o de las dos?', fecha: '2027-05-17', hora: '7:40 a. m.' }] },
+      { id: 'h2', alumno: MATEO, familia: ROSA.dni, docente: '99200003', asunto: 'Consulta general', mensajes: [{ de: ROSA.dni, texto: 'Profesora, ¿la leyenda puede ser sobre Ayacucho, de donde es su abuelita?', fecha: '2027-05-13', hora: '5:10 p. m.' }, { de: '99200003', texto: 'Claro que sí, señora Rosa. Sería muy bonito que la cuente ella.', fecha: '2027-05-14', hora: '8:05 a. m.' }] },
+    ],
+    imagen: {},
+    saltos: [],
     avisos: [],
     tramites: [
       { codigo: 'TR-2027-0412', tipo: 'constancia-matricula', alumno: MATEO, solicita: ROSA.dni, motivo: 'Trámite en EsSalud', fecha: '2027-05-12', limite: '2027-05-13', estado: 'listo' },

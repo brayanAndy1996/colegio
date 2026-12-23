@@ -4,6 +4,8 @@ import * as A from '../src/dominio/acciones.ts'
 import { esLectivo, habilesHasta, lectivosEntre, sumarHabiles } from '../src/dominio/base.ts'
 import { datosIniciales } from '../src/dominio/inicio.ts'
 import { MATEO, ROSA, SOFIA } from '../src/dominio/poblacion.ts'
+import * as C from '../src/dominio/comunicados.ts'
+import * as T from '../src/dominio/tareas.ts'
 import * as R from '../src/dominio/reglas.ts'
 
 const D = datosIniciales()
@@ -148,13 +150,13 @@ test('pagos: orden, boletas correlativas y deuda al pasar el tiempo', () => {
 test('tareas, comunicados y ratificación', () => {
   const s = R.alumnoPor(D, SOFIA)!
   const t = D.tareas.find((x) => x.id === 't9')!
-  assert.equal(R.estadoTarea(D, t, s), 'pendiente')
-  const e = A.entregarTarea(D, 't9', SOFIA, 'practica.pdf', '')
-  assert.equal(R.estadoTarea(e, t, s), 'entregada')
-  assert.equal(R.estadoTarea(A.calificarTarea(e, 't9', SOFIA, 16, 'Bien'), t, s), 'revisada')
-  const [c, n] = A.publicarComunicado(D, '99200001', { para: { tipo: 'seccion', id: 'central-P4-A' }, tipo: 'general', titulo: 'Prueba', cuerpo: 'Mensaje de prueba' })
+  assert.equal(T.estadoTarea(D, t, s), 'pendiente')
+  const e = T.entregarTarea(D, 't9', SOFIA, 'practica.pdf', '')
+  assert.equal(T.estadoTarea(e, t, s), 'entregada')
+  assert.equal(T.estadoTarea(T.calificarTarea(e, 't9', SOFIA, 16, 'Bien'), t, s), 'revisada')
+  const [c, n] = C.publicarComunicado(D, '99200001', { para: { tipo: 'seccion', id: 'central-P4-A' }, tipo: 'general', titulo: 'Prueba', cuerpo: 'Mensaje de prueba' })
   assert.equal(n, R.lista(D, 'central-P4-A').length)
-  assert.ok(R.meLlega(c, c.comunicados[0], ROSA.dni, 'apoderado'))
+  assert.ok(C.meLlega(c, c.comunicados[0], ROSA.dni, 'apoderado'))
   const quedan = (d: typeof D) => { const v = R.vacantes(d, 2028, 'central', 'P5'); return v.libres + v.inclusion }
   const [r] = A.ratificar(D, ROSA.dni, { [MATEO]: false }, {})
   assert.equal(quedan(r), quedan(D) + 1, 'si no continúa se libera su vacante')

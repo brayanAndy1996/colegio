@@ -88,8 +88,19 @@ export interface Rectificacion {
 }
 export type Situacion = 'pendiente' | 'promovido' | 'recuperacion' | 'permanece'
 
-export interface Tarea { id: string; seccion: string; area: string; docente: string; titulo: string; detalle: string; creada: string; vence: string; archivo?: string }
-export interface Entrega { fecha: string; archivo?: string; comentario?: string; tarde?: boolean; nota?: number | string; retro?: string }
+/** Lo que un docente pide a una sección. 'familia' es para inicial: voluntaria y sin nota. */
+export type ClaseTarea = 'tarea' | 'evaluacion' | 'materiales' | 'familia'
+export interface Tarea {
+  id: string; seccion: string; area: string; docente: string; titulo: string; detalle: string; creada: string; vence: string; archivo?: string
+  clase?: ClaseTarea // sin dato: tarea
+  comp?: number // competencia del área
+  criterios?: string[] // qué se va a valorar
+  alumnos?: string[] // solo para algunos
+  conNota?: boolean
+  antes?: string // fecha original, si se alargó el plazo
+}
+/** `devuelta`: el docente pidió corregirla. `veces`: cuántas veces se envió. */
+export interface Entrega { fecha: string; archivo?: string; comentario?: string; tarde?: boolean; nota?: number | string; retro?: string; revisada?: string; criterios?: boolean[]; devuelta?: string; veces?: number }
 
 // ---------- Pagos y cobranza ----------
 /** `boleta` es el número del comprobante: B001 si es boleta, F001 si es factura. */
@@ -123,8 +134,26 @@ export interface Cobro { id: string; fecha: string; hora: string; quien: string;
 export type TipoGestion = 'recordatorio' | 'llamada' | 'carta' | 'reunion'
 export interface GestionCobro { id: string; alumno: string; tipo: TipoGestion; fecha: string; texto: string; por: string }
 
-export type Audiencia = { tipo: 'colegio' } | { tipo: 'nivel'; id: Nivel } | { tipo: 'seccion'; id: string } | { tipo: 'docentes' }
-export interface Comunicado { id: string; de: string; cargo: string; para: Audiencia; tipo: 'general' | 'importante' | 'autorizacion'; titulo: string; cuerpo: string; fecha: string; hora: string; limite?: string }
+export type Audiencia = { tipo: 'colegio' } | { tipo: 'nivel'; id: Nivel } | { tipo: 'sede'; id: string } | { tipo: 'grado'; id: GradoId; sede?: string } | { tipo: 'seccion'; id: string } | { tipo: 'alumnos'; ids: string[] } | { tipo: 'docentes' }
+/** Si `fecha` es futura, está programado. */
+export interface Comunicado {
+  id: string; de: string; cargo: string; para: Audiencia; tipo: 'general' | 'importante' | 'reunion' | 'encuesta' | 'autorizacion'; titulo: string; cuerpo: string; fecha: string; hora: string; limite?: string
+  archivo?: string; opciones?: string[]; evento?: { fecha: string; hora: string; lugar: string }; visita?: string
+  corregido?: { fecha: string; motivo: string }; anulado?: { fecha: string; motivo: string }; acta?: { fecha: string; asistieron: string[]; acuerdos: string }
+}
+/** Quién firmó un permiso y cuándo. `sin`: actividades en las que no participa. `papel`: quién lo registró. */
+export interface Firma { fecha: string; hora: string; por: string; dni: string; sin?: string[]; papel?: string }
+export interface Visita {
+  id: string; codigo: string; responsable: string; acompanan: string[]; secciones: string[]
+  destino: string; lugar: string; objetivo: string; actividades: string[]; presupuesto?: string
+  fecha: string; vuelve: string; sale: string; regresa: string // horas de salida y regreso
+  traslado: 'pie' | 'transporte' | 'agencia'; proveedor?: string; horas: number // horas de trayecto
+  docs: Record<string, string>; pedida: string
+  estado: 'por aprobar' | 'observada' | 'aprobada' | 'en curso' | 'realizada' | 'suspendida'; obs?: string; observada?: string
+  aprobada?: { fecha: string; por: string; resolucion?: string }; ugel?: string; comunicado?: string
+  salida?: { hora: string; revisados: string[]; suben: string[] }; retorno?: { hora: string; vuelven: string[]; novedades?: string }
+}
+export interface Hilo { id: string; alumno: string; familia: string; docente: string; asunto: string; mensajes: { de: string; texto: string; fecha: string; hora: string }[] }
 
 export interface Aviso { id: string; para: string; titulo: string; detalle: string; fecha: string; hora: string; ruta?: string; alumno?: string; leido: boolean; canal: 'app' | 'correo' }
 
@@ -224,6 +253,8 @@ export interface Config {
   cierre: { entrega: number; libretas: number }
   /** Condiciones de pago informadas antes de la matrícula 2027. */
   cobranza: { interes: boolean; retiene: boolean; partes: number }
+  /** Entregas por día en una sección y días de clase en que se recibe con retraso. */
+  tareas: { primaria: number; secundaria: number; tarde: number }
 }
 
 // ---------- Apertura del año 2028 ----------
@@ -259,7 +290,7 @@ export interface Datos {
   informes: Record<string, { texto: string; fecha: string; por: string }> // alumno → recomendaciones para su docente del año siguiente
   revision: Record<string, string> // sección → cuándo revisó la tutoría esa información
   config: Config
-  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat' | 'fac' | 'nc' | 'bec' | 'acu' | 'dev' | 'res' | 'inc', number>
+  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat' | 'fac' | 'nc' | 'bec' | 'acu' | 'dev' | 'res' | 'inc' | 'vis', number>
   alumnos: Alumno[] // matriculados durante la prueba
   cambios: Record<string, Partial<Alumno>>
   apoderados: Record<string, Apoderado>
@@ -295,7 +326,12 @@ export interface Datos {
   recordatorios: Record<string, string>
   comunicados: Comunicado[]
   lecturas: Record<string, string> // comunicado|dni
-  respuestas: Record<string, 'si' | 'no'> // comunicado|alumno
+  respuestas: Record<string, string> // comunicado|alumno en los permisos; comunicado|familia en lo demás
+  firmas: Record<string, Firma> // comunicado|alumno
+  visitas: Visita[]
+  hilos: Hilo[]
+  imagen: Record<string, { usos: string[]; fecha: string; por: string }> // alumno
+  saltos: [string, string][] // tramos que la prueba pasó de golpe
   avisos: Aviso[]
   tramites: Tramite[]
   reclamos: Reclamo[]

@@ -80,6 +80,15 @@ La rectificación se puede probar desde el primer día, con el I bimestre ya cer
 
 **Paso a paso:** desde diciembre de 2027, Carlos y Milagros preparan el **Informe para 2028** de sus alumnos. Con el plan 2028 listo, Patricia completa **Apertura 2028** en febrero y abre el año desde el 1 de marzo. Rosa tiene que confirmar y pagar antes, o pierde las vacantes.
 
+## Probar tareas y comunicados
+
+1. **Carlos → Tareas:** publica una tarea. Las fechas muestran cuántas entregas ya tiene la sección ese día.
+2. **Rosa → Tareas:** entrega la de Mateo y mira la **Agenda**. Carlos la revisa, o la devuelve para que la corrija.
+3. **Carlos → Registro de notas:** **Sugerir notas** usa las tareas de esa competencia.
+4. **Rosa → Comunicados:** responde una consulta, confirma una reunión y firma el permiso del museo. En **Mensajes** le escribe a un docente.
+5. **Carlos → Visitas de estudio:** pide una salida. Patricia la aprueba u observa, y el día de la visita Carlos verifica el bus y la lista.
+6. **Milagros → Tareas:** en inicial solo hay actividades en familia, sin nota.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -94,6 +103,11 @@ src/dominio/     reglas, sin pantallas
   disciplina.ts  Libro de Incidencias: versiones, medidas, reconsideración y protocolos
   asistencia.ts  ausencias seguidas, ingresos y salidas, registro mensual
   pagos.ts       caja, depósitos, becas, acuerdos, notas de crédito, devoluciones y cobranza
+  tareas.ts      tope por día, plazos, entregas, revisión y lo que aportan a las notas
+  comunicados.ts audiencias, lectura, respuestas, reuniones y permiso de fotos
+  visitas.ts     visitas de estudio: expediente, permisos, verificación y regreso
+  mensajes.ts    conversaciones entre familia y docente
+  banco.ts       tareas de los docentes simulados
   horario.ts     generador y validador de horarios
   poblacion.ts   alumnos y familias ficticios (siempre los mismos)
   inicio.ts      situación inicial: lunes 17 de mayo de 2027
@@ -125,9 +139,10 @@ npm run test:navegador
 - `horario.test.ts`: plan de estudios, reparto de docentes, generador, validador, casos imposibles y publicación.
 - `plan.test.ts`: proyección, secciones, nómina, plazas, horario 2028, plazos y apertura de la matrícula.
 - `apertura.test.ts`: informes, pasos previos, nómina final, archivo de 2027, primeras semanas y el año 2028 hasta su cierre.
+- `tareas.test.ts`: tope por día, plazos, revisión, comunicados, visitas de estudio, mensajes y fotos.
 - `convivencia.test.ts`: justificaciones, tardanzas, ausencias, faltas, medidas, separación y protocolos.
 - `pagos.test.ts`: interés legal, comprobantes, caja, depósitos, becas, acuerdos, traslado y certificados.
 - `cierre.test.ts`: fechas, entrega, cierre, rectificación, promoción por grado y recuperación.
 - `recorrido.cjs`: una familia matricula a una alumna y la ven secretaría, docente y dirección.
-- `procesos.cjs`: asistencia, convivencia, pagos, caja y cobranza, planificación y apertura de 2028, horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, convivencia, tópico y otros, sobre el archivo único.
+- `procesos.cjs`: tareas, comunicados, visitas, mensajes, asistencia, convivencia, pagos, caja y cobranza, planificación y apertura de 2028, horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, convivencia, tópico y otros, sobre el archivo único.
 - `pantallas.cjs`: abre todas las pantallas de cada perfil, en cuatro momentos de 2027 y tres de 2028, y busca errores y desbordes. Con `SOLO=2027` o `SOLO=2028` revisa un solo año.

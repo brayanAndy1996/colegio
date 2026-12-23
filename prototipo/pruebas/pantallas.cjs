@@ -3,12 +3,12 @@ const { chromium } = require('playwright')
 const URL = process.env.URL || 'http://localhost:4173/'
 const out = process.argv[2]
 const RUTAS = {
-  '98100001': ['apoderado', ['inicio', 'asistencia', 'notas', 'tareas', 'pagos', 'comunicados', 'avisos', 'horario', 'comedor', 'movilidad', 'biblioteca', 'ficha', 'tramites', 'convivencia', 'matricula', 'postular']],
+  '98100001': ['apoderado', ['inicio', 'asistencia', 'notas', 'tareas', 'pagos', 'comunicados', 'comunicados/mensajes', 'comunicados/c1', 'avisos', 'horario', 'comedor', 'movilidad', 'biblioteca', 'ficha', 'tramites', 'convivencia', 'matricula', 'postular']],
   '99400003': ['alumno', ['inicio', 'tareas', 'notas', 'horario', 'asistencia', 'carne', 'biblioteca', 'comedor', 'movilidad', 'convivencia', 'comunicados']],
-  '99200001': ['docente', ['inicio', 'asistencia', 'registro', 'cierre', 'tareas', 'alumnos', 'horario', 'convivencia', 'convivencia/nuevo', 'comunicados', 'tramites', 'ambientes', 'personal', 'apertura']],
-  '99200002': ['docente', ['inicio', 'apertura', 'asistencia', 'registro', 'cierre', 'tareas', 'horario']],
+  '99200001': ['docente', ['inicio', 'asistencia', 'registro', 'cierre', 'tareas', 'visitas', 'visitas/v1', 'comunicados/mensajes', 'alumnos', 'horario', 'convivencia', 'convivencia/nuevo', 'comunicados', 'tramites', 'ambientes', 'personal', 'apertura']],
+  '99200002': ['docente', ['inicio', 'apertura', 'asistencia', 'registro', 'cierre', 'tareas', 'comunicados', 'horario']],
   '99300001': ['secretaria', ['inicio', 'asistencia', 'asistencia/ausencias', 'asistencia/mes', 'admision', 'cierre', 'alumnos', 'tramites', 'comunicados', 'cobranza', 'cobranza/depositos', 'cobranza/deudas', 'cobranza/cuenta:99400001', 'topico', 'biblioteca', 'comedor', 'apertura', 'apertura/matricula']],
-  '99300002': ['direccion', ['inicio', 'asistencia', 'asistencia/ausencias', 'asistencia/mes', 'convivencia/nuevo', 'convivencia/caso:i0013', 'convivencia/caso:i0012', 'plan', 'apertura', 'apertura/matricula', 'apertura/carpeta', 'apertura/local', 'cierre', 'alumnos', 'admision', 'cobranza', 'cobranza/deudas', 'cobranza/solicitudes', 'cobranza/reclamos', 'cobranza/cuenta:99400001', 'convivencia', 'topico', 'tramites', 'comunicados', 'personal', 'horarios', 'ambientes', 'reportes', 'configuracion']],
+  '99300002': ['direccion', ['inicio', 'asistencia', 'asistencia/ausencias', 'asistencia/mes', 'convivencia/nuevo', 'convivencia/caso:i0013', 'convivencia/caso:i0012', 'plan', 'apertura', 'apertura/matricula', 'apertura/carpeta', 'apertura/local', 'cierre', 'alumnos', 'admision', 'cobranza', 'cobranza/deudas', 'cobranza/solicitudes', 'cobranza/reclamos', 'cobranza/cuenta:99400001', 'convivencia', 'tareas', 'visitas', 'visitas/v2', 'topico', 'tramites', 'comunicados', 'comunicados/c1', 'comunicados/c3', 'personal', 'horarios', 'ambientes', 'reportes', 'configuracion']],
 }
 ;(async () => {
   const b = await chromium.launch()

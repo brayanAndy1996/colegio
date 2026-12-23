@@ -12,6 +12,7 @@ import { FECHAS_2028, alertas, alumnosDelAnio, asistenciaGrupo, cobranza, dondeE
 import type { Sede } from '../dominio/tipos'
 import { IlusSede } from '../components/Ilustraciones'
 import { AvisoApertura } from './Apertura'
+import { AvisoVisitas } from './Visitas'
 import { AccionTarjeta, Anillo, Campo, Datos2, Elegir, Encabezado, Fila, Interruptor, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
 import { Nomina } from './Secretaria'
 
@@ -66,7 +67,7 @@ export function InicioDireccion() {
           <button key={t} type="button" onClick={() => ir(r)} className="rounded-[22px] bg-white p-3.5 text-left shadow-sm"><span className={`flex size-9 items-center justify-center rounded-xl ${c}`}><I className="size-4.5" aria-hidden="true" /></span><p className="mt-2 text-xl font-extrabold tabular">{v}</p><p className="text-xs font-semibold text-muted">{t}</p></button>
         ))}
       </div>
-      <div className="mt-3 empty:hidden"><AvisoApertura /></div>
+      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoApertura /><AvisoVisitas /></div>
       {(rec.length > 0 && esPrivada) || perm > 0 || rect > 0 || abierto || plan || solicitudes > 0 || urge > 0 || demuna > 0 ? (
         <><Titulo>Pendientes de dirección</Titulo><div className="flex flex-col gap-2">
           {abierto && <Fila icono={<FileCheck2 className="size-5" />} color="bg-mint-100 text-mint-700" titulo={`Cierre del ${nombrePeriodo(d, enCierre!)}`} detalle={`${cierre!.entregados} de ${cierre!.registros} registros · ${cierre!.listas.length} secciones listas`} onPress={() => ir('cierre')} />}
@@ -170,6 +171,13 @@ export function Configuracion() {
           <Elegir label="Docentes entregan" valor={String(c.cierre.entrega)} onChange={(v) => configurar({ cierre: { entrega: +v, libretas: Math.max(+v, c.cierre.libretas) } })} opciones={[1, 2, 3, 4].map((n) => ({ id: String(n), t: `${n} ${n === 1 ? 'día' : 'días'}` }))} />
           <Elegir label="Libretas" valor={String(c.cierre.libretas)} onChange={(v) => configurar({ cierre: { ...c.cierre, libretas: +v } })} opciones={[1, 2, 3, 4, 5].filter((n) => n >= c.cierre.entrega).map((n) => ({ id: String(n), t: `${n} ${n === 1 ? 'día' : 'días'}` }))} />
         </div>
+        <p className="mt-5 text-base font-bold">Tareas</p>
+        <p className="text-sm text-muted">Entregas por día en una sección, entre todas las áreas. No hay una cifra oficial.</p>
+        <div className="mt-2 grid grid-cols-2 gap-3">
+          <Elegir label="Primaria" valor={String(c.tareas.primaria)} onChange={(v) => configurar({ tareas: { ...c.tareas, primaria: +v } })} opciones={[1, 2, 3, 4].map((n) => ({ id: String(n), t: `${n} por día` }))} />
+          <Elegir label="Secundaria" valor={String(c.tareas.secundaria)} onChange={(v) => configurar({ tareas: { ...c.tareas, secundaria: +v } })} opciones={[1, 2, 3, 4, 5].map((n) => ({ id: String(n), t: `${n} por día` }))} />
+        </div>
+        <div className="mt-3"><Elegir label="Se recibe con retraso" valor={String(c.tareas.tarde)} onChange={(v) => configurar({ tareas: { ...c.tareas, tarde: +v } })} opciones={[0, 2, 5, 10].map((n) => ({ id: String(n), t: n ? `Hasta ${n} días de clase después` : 'No se recibe' }))} /></div>
         <p className="mt-5 text-base font-bold">Escala de calificación {d.anio}</p>
         <div className="mt-2 flex flex-col gap-2">{[['Inicial y 1.° de primaria', 'AD, A, B, C'], ['Desde 2.° de primaria', '0 a 20'], ['Conducta', '0 a 20']].map(([g, e]) => <div key={g} className="flex items-center justify-between gap-3 rounded-2xl bg-lav-50 p-3"><span className="text-sm font-semibold">{g}</span><Chip size="sm" variant="soft" color="accent">{e}</Chip></div>)}</div>
         <Alert status="accent" className="mt-3"><Alert.Indicator><Info className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>Mínimo aprobatorio: 11. Clases del {fechaCorta(INICIO_CLASES[d.anio])} al {fechaCorta(FIN_CLASES[d.anio])}.</Alert.Description></Alert.Content></Alert>

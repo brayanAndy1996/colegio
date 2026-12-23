@@ -11,7 +11,10 @@ import { hitos, nivelesAbiertos, sedesAbiertas } from './dominio/reglas'
 import { DemoCtx, MenuProvider } from './components/ui'
 import { Bienvenida, CUENTAS, Ingreso, Perfil } from './screens/Acceso'
 import { AsistenciaFamilia, InicioFamilia, NotasFamilia } from './screens/Familia'
-import { Avisos, Comunicados, Tareas } from './screens/Gestiones'
+import { Avisos } from './screens/Gestiones'
+import { Comunicados } from './screens/Comunicados'
+import { Tareas } from './screens/Tareas'
+import { Visitas } from './screens/Visitas'
 import { Pagos } from './screens/Pagos'
 import { Cobranza } from './screens/Cobranza'
 import { Horario, Horarios } from './screens/Horarios'
@@ -50,7 +53,8 @@ function Ruteo() {
     case 'cierre': return <Cierre />
     case 'apertura': return <Apertura />
     case 'plan': return d.anio === 2027 ? <Plan /> : <Apertura />
-    case 'tareas': return <Tareas />
+    case 'tareas': return <Tareas key={alumno?.id} />
+    case 'visitas': return <Visitas />
     case 'pagos': return <Pagos key={alumno?.id} />
     case 'horario': return <Horario />
     case 'configuracion': return <Configuracion />

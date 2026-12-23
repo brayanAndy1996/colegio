@@ -11,6 +11,7 @@ import { sinNombres } from '../dominio/disciplina'
 import { FALTAS, MEDIDAS, faltaPor, protocoloPor } from '../dominio/faltas'
 import { TIPO_BECA, estadoAcuerdo } from '../dominio/pagos'
 import { historico } from '../dominio/plan'
+import { permisos } from '../dominio/visitas'
 import {
   FECHAS_2028, LETRA_TEXTO, NE, SITUACION, aPagar, alumnoActual, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, certificadoRetenido, cierreDe, comentarioDe, conductaAnual, cuotas, deudaCertificado, dondeEstudia, lista, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
   periodos, promedio, resumenAsistencia, saludDe, seccionPor, secciones2028, siguienteDe, sumar, situacionDe, vacantes, versionLibreta,
@@ -38,13 +39,15 @@ export type Doc = { archivo?: boolean } & (
   | { tipo: 'normas-disciplina' }
   | { tipo: 'asistencia-mes'; seccion: string; mes: number }
   | { tipo: 'calendario' }
+  | { tipo: 'permiso-visita'; comunicado: string; alumno: string }
+  | { tipo: 'relacion-visita'; id: string }
   | { tipo: 'trayectoria'; alumno: string }
   | { tipo: 'reclamo'; reclamo: Reclamo }
 )
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante',
+  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="min-w-0 text-muted">{k}</span><span className="max-w-[65%] shrink-0 text-right font-semibold">{v || '—'}</span></p>
 
@@ -176,6 +179,34 @@ function Contenido({ doc }: { doc: Doc }) {
         <Linea k="Vacaciones de medio año" v={`${fechaMedia(sumarDias(bloques[0].hasta, 3))} al ${fechaMedia(sumarDias(bloques[1].desde, -3))}`} />
         {feriados.map(([f, t]) => <Linea key={f} k={t} v={fechaMedia(f)} />)}
         <p className="mt-3 text-muted">Fechas provisionales: el Ministerio de Educación todavía no publica la norma del año escolar 2028. Usa la estructura de 2027.</p>
+      </>
+    )
+  }
+  if (doc.tipo === 'permiso-visita') {
+    const c = d.comunicados.find((x) => x.id === doc.comunicado)!
+    const v = d.visitas.find((x) => x.id === c.visita)
+    const f = d.firmas[`${c.id}|${doc.alumno}`]
+    const a = alumnoPor(d, doc.alumno)!
+    return (
+      <>
+        {cab(v ? 'Visita de estudio' : 'Permiso')}
+        <p>Yo, <b>{f?.por}</b>, con DNI {f?.dni}, autorizo a <b>{a.nombres} {a.apellidos}</b>, con DNI {a.id}, {dondeEstudia(d, a)}, a participar en:</p>
+        {v ? <div className="mt-2"><Linea k="Destino" v={v.destino} /><Linea k="Lugar" v={v.lugar} /><Linea k="Fecha" v={fechaDoc(v.fecha)} /><Linea k="Horario" v={`${v.sale} a ${v.regresa}`} /><Linea k="Traslado" v={v.traslado === 'pie' ? 'A pie' : v.proveedor} /><Linea k="A cargo de" v={enumerar([v.responsable, ...v.acompanan].map((x) => { const e = empleado(x)!; return `${e.nombres} ${e.apellidos.split(' ')[0]}` }))} /></div> : <p className="mt-2">{c.titulo}</p>}
+        {v && <p className="mt-3"><b>Participa en:</b> {enumerar(v.actividades.filter((x) => !f?.sin?.includes(x)))}.{f?.sin?.length ? <> <b>No participa en:</b> {enumerar(f.sin)}.</> : ''}</p>}
+        <p className="mt-3 text-muted">{f?.papel ? `Firmado en papel. Lo registró ${f.papel}` : 'Firmado desde la aplicación'} el {f && fechaDoc(f.fecha)}, a las {f?.hora} Se puede retirar hasta el {c.limite && fechaDoc(c.limite)}.</p>
+      </>
+    )
+  }
+  if (doc.tipo === 'relacion-visita') {
+    const v = d.visitas.find((x) => x.id === doc.id)!
+    const si = permisos(d, v).si
+    return (
+      <>
+        {cab(`Visita de estudio ${v.codigo}`)}
+        <Linea k="Destino" v={v.destino} /><Linea k="Fecha" v={fechaDoc(v.fecha)} /><Linea k="Traslado" v={v.traslado === 'pie' ? 'A pie' : v.proveedor} />
+        <p className="mt-3 font-bold">Personal del colegio</p>{[v.responsable, ...v.acompanan].map((x) => { const e = empleado(x)!; return <Linea key={x} k={`${e.apellidos}, ${e.nombres}`} v={`DNI ${x}`} /> })}
+        <p className="mt-3 font-bold">Estudiantes con permiso firmado ({si.length})</p>{si.map(({ a, sin }) => <Linea key={a.id} k={`${nombreLista(a)}${sin.length ? ` · sin ${enumerar(sin).toLowerCase()}` : ''}`} v={`DNI ${a.id}`} />)}
+        <p className="mt-3 text-muted">El responsable la comprueba antes de subir y al regresar.</p>
       </>
     )
   }

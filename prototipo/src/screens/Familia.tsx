@@ -10,13 +10,17 @@ import { CONDUCTA, GRADO } from '../dominio/catalogo'
 import { confirmarLibreta } from '../dominio/cierre'
 import { tardanzasDe } from '../dominio/disciplina'
 import {
-  LETRA_TEXTO, NE, SITUACION, alumnoActual, areasDe, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, estadoTarea, fechasCierre, gradoDe, leyo, libretaRevisada, marcaDe, meLlega, nombreCorto,
-  nombrePeriodo, notaArea, notaDe, periodoActual, periodos, promedio, racha, recuperacionDe, resumenAsistencia, siguienteDe, situacionDe, tareasDe, ultimoCerrado, versionLibreta,
+  LETRA_TEXTO, NE, SITUACION, alumnoActual, areasDe, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, fechasCierre, gradoDe, libretaRevisada, marcaDe, nombreCorto,
+  nombrePeriodo, notaArea, notaDe, periodoActual, periodos, promedio, racha, recuperacionDe, resumenAsistencia, siguienteDe, situacionDe, ultimoCerrado, versionLibreta,
 } from '../dominio/reglas'
+import { leyo, meLlega, porResponder } from '../dominio/comunicados'
+import { mensajesNuevos } from '../dominio/mensajes'
+import { pendientesDe } from '../dominio/tareas'
 import type { Alumno, Datos, EstadoAsistencia } from '../dominio/tipos'
 import { CuentaCerrada } from './Pagos'
 import { Documento, type Doc } from '../components/Documentos'
 import { IlusDiana, IlusFamilia } from '../components/Ilustraciones'
+import { IconoComunicado, colorComunicado } from './Comunicados'
 import { CarpetaFamilia, HijosDe2027 } from './Apertura'
 import { Anillo, Archivo, Botonera, Campo, Encabezado, EtiquetaEstado, Fila, Hoja, LITERAL, Nota, Pantalla, Pastillas, SelectorHijo, TONO, Titulo, Vacio } from '../components/ui'
 
@@ -52,8 +56,10 @@ export function InicioFamilia() {
       </Pantalla>
     )
   }
-  const pend = tareasDe(d, a).filter((t) => ['pendiente', 'vencida'].includes(estadoTarea(d, t, a)))
+  const pend = pendientesDe(d, a)
   const coms = d.comunicados.filter((c) => meLlega(d, c, dni, rol))
+  const responder = coms.filter((c) => porResponder(d, c, dni))
+  const mensajes = mensajesNuevos(d, dni)
   const sinLeer = coms.filter((c) => !leyo(d, c, dni))
   const debe = cuotas(d, a).find((c) => c.estado === 'vencido' || c.estado === 'pendiente')
   const lunes = sumarDias(d.hoy, 1 - (diaSemana(d.hoy) || 7))
@@ -84,6 +90,7 @@ export function InicioFamilia() {
         </button>
       )}
       <CarpetaFamilia />
+      {(responder.length > 0 || mensajes > 0) && <div className="mt-3 flex flex-col gap-2">{responder.slice(0, 2).map((c) => <Fila key={c.id} icono={<IconoComunicado c={c} />} color={colorComunicado(c)} titulo={c.titulo} detalle={c.limite ? `Responde hasta el ${fechaMedia(c.limite)}` : c.tipo === 'reunion' ? 'Confirma si asistirás' : 'Confirma que lo leíste'} derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('comunicados', c.id)} />)}{mensajes > 0 && <Fila icono={mensajes} titulo="Mensajes de docentes" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('comunicados', 'mensajes')} />}</div>}
       {libreta && (
         <button type="button" onClick={() => ir('notas')} className="mt-3 flex w-full items-center gap-3 rounded-[24px] bg-mint-100 p-4 text-left">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white text-mint-700"><GraduationCap className="size-5" aria-hidden="true" /></span>

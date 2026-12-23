@@ -6,7 +6,7 @@ import { NIVELES, AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, GRADOS, LIBRE_BASE, a
 import { HORAS_DIA, JORNADA_INICIAL, RECREO, REGLAS_BASE, TALLERES_INICIAL, bloquesDe, horarioBase, lugar, type Celdas, type Problema } from './horario.ts'
 import { EJEMPLO, NUEVOS, ingresantes, MATEO, ROSA, SOFIA, VALENTINA, saludEjemplo } from './poblacion.ts'
 import type {
-  Alumno, Anio, Apoderado, Aviso, Beca, BorradorHorario, Cierre, Comunicado, Cuota, Datos, DocPost, Escala, GradoId, Marca, Nivel, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tarea, Tono, Entrega, VersionHorario,
+  Alumno, Anio, Apoderado, Aviso, Beca, BorradorHorario, Cierre, Cuota, Datos, DocPost, Escala, GradoId, Marca, Nivel, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tono, VersionHorario,
 } from './tipos.ts'
 
 const cache = new WeakMap<object, Map<string, unknown>>()
@@ -588,25 +588,8 @@ export function avisosDe(d: Datos, dni: string, alumnos: Alumno[]): Aviso[] {
   if (alumnos.length) por.set('familias', alumnos[0].id)
   return d.avisos.filter((a) => a.para === dni || por.has(a.para)).map((a) => (a.para === dni ? a : { ...a, alumno: por.get(a.para), leido: !!d.lecturas[`${a.id}|${dni}`] }))
 }
+export const elegirDe = elegir
 export const escalaDe = (d: Datos, s: Seccion): Escala => (d ? GRADO[s.grado].escala : 'vigesimal')
-
-// ---------- Tareas ----------
-export const tareasDe = (d: Datos, a: Alumno) => d.tareas.filter((t) => t.seccion === a.seccion && t.vence >= a.ingreso)
-export function entregaDe(d: Datos, t: Tarea, a: Alumno): Entrega | null {
-  const e = d.entregas[`${t.id}|${a.id}`]
-  if (e) return e
-  if (!a.ejemplo || !t.id.startsWith('t') || a.apoderado === ROSA.dni) return null
-  const vencida = t.vence < d.hoy
-  if (azar(`en${t.id}${a.id}`) > (vencida ? 0.93 : 0.35)) return null
-  const fecha = vencida ? t.vence : d.hoy < t.creada ? t.creada : sumarDias(t.creada, 1)
-  if (fecha > d.hoy) return null
-  return { fecha, archivo: 'foto-cuaderno.jpg', ...(vencida ? { nota: gradoDe(d, a).escala === 'literal' ? 'A' : 11 + (semilla(`nt${t.id}${a.id}`) % 9), retro: 'Revisado.' } : {}) }
-}
-export type EstadoTarea = 'pendiente' | 'vencida' | 'entregada' | 'revisada'
-export function estadoTarea(d: Datos, t: Tarea, a: Alumno): EstadoTarea {
-  const e = entregaDe(d, t, a)
-  return e?.nota !== undefined ? 'revisada' : e ? 'entregada' : t.vence < d.hoy ? 'vencida' : 'pendiente'
-}
 
 // ---------- Pagos ----------
 /** Interés legal efectivo anual en soles, según la SBS al 20 de diciembre de 2026. Se usa como tope de la mora. */
@@ -771,36 +754,6 @@ export function liquidacionDe(d: Datos, a: Alumno) {
 /** Solo se retiene el certificado del año que se debe: una deuda de 2028 no toca el de 2027. */
 export const deudaCertificado = (d: Datos, a: Alumno) => vencidas(d, a).filter((c) => !d.previo || c.id === 's27')
 export const certificadoRetenido = (d: Datos, a: Alumno) => d.config.gestion === 'privada' && d.config.cobranza.retiene && deudaCertificado(d, a).length > 0
-
-// ---------- Comunicados ----------
-export function destinatarios(d: Datos, c: Comunicado): string[] {
-  if (c.para.tipo === 'docentes') return []
-  const p = c.para
-  return [...new Set(alumnosDelAnio(d).filter((a) => p.tipo === 'colegio' || (p.tipo === 'nivel' ? gradoDe(d, a).nivel === p.id : p.tipo === 'seccion' && a.seccion === p.id)).map((a) => a.apoderado))]
-}
-export function audienciaTexto(d: Datos, c: Comunicado) {
-  const p = c.para
-  if (p.tipo === 'colegio') return 'Todo el colegio'
-  if (p.tipo === 'docentes') return 'Docentes'
-  if (p.tipo === 'nivel') return `Familias de ${p.id}`
-  const s = seccionPor(d, p.id)
-  return s ? `Familias de ${s.nombre}` : 'Una sección'
-}
-export function meLlega(d: Datos, c: Comunicado, dni: string, rol: Rol) {
-  if (rol === 'secretaria' || rol === 'direccion') return true
-  const p = c.para
-  if (rol === 'docente') return c.de === dni || p.tipo === 'docentes' || p.tipo === 'colegio' || (p.tipo === 'seccion' && seccionesDocente(d, dni).some((x) => x.id === p.id))
-  const mios = rol === 'alumno' ? [alumnoPor(d, dni)!] : hijosDe(d, dni)
-  return mios.some((a) => a && (p.tipo === 'colegio' || (p.tipo === 'nivel' ? gradoDe(d, a).nivel === p.id : p.tipo === 'seccion' && a.seccion === p.id)))
-}
-export const leyo = (d: Datos, c: Comunicado, dni: string) =>
-  !!d.lecturas[`${c.id}|${dni}`] || (c.id.startsWith('c') && dni !== ROSA.dni && azar(`le${c.id}${dni}`) < Math.min(0.92, 0.45 + 0.16 * -Math.min(0, habilesHasta(d.hoy, c.fecha))))
-export function respuestaDe(d: Datos, c: Comunicado, a: Alumno): 'si' | 'no' | null {
-  const r = d.respuestas[`${c.id}|${a.id}`]
-  if (r) return r
-  if (!c.id.startsWith('c') || a.apoderado === ROSA.dni || !a.ejemplo || !leyo(d, c, a.apoderado)) return null
-  return azar(`re${c.id}${a.id}`) < 0.9 ? 'si' : 'no'
-}
 
 // ---------- Alertas ----------
 export interface Alerta { a: Alumno; motivo: string; tipo: 'asistencia' | 'notas' }

@@ -13,7 +13,7 @@ import { historial, textoHistorial } from './disciplina.ts'
 import {
   aulasUsadas, clave2028, confirmarSecciones, contratar, cuadro2028, estadoHorario2028, guardarHorario2028, medirGrado, nomina2028, pasosPlan, plazasPorCubrir, prepararHorario2028, problema2028, problemasSecciones, proyeccion,
 } from './plan.ts'
-import type { Alumno, Curso, Datos, NivelDx, Seccion, Tarea } from './tipos.ts'
+import type { Alumno, Curso, Datos, NivelDx, Seccion } from './tipos.ts'
 
 /** Las semanas de gestión empiezan el primer día hábil de marzo. */
 export const ABRE_DESDE = '2028-03-01'
@@ -180,11 +180,6 @@ function nuevosSimulados(d: Datos, nomina: Record<string, string>): Record<strin
 }
 /** Alumnos nuevos con los que abriría 2028: los inscritos y los que la prueba simula. */
 export const nuevosPrevistos = (d: Datos) => { const n = nominaFinal(d); return { inscritos: alumnosDelProximo(d).length, simulados: Object.values(nuevosSimulados(d, n)).reduce((x, y) => x + y, 0) } }
-const TAREAS_2028 = (d: Datos): Tarea[] => {
-  const rosa = hijosDe(d, ROSA.dni)
-  const DE: [string, string, string][] = [['Matemática', 'Mis vacaciones en números', 'Escribe cinco datos de tus vacaciones que tengan números y crea un problema con dos de ellos.'], ['Comunicación', 'Me presento', 'Prepara una presentación de un minuto: quién eres, qué te gusta y qué quieres aprender este año.']]
-  return rosa.flatMap((a, i) => DE.map(([area, t, x], k): Tarea => ({ id: `t28${i}${k}`, seccion: a.seccion, area, docente: docenteId(d, seccionPor(d, a.seccion)!, area), titulo: t, detalle: x, creada: INICIO_CLASES[2028], vence: k ? '2028-03-17' : '2028-03-20' })))
-}
 /** Abre 2028. Todo lo de 2027 queda guardado tal como está y se puede consultar. */
 export function abrirAnio(d: Datos, por: string): Datos {
   if (d.anio === 2028) falla('El año 2028 ya está abierto')
@@ -215,15 +210,15 @@ export function abrirAnio(d: Datos, por: string): Datos {
   const { previo: _, ...antes } = d
   const base: Datos = {
     ...d, anio: 2028, curso, previo: { ...antes, avisos: [], borradores: {} }, pagos, cambios,
-    corr: { ...d.corr, tra: 1, rec: 1, rat: 1, inc: 1, bec: 1, acu: 1, dev: 1, res: 1 },
+    corr: { ...d.corr, tra: 1, rec: 1, rat: 1, inc: 1, bec: 1, acu: 1, dev: 1, res: 1, vis: 1 },
     alumnos: d.alumnos.filter((a) => nomina[a.id]), postulaciones: d.postulaciones.filter((p) => p.anio === 2028), ratificaciones: {},
     asistencia: {}, tomas: {}, justificaciones: [], notas: {}, registros: {}, cierres: {}, comentarios: {}, recibidas: {}, rectificaciones: [], siagieNotas: {}, recuperacion: {}, horarios: [], borradores: {}, tareas: [], entregas: {},
     anulados: {}, becas: d.becas.filter((b) => nomina[b.alumno] && b.estado === 'aprobada' && (!b.hasta || b.hasta >= '2028')), acuerdos: [], depositos: [], devoluciones: d.devoluciones.filter((x) => x.estado === 'por pagar'), gestiones: [], recordatorios: {},
     comunicados: [{ id: 'n28', de: '99300002', cargo: 'Dirección', para: { tipo: 'colegio' }, tipo: 'importante', titulo: 'Empieza el año 2028', cuerpo: `Las clases empiezan el ${fechaMedia(INICIO_CLASES[2028])}, a las 8:00 a. m. En la app ya está la sección, el horario y la carpeta de cada estudiante. ¡Los esperamos!`, fecha: d.hoy, hora: '9:00 a. m.' }],
-    lecturas: {}, respuestas: {}, avisos: d.avisos.slice(0, 30), tramites: d.tramites.filter((t) => ['recibido', 'en proceso'].includes(t.estado) && nomina[t.alumno]), incidencias: d.incidencias.filter((i) => i.estado !== 'cerrada'), meritos: [], condicionales: {}, seguimientos: [], retornos: {}, salidas: [], siagieAsistencia: {},
+    lecturas: {}, respuestas: {}, firmas: {}, visitas: [], hilos: [], saltos: [], avisos: d.avisos.slice(0, 30), tramites: d.tramites.filter((t) => ['recibido', 'en proceso'].includes(t.estado) && nomina[t.alumno]), incidencias: d.incidencias.filter((i) => i.estado !== 'cerrada'), meritos: [], condicionales: {}, seguimientos: [], retornos: {}, salidas: [], siagieAsistencia: {},
     permisos: [], marcaciones: {}, reservas: [], nominas: {}, carpetas: d.carpetas, diagnostico: {}, informes: {}, revision: {},
   }
-  let r: Datos = { ...base, tareas: TAREAS_2028(base) }
+  let r: Datos = base
   const avisados = new Set<string>()
   for (const a of [...hijosDe(r, ROSA.dni), ...r.alumnos.map((x) => alumnoActual(r, x.id)!).filter(Boolean)]) if (!avisados.has(a.id)) { avisados.add(a.id); r = avisar(r, a.apoderado, `${a.nombres} empieza ${dondeEstudia(r, a)}`, `Con ${nombreCorto(empleado(seccionPor(r, a.seccion)!.tutor)!)}, en ${seccionPor(r, a.seccion)!.aula}. Clases desde el ${fechaMedia(INICIO_CLASES[2028])}.`, { ruta: 'inicio', alumno: a.id, canal: 'correo' }) }
   for (const dni of CUENTAS_DOCENTE) if (curso.secciones.some((s) => s.tutor === dni)) r = avisar(r, dni, 'Tu sección de 2028', 'Conoce a tus alumnos antes del primer día.', { ruta: 'apertura' })

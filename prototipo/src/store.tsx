@@ -15,7 +15,7 @@ const PERMISOS = {
   comunicados: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
   asistencia: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
   notas: ['apoderado', 'alumno'],
-  tareas: ['apoderado', 'alumno', 'docente'],
+  tareas: ['apoderado', 'alumno', 'docente', 'direccion'], visitas: ['docente', 'direccion'],
   horario: ['apoderado', 'alumno', 'docente'],
   pagos: ['apoderado'], ficha: ['apoderado'], matricula: ['apoderado'],
   tramites: ['apoderado', 'docente', 'secretaria', 'direccion'],

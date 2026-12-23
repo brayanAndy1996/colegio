@@ -81,7 +81,7 @@ let actual
   // Dos pestañas a la vez: lo que hace el docente llega solo
   const q = await ctx.newPage(); await q.goto(URL + '#ingreso'); await boton(/Carlos Mendoza/, q).click(); await q.goto(URL + '#tareas'); await boton(/Tabla de equivalencias/, q).click(); await boton(/Reyes Campos/, q).click()
   await q.locator('#cal-nota input, input#cal-nota').first().fill('17'); await boton('Enviar revisión', q).click(); await ve('Revisión enviada', q)
-  await p.goto(URL + '#tareas'); await p.getByRole('tab', { name: /Revisadas/ }).click(); await ve('Tabla de equivalencias'); await foto('revisada'); paso('dos pestañas comparten los datos')
+  await p.goto(URL + '#tareas'); await p.getByRole('radio', { name: /Revisadas/ }).click(); await ve('Tabla de equivalencias'); await foto('revisada'); paso('dos pestañas comparten los datos')
 
   await entrar('99300002', 'colegio2027'); await foto('direccion'); await p.goto(URL + '#alumnos'); await p.getByPlaceholder(/Nombre, apellido/).fill('reyes camila'); await ve('Reyes Campos, Camila Sofía'); await foto('directorio'); paso('dirección la encuentra en el directorio')
   assert.deepEqual(errores, [])
