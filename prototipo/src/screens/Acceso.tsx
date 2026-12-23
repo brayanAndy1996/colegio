@@ -37,6 +37,8 @@ export const CUENTAS: { dni: string; rol: Rol; quien: string; que: string }[] = 
   { dni: '99200002', rol: 'docente', quien: 'Milagros Soto', que: 'Docente de inicial, 5 años' },
   { dni: '99300001', rol: 'secretaria', quien: 'Nelly Cáceres', que: 'Secretaría: matrícula y trámites' },
   { dni: '99300002', rol: 'direccion', quien: 'Patricia Salazar', que: 'Dirección del colegio' },
+  { dni: '99300003', rol: 'topico', quien: 'Rocío Valdivia', que: 'Enfermera de tópico' },
+  { dni: '99300004', rol: 'porteria', quien: 'Óscar Pumacahua', que: 'Portería: ingresos y recojo' },
 ]
 
 export function Ingreso() {
@@ -104,6 +106,8 @@ const TARJETA: Record<Rol, { t: string; d: string; I: typeof IlusFamilia; f: str
   docente: { t: 'Docente', d: 'Clases y registro', I: IlusDocente, f: 'bg-lav-100' },
   secretaria: { t: 'Secretaría', d: 'Matrícula y trámites', I: IlusLibros, f: 'bg-lav-100' },
   direccion: { t: 'Dirección', d: 'Panel del colegio', I: IlusDireccion, f: 'bg-mint-100' },
+  topico: { t: 'Tópico', d: 'Salud escolar', I: IlusDocente, f: 'bg-coral-100' },
+  porteria: { t: 'Portería', d: 'Ingresos y recojo', I: IlusLibros, f: 'bg-peach-100' },
 }
 /** Solo aparece si la persona tiene más de un perfil, por ejemplo docente y apoderado. */
 export function Perfil() {

@@ -28,13 +28,15 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
       ],
     }
   }
+  if (rol === 'topico') { const x = i('inicio', 'Tópico', HeartPulse); return { nav: [x, comunicados], menu: g('Tópico', [x, comunicados]) } }
+  if (rol === 'porteria') { const x = i('inicio', 'Portería', DoorOpen); return { nav: [x, comunicados], menu: g('Portería', [x, comunicados]) } }
   if (rol === 'secretaria') {
     const nav = [inicio, i('admision', 'Matrícula', UserPlus), i('alumnos', 'Alumnos', Users), i('tramites', 'Trámites', FileText)]
     return {
       nav,
       menu: [
         ...g('Secretaría', [...nav, i('asistencia', 'Asistencia', CalendarCheck), i('cierre', 'Notas y libretas', FileCheck2), apertura, comunicados]),
-        ...g('Servicios', [privada && i('cobranza', 'Caja y pensiones', Wallet), i('topico', 'Tópico', HeartPulse), i('biblioteca', 'Biblioteca', Library), privada && i('comedor', 'Kiosko', UtensilsCrossed)]),
+        ...g('Servicios', [privada && i('cobranza', 'Caja y pensiones', Wallet), i('recojo', 'Recojo', DoorOpen), i('biblioteca', 'Biblioteca', Library), privada && i('comedor', 'Kiosko', UtensilsCrossed)]),
       ],
     }
   }
@@ -44,7 +46,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
     return {
       nav: [panel, i('alumnos', 'Alumnos', Users), privada ? i('cobranza', 'Cobranza', Wallet) : conv, i('reportes', 'Reportes', ChartColumn)],
       menu: [
-        ...g('Alumnos y familias', [panel, i('alumnos', 'Alumnos', Users), i('asistencia', 'Asistencia', CalendarCheck), i('tareas', 'Tareas', BookOpen), i('admision', 'Admisión y matrícula', UserPlus), privada && i('cobranza', 'Cobranza y reclamos', Wallet), conv, i('topico', 'Tópico', HeartPulse), i('tramites', 'Trámites', FileText), comunicados, i('visitas', 'Visitas de estudio', MapPin)]),
+        ...g('Alumnos y familias', [panel, i('alumnos', 'Alumnos', Users), i('asistencia', 'Asistencia', CalendarCheck), i('tareas', 'Tareas', BookOpen), i('admision', 'Admisión y matrícula', UserPlus), privada && i('cobranza', 'Cobranza y reclamos', Wallet), conv, i('topico', 'Tópico', HeartPulse), i('recojo', 'Recojo', DoorOpen), i('tramites', 'Trámites', FileText), comunicados, i('visitas', 'Visitas de estudio', MapPin)]),
         ...g('Gestión', [anio === 2027 && i('plan', 'Planificación 2028', CalendarRange), apertura, i('cierre', 'Cierre de notas', FileCheck2), i('personal', 'Personal', Fingerprint), i('horarios', 'Horarios', CalendarClock), i('ambientes', 'Ambientes e inventario', DoorOpen), i('reportes', 'Reportes', ChartColumn), i('configuracion', 'Configuración', Settings)]),
       ],
     }

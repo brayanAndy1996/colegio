@@ -21,6 +21,7 @@ import { CuentaCerrada } from './Pagos'
 import { Documento, type Doc } from '../components/Documentos'
 import { IlusDiana, IlusFamilia } from '../components/Ilustraciones'
 import { IconoComunicado, colorComunicado } from './Comunicados'
+import { FichasPorConfirmar, UrgenteSalud } from './Ficha'
 import { CarpetaFamilia, HijosDe2027 } from './Apertura'
 import { Anillo, Archivo, Botonera, Campo, Encabezado, EtiquetaEstado, Fila, Hoja, LITERAL, Nota, Pantalla, Pastillas, SelectorHijo, TONO, Titulo, Vacio } from '../components/ui'
 
@@ -77,6 +78,8 @@ export function InicioFamilia() {
     <Pantalla encabezado={<Encabezado />}>
       {saludo}
       <SelectorHijo />
+      {/* Lo urgente va primero */}
+      <div className="mt-4 flex flex-col gap-2 empty:hidden"><UrgenteSalud /></div>
       {postulaciones.length > 0 && <div className="mt-3 flex flex-col gap-2">{postulaciones}</div>}
       {empieza ? (
         <div className="mt-4 flex items-center gap-3 rounded-[28px] bg-lav-100 p-5">
@@ -89,6 +92,7 @@ export function InicioFamilia() {
           <IlusDiana className="h-24 w-28 shrink-0" />
         </button>
       )}
+      <div className="mt-3 flex flex-col gap-2 empty:hidden"><FichasPorConfirmar /></div>
       <CarpetaFamilia />
       {(responder.length > 0 || mensajes > 0) && <div className="mt-3 flex flex-col gap-2">{responder.slice(0, 2).map((c) => <Fila key={c.id} icono={<IconoComunicado c={c} />} color={colorComunicado(c)} titulo={c.titulo} detalle={c.limite ? `Responde hasta el ${fechaMedia(c.limite)}` : c.tipo === 'reunion' ? 'Confirma si asistirás' : 'Confirma que lo leíste'} derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('comunicados', c.id)} />)}{mensajes > 0 && <Fila icono={mensajes} titulo="Mensajes de docentes" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('comunicados', 'mensajes')} />}</div>}
       {libreta && (

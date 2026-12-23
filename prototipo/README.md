@@ -24,6 +24,8 @@ Contraseña de todas: `colegio2027`. Las familias admitidas durante la prueba re
 | 99200002 | Milagros Soto | Docente de inicial |
 | 99300001 | Nelly Cáceres | Secretaría |
 | 99300002 | Patricia Salazar | Dirección |
+| 99300003 | Rocío Valdivia | Tópico |
+| 99300004 | Óscar Pumacahua | Portería de la Sede Central |
 
 Para probar dos perfiles a la vez, abre dos pestañas: comparten los datos, pero cada una tiene su sesión.
 
@@ -89,6 +91,17 @@ La rectificación se puede probar desde el primer día, con el I bimestre ya cer
 5. **Carlos → Visitas de estudio:** pide una salida. Patricia la aprueba u observa, y el día de la visita Carlos verifica el bus y la lista.
 6. **Milagros → Tareas:** en inicial solo hay actividades en familia, sin nota.
 
+## Probar salud y recojo
+
+1. **Rosa → Ficha del alumno → Salud:** confirma la ficha y pide que le den una medicina a Mateo. Con «Amoxicilina» avisa que choca con su alergia.
+2. **Rocío (tópico):** recibe la medicina, da la dosis y registra una atención. Si Mateo va a un centro de salud, se abre el registro de accidente, que cierra Patricia.
+3. **Patricia → Tópico → Contagios:** avisa al centro de salud y a la UGEL, y orienta a la sección sin decir quién enfermó.
+4. **Rosa → Ficha del alumno → Recojo:** autoriza a alguien solo por hoy y copia el código de seis dígitos.
+5. **Óscar (portería):** toca **Empezar la salida**, escribe el código y el DNI, y entrega. En **Movilidad**, un vehículo no puede salir porque venció su SOAT.
+6. **Retiro antes de hora:** Rosa lo pide, Nelly lo aprueba en **Recojo** y Óscar entrega aunque no haya empezado la salida.
+
+La hora también es simulada: siempre cae entre las 7 a. m. y las 5 p. m.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -106,6 +119,8 @@ src/dominio/     reglas, sin pantallas
   tareas.ts      tope por día, plazos, entregas, revisión y lo que aportan a las notas
   comunicados.ts audiencias, lectura, respuestas, reuniones y permiso de fotos
   visitas.ts     visitas de estudio: expediente, permisos, verificación y regreso
+  salud.ts       ficha, historia, medicinas, atenciones, accidentes, contagios, campañas y botiquín
+  recojo.ts      quién recoge, código del día, portería, retiros, restricciones y movilidad
   mensajes.ts    conversaciones entre familia y docente
   banco.ts       tareas de los docentes simulados
   horario.ts     generador y validador de horarios
@@ -140,9 +155,10 @@ npm run test:navegador
 - `plan.test.ts`: proyección, secciones, nómina, plazas, horario 2028, plazos y apertura de la matrícula.
 - `apertura.test.ts`: informes, pasos previos, nómina final, archivo de 2027, primeras semanas y el año 2028 hasta su cierre.
 - `tareas.test.ts`: tope por día, plazos, revisión, comunicados, visitas de estudio, mensajes y fotos.
+- `salud.test.ts`: medicinas con receta, fiebre, emergencias, contagios, consentimientos, botiquín y entrega en portería.
 - `convivencia.test.ts`: justificaciones, tardanzas, ausencias, faltas, medidas, separación y protocolos.
 - `pagos.test.ts`: interés legal, comprobantes, caja, depósitos, becas, acuerdos, traslado y certificados.
 - `cierre.test.ts`: fechas, entrega, cierre, rectificación, promoción por grado y recuperación.
 - `recorrido.cjs`: una familia matricula a una alumna y la ven secretaría, docente y dirección.
-- `procesos.cjs`: tareas, comunicados, visitas, mensajes, asistencia, convivencia, pagos, caja y cobranza, planificación y apertura de 2028, horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, convivencia, tópico y otros, sobre el archivo único.
+- `procesos.cjs`: tareas, comunicados, visitas, mensajes, asistencia, convivencia, pagos, caja y cobranza, planificación y apertura de 2028, horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, salud, recojo y otros, sobre el archivo único.
 - `pantallas.cjs`: abre todas las pantallas de cada perfil, en cuatro momentos de 2027 y tres de 2028, y busca errores y desbordes. Con `SOLO=2027` o `SOLO=2028` revisa un solo año.

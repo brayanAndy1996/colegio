@@ -1,5 +1,5 @@
 export type Nivel = 'inicial' | 'primaria' | 'secundaria'
-export type Rol = 'apoderado' | 'alumno' | 'docente' | 'secretaria' | 'direccion'
+export type Rol = 'apoderado' | 'alumno' | 'docente' | 'secretaria' | 'direccion' | 'topico' | 'porteria'
 export type Gestion = 'privada' | 'publica'
 export type Periodo = 'bimestre' | 'trimestre'
 export type Tono = 'lav' | 'peach' | 'mint' | 'sky' | 'rose' | 'coral' | 'gris'
@@ -191,8 +191,37 @@ export interface Incidencia {
   seguimiento: { fecha: string; quien: string; texto: string }[]; cerrada?: string
 }
 export interface Merito { id: string; alumno: string; fecha: string; texto: string; por: string }
-export interface Atencion { id: string; fecha: string; hora: string; alumno: string; motivo: string; accion: string; familia: boolean }
-export interface Autorizado { id: string; nombre: string; parentesco: string; dni: string; celular: string; estado: 'validado' | 'por validar' }
+// ---------- Salud ----------
+/** Qué pasó con el alumno después de la atención. */
+export type Destino = 'clase' | 'reposo' | 'recogen' | 'derivado'
+export interface Atencion { id: string; fecha: string; hora: string; alumno: string; motivo: string; accion: string; familia: boolean; temperatura?: number; destino?: Destino; por?: string; medicina?: string }
+/** Historia de enfermería, a partir de la entrevista con la familia. `docentes` es lo único que ven los docentes. */
+export interface Historia { fecha: string; por: string; escuela: string; hogar: string; docentes: string }
+/** Medicina que manda la familia, siempre con receta. Sin `hora` se da solo si la necesita. */
+export interface Medicina {
+  id: string; alumno: string; nombre: string; dosis: string; hora: string; motivo: string; desde: string; hasta: string; receta: string; caduca: string; unidades: number
+  estado: 'por revisar' | 'observada' | 'activa' | 'terminada'; obs?: string; pedida: string; firma: string; revisada?: { fecha: string; por: string }
+}
+export interface Dosis { id: string; medicina: string; alumno: string; fecha: string; hora: string; dada: boolean; nota: string; por: string }
+export interface Accidente {
+  id: string; codigo: string; alumno: string; fecha: string; hora: string; lugar: string; que: string; grave: boolean; por: string
+  llamadas: { fecha: string; hora: string; texto: string; por: string }[]
+  traslado?: { medio: string; lugar: string; acompana: string; seguro: string; hora: string }; informe?: string; medida?: { texto: string; por: string; fecha: string }; cerrado?: string
+}
+export interface Contagio { id: string; alumno: string; seccion: string; enfermedad: string; fecha: string; estado: 'sospecha' | 'confirmado' | 'descartado'; por: string; centro?: string; ugel?: string; comunicado?: string; alta?: { fecha: string; archivo: string } }
+export interface Campana { id: string; titulo: string; que: string; fecha: string; centro: string; secciones: string[]; comunicado: string; resultados: Record<string, 'aplicado' | 'no quiso' | 'no vino' | 'no corresponde'>; cerrada?: string }
+
+// ---------- Recojo ----------
+export type ModoRecojo = 'persona' | 'solo' | 'movilidad'
+/** Cómo sale un alumno. `quien` es el DNI de la persona o el id de la movilidad. */
+export interface Recojo { modo: ModoRecojo; quien: string }
+/** Persona a la que no se le puede entregar al alumno, por orden de una autoridad. */
+export interface Restriccion { id: string; alumno: string; nombre: string; dni: string; documento: string; fecha: string; estado: 'por validar' | 'vigente' | 'levantada'; validada?: { fecha: string; por: string }; intentos: string[] }
+export interface Retiro { id: string; alumno: string; fecha: string; hora: string; motivo: string; origen: 'familia' | 'topico'; quien: string; estado: 'pedido' | 'aprobado' | 'entregado' | 'rechazado'; respuesta?: string }
+export interface SalidaDia { hora: string; modo: ModoRecojo; quien: string; dni?: string; por: string; antes?: string }
+export interface Movil { id: string; sede: string; placa: string; conductor: string; dni: string; auxiliar: string; celular: string; alumnos: string[]; vence: { autorizacion: string; credencial: string; soat: string; revision: string } }
+/** Con `solo` vale únicamente para esa fecha y ese alumno. */
+export interface Autorizado { id: string; nombre: string; parentesco: string; dni: string; celular: string; estado: 'validado' | 'por validar'; solo?: { fecha: string; alumno: string } }
 export interface Permiso { id: string; dni: string; persona: string; cargo: string; tipo: string; fecha: string; horario: string; detalle: string; estado: 'pendiente' | 'aprobado' | 'rechazado' }
 export interface Reserva { id: string; ambiente: string; fecha: string; bloque: string; dni: string; quien: string }
 export interface Prestamo { id: string; libro: string; alumno: string; vence: string; renovado?: boolean; estado: 'reservado' | 'prestado' }
@@ -290,7 +319,7 @@ export interface Datos {
   informes: Record<string, { texto: string; fecha: string; por: string }> // alumno → recomendaciones para su docente del año siguiente
   revision: Record<string, string> // sección → cuándo revisó la tutoría esa información
   config: Config
-  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat' | 'fac' | 'nc' | 'bec' | 'acu' | 'dev' | 'res' | 'inc' | 'vis', number>
+  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat' | 'fac' | 'nc' | 'bec' | 'acu' | 'dev' | 'res' | 'inc' | 'vis' | 'acc', number>
   alumnos: Alumno[] // matriculados durante la prueba
   cambios: Record<string, Partial<Alumno>>
   apoderados: Record<string, Apoderado>
@@ -341,6 +370,22 @@ export interface Datos {
   seguimientos: Seguimiento[]
   retornos: Record<string, string> // alumno ausente → desde cuándo vuelve
   salidas: SalidaAntes[]
+  historias: Record<string, Historia> // alumno
+  medicinas: Medicina[]
+  dosis: Dosis[]
+  accidentes: Accidente[]
+  contagios: Contagio[]
+  campanas: Campana[]
+  botiquin: Record<string, { cantidad: number; vence?: string }> // sede|producto
+  botiquinRevisado: Record<string, { fecha: string; por: string }> // sede
+  recojos: Record<string, Recojo> // alumno: siempre; fecha|alumno: solo ese día
+  restricciones: Restriccion[]
+  retiros: Retiro[]
+  salieron: Record<string, SalidaDia> // fecha|alumno
+  esperas: Record<string, { hora: string; texto: string; por: string }[]> // fecha|alumno
+  moviles: Movil[]
+  /** fecha|sede → hora en que portería empezó la salida del día. Antes, solo se sale con un retiro aprobado */
+  puertas: Record<string, string>
   siagieAsistencia: Record<string, string> // AAAA-MM|seccion
   atenciones: Atencion[]
   autorizados: Record<string, Autorizado[]>
@@ -353,4 +398,5 @@ export interface Datos {
   limites: Record<string, boolean>
   movimientos: Movimiento[]
 }
-export interface Salud { sangre: string; alergias: string; condiciones: string; seguro: string; emergencia: string }
+/** `grave`: puede poner en riesgo su vida. `plan`: qué hacer en una crisis. `limite`: lo que no puede hacer. `confirmada`: cuándo la revisó la familia. */
+export interface Salud { sangre: string; alergias: string; condiciones: string; seguro: string; emergencia: string; grave?: boolean; plan?: string; limite?: string; centro?: string; confirmada?: string }

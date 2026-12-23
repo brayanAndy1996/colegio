@@ -25,13 +25,16 @@ import { Postular, Ratificacion, Seguimiento } from './screens/Matricula'
 import { Apertura } from './screens/Apertura'
 import { Plan } from './screens/Plan'
 import { Admision, InicioSecretaria } from './screens/Secretaria'
-import { Directorio, FichaFamilia } from './screens/Alumnos'
+import { Directorio } from './screens/Alumnos'
+import { FichaFamilia } from './screens/Ficha'
+import { Recojo } from './screens/Recojo'
+import { Topico } from './screens/Topico'
 import { Tramites } from './screens/Servicios'
 import { Convivencia } from './screens/Convivencia'
 import { AsistenciaColegio } from './screens/Asistencia'
 import { Carne, InicioAlumno } from './screens/Alumno'
 import { Biblioteca, Comedor, Movilidad } from './screens/Vida'
-import { Ambientes, Personal, Reportes, Topico } from './screens/Operacion'
+import { Ambientes, Personal, Reportes } from './screens/Operacion'
 
 function Ruteo() {
   const { d, ruta, rol, alumno } = useApp()
@@ -59,7 +62,7 @@ function Ruteo() {
     case 'horario': return <Horario />
     case 'configuracion': return <Configuracion />
     case 'matricula': return <Ratificacion />
-    case 'ficha': return <FichaFamilia />
+    case 'ficha': return <FichaFamilia key={alumno?.id} />
     case 'tramites': return <Tramites />
     case 'convivencia': return <Convivencia />
     case 'alumnos': return <Directorio />
@@ -70,6 +73,7 @@ function Ruteo() {
     case 'comedor': return <Comedor />
     case 'movilidad': return <Movilidad />
     case 'topico': return <Topico />
+    case 'recojo': return <Recojo />
     case 'personal': return <Personal />
     case 'ambientes': return <Ambientes />
     case 'horarios': return <Horarios />
@@ -78,6 +82,8 @@ function Ruteo() {
       if (rol === 'docente') return <InicioDocente />
       if (rol === 'secretaria') return <InicioSecretaria />
       if (rol === 'direccion') return <InicioDireccion />
+      if (rol === 'topico') return <Topico />
+      if (rol === 'porteria') return <Recojo />
       if (rol === 'alumno') return <InicioAlumno />
       return <InicioFamilia />
   }
@@ -120,7 +126,7 @@ function PanelPrueba({ listo }: { listo?: () => void }) {
         <div className="grid grid-cols-2 gap-1.5">
           {CUENTAS.map((x) => (
             <button key={x.dni} type="button" onClick={() => { entrar(x.dni, x.rol); listo?.() }} className={`rounded-xl px-3 py-2 text-left leading-tight ${dni === x.dni ? 'bg-accent text-white' : 'bg-white hover:bg-lav-200'}`}>
-              <b className="block text-sm">{x.quien.split(' ')[0]}</b><span className={`text-xs ${dni === x.dni ? 'text-white/85' : 'text-muted'}`}>{{ apoderado: 'Familia', alumno: 'Alumna', docente: x.dni === '99200002' ? 'Docente inicial' : 'Docente', secretaria: 'Secretaría', direccion: 'Dirección' }[x.rol]}</span>
+              <b className="block text-sm">{x.quien.split(' ')[0]}</b><span className={`text-xs ${dni === x.dni ? 'text-white/85' : 'text-muted'}`}>{{ apoderado: 'Familia', alumno: 'Alumna', docente: x.dni === '99200002' ? 'Docente inicial' : 'Docente', secretaria: 'Secretaría', direccion: 'Dirección', topico: 'Tópico', porteria: 'Portería' }[x.rol]}</span>
             </button>
           ))}
           {nuevas.map((x) => <button key={x} type="button" onClick={() => { entrar(x, 'apoderado'); listo?.() }} className={`rounded-xl px-3 py-2 text-left leading-tight ${dni === x ? 'bg-accent text-white' : 'bg-mint-100'}`}><b className="block text-sm">{d.apoderados[x].nombres.split(' ')[0]}</b><span className={`text-xs ${dni === x ? 'text-white/85' : 'text-mint-700'}`}>Familia nueva</span></button>)}

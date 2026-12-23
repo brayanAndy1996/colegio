@@ -374,7 +374,7 @@ export function Encabezado({ titulo, atras, derecha }: { titulo?: ReactNode; atr
           <Menu className="size-5" />
         </Button>
       )}
-      <div className="min-w-0 flex-1 truncate text-lg font-bold">{titulo}</div>
+      {typeof titulo === 'string' ? <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{titulo}</h1> : <div className="min-w-0 flex-1 truncate text-lg font-bold">{titulo}</div>}
       {derecha}
       <Badge.Anchor>
         <Button isIconOnly variant="ghost" aria-label={`Avisos, ${sinLeer} sin leer`} onPress={() => ir('avisos')} className="bg-white shadow-sm">
@@ -399,7 +399,8 @@ export function NavInferior() {
     <nav aria-label="Navegación principal" className="absolute inset-x-0 bottom-0 z-10 rounded-t-[28px] bg-white px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_30px_rgba(30,27,57,0.07)]">
       <ul className="flex items-stretch justify-around">
         {nav.map((n) => {
-          const activo = n.ruta === ruta
+          // Tópico y portería tienen su pantalla como inicio
+          const activo = n.ruta === ruta || (n.ruta === 'inicio' && ((rol === 'topico' && ruta === 'topico') || (rol === 'porteria' && ruta === 'recojo')))
           const Icono = n.icono
           return (
             <li key={n.ruta} className="flex-1">

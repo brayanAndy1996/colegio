@@ -71,9 +71,10 @@ export function registrarSalida(d: Datos, f: { alumno: string; motivo: string; r
   if (m && !['presente', 'tardanza'].includes(m.e)) falla(`${a.nombres} no figura presente hoy`)
   if (d.salidas.some((s) => s.alumno === a.id && s.fecha === d.hoy)) falla('Su salida de hoy ya está registrada')
   if (!f.recoge) falla('Elige quién lo recoge')
+  if (d.salieron[`${d.hoy}|${a.id}`]) falla(`${a.nombres} ya salió`)
   if (f.motivo.trim().length < 5) falla('Escribe el motivo')
   const s = { id: nuevoId('sa'), alumno: a.id, fecha: d.hoy, hora: horaActual(), motivo: f.motivo.trim(), recoge: f.recoge, por }
-  const r = avisar({ ...d, salidas: [s, ...d.salidas] }, a.apoderado, `${a.nombres} salió antes de hora`, `A las ${s.hora}, con ${f.recoge}. ${s.motivo}`, { ruta: 'asistencia', alumno: a.id })
+  const r = avisar({ ...d, salidas: [s, ...d.salidas], salieron: { ...d.salieron, [`${d.hoy}|${a.id}`]: { hora: s.hora, modo: 'persona', quien: f.recoge, por, antes: s.motivo } } }, a.apoderado, `${a.nombres} salió antes de hora`, `A las ${s.hora}, con ${f.recoge}. ${s.motivo}`, { ruta: 'asistencia', alumno: a.id })
   return avisar(r, seccionPor(d, a.seccion)!.tutor, `${nombreCorto(a)} salió antes de hora`, `${s.hora} · ${s.motivo}`, { ruta: 'asistencia' })
 }
 

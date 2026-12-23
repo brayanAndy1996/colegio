@@ -9,7 +9,7 @@ import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, Grad
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 12
+export const VERSION = 13
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string, extra: Partial<Tarea> = {}): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}`, ...extra })
@@ -43,7 +43,7 @@ export function datosIniciales(): Datos {
     informes: {},
     revision: {},
     config: structuredClone(CONFIG_BASE),
-    corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1, fac: 121, nc: 32, bec: 5, acu: 4, dev: 8, res: 42, inc: 16, vis: 5 },
+    corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1, fac: 121, nc: 32, bec: 5, acu: 4, dev: 8, res: 42, inc: 16, vis: 5, acc: 4 },
     alumnos: [],
     cambios: {},
     apoderados: {},
@@ -120,6 +120,7 @@ export function datosIniciales(): Datos {
     comunicados: [
       { id: 'c1', de: '99300002', cargo: 'Dirección', para: { tipo: 'seccion', id: 'central-P4-A' }, tipo: 'autorizacion', titulo: 'Permiso: museo de sitio', cuerpo: 'El viernes 28 de mayo visitaremos un museo de sitio, de 8:30 a. m. a 12:30 p. m. El traslado lo hace una empresa contratada por el colegio. Acompañan Carlos Mendoza y Lucía Paredes. No tiene costo adicional. Sin su permiso firmado, su hijo se queda en el colegio con actividades.', fecha: '2027-05-17', hora: '7:12 a. m.', limite: '2027-05-26', visita: 'v1' },
       { id: 'c2', de: '99300002', cargo: 'Dirección', para: { tipo: 'colegio' }, tipo: 'importante', titulo: 'Simulacro de sismo', cuerpo: 'El jueves 20 de mayo a las 10:00 a. m. realizaremos un simulacro de evacuación. Verifique que el contacto de emergencia de su hijo esté al día en la ficha.', fecha: '2027-05-14', hora: '3:20 p. m.' },
+      { id: 'c7', de: '99300003', cargo: 'Tópico', para: { tipo: 'alumnos', ids: [...EJEMPLO.alumnos.filter((x) => ['central-P4-A', 'central-P5-A'].includes(x.seccion)).map((x) => x.id)] }, tipo: 'autorizacion', titulo: 'Vacuna contra el VPH', cuerpo: 'El jueves 3 de junio, personal del Centro de Salud San Borja vendrá al colegio. Protege contra el virus del papiloma humano, que puede causar cáncer. Puede doler el brazo o dar un poco de fiebre por un día. Es gratuita. Solo se atiende a quienes tengan el consentimiento firmado. Si su hijo estuvo enfermo o tuvo una reacción antes, escríbale a tópico.', fecha: '2027-05-13', hora: '12:15 p. m.', limite: '2027-06-02' },
       { id: 'c3', de: '99200001', cargo: 'Carlos Mendoza, tutor de 4.° A', para: { tipo: 'seccion', id: 'central-P4-A' }, tipo: 'reunion', titulo: 'Reunión de padres de 4.° A', cuerpo: 'Revisaremos los resultados del I bimestre y el plan del II bimestre.', fecha: '2027-05-13', hora: '11:05 a. m.', evento: { fecha: '2027-05-21', hora: '6:00 p. m.', lugar: 'Aula 207' } },
       { id: 'c6', de: '99300002', cargo: 'Dirección', para: { tipo: 'nivel', id: 'primaria' }, tipo: 'encuesta', titulo: 'Escuela de familias: elige el horario', cuerpo: 'En junio empezamos cuatro talleres sobre cómo acompañar el aprendizaje en casa. Dinos qué horario te sirve más.', fecha: '2027-05-14', hora: '9:30 a. m.', limite: '2027-05-21', opciones: ['Viernes, 6:00 p. m.', 'Sábado, 9:00 a. m.', 'Virtual, jueves 7:30 p. m.'] },
       { id: 'c4', de: '99300001', cargo: 'Secretaría académica', para: { tipo: 'colegio' }, tipo: 'general', titulo: 'Libretas del I bimestre disponibles', cuerpo: 'Las libretas del I bimestre ya se pueden ver en la sección Notas.', fecha: '2027-05-12', hora: '9:00 a. m.' },
@@ -183,8 +184,38 @@ export function datosIniciales(): Datos {
     salidas: [],
     siagieAsistencia: {},
     atenciones: [
-      { id: 'at1', fecha: '2027-05-11', hora: '10:25 a. m.', alumno: VALENTINA, motivo: 'Dificultad para respirar', accion: 'Usó su inhalador. Se llamó a la mamá.', familia: true },
-      { id: 'at2', fecha: '2027-05-07', hora: '9:50 a. m.', alumno: MATEO, motivo: 'Golpe o caída', accion: 'Hielo en la rodilla. Volvió a clase.', familia: true },
+      { id: 'at3', fecha: '2027-05-14', hora: '11:40 a. m.', alumno: de('central-I4-A', 5).id, motivo: 'Signos de contagio', accion: 'Ampollas en manos y boca, con fiebre. Esperó en tópico, aparte de los demás.', familia: true, temperatura: 38.2, destino: 'recogen', por: 'Rocío Valdivia' },
+      { id: 'at4', fecha: '2027-05-12', hora: '10:22 a. m.', alumno: de('central-S2-A', 6).id, motivo: 'Golpe o caída', accion: 'Cayó en la losa y no puede mover la muñeca. Se inmovilizó.', familia: true, destino: 'derivado', por: 'Rocío Valdivia' },
+      { id: 'at1', fecha: '2027-05-11', hora: '10:25 a. m.', alumno: VALENTINA, motivo: 'Dificultad para respirar', accion: 'Usó su inhalador y mejoró en diez minutos. Se llamó a la mamá.', familia: true, destino: 'clase', por: 'Rocío Valdivia' },
+      { id: 'at2', fecha: '2027-05-07', hora: '9:50 a. m.', alumno: MATEO, motivo: 'Golpe o caída', accion: 'Hielo en la rodilla.', familia: true, destino: 'clase', por: 'Rocío Valdivia' },
+    ],
+    historias: {
+      [VALENTINA]: { fecha: '2027-03-12', por: 'Rocío Valdivia', escuela: 'Tiene asma leve. Inhalador en tópico y otro en su mochila. Evitar polvo y carreras largas con frío.', hogar: 'Traer el inhalador nuevo antes de que venza.', docentes: 'Asma: si le cuesta respirar, siéntala, ayúdala con su inhalador y avisa a tópico.' },
+    },
+    medicinas: [
+      { id: 'md1', alumno: VALENTINA, nombre: 'Salbutamol inhalador', dosis: '2 inhalaciones con aerocámara', hora: '', motivo: 'Crisis de asma', desde: '2027-03-12', hasta: '2027-12-17', receta: 'receta-salbutamol.pdf', caduca: '2028-02-28', unidades: 160, estado: 'activa', pedida: '2027-03-11', firma: 'Rosa Quispe Mamani', revisada: { fecha: '2027-03-12', por: 'Rocío Valdivia' } },
+      { id: 'md2', alumno: de('central-P3-A', 4).id, nombre: 'Montelukast 5 mg', dosis: '1 tableta masticable', hora: '10:30 a. m.', motivo: 'Tratamiento para el asma', desde: '2027-05-10', hasta: '2027-05-28', receta: 'receta-montelukast.pdf', caduca: '2028-05-31', unidades: 9, estado: 'activa', pedida: '2027-05-07', firma: 'Su apoderado', revisada: { fecha: '2027-05-10', por: 'Rocío Valdivia' } },
+      { id: 'md3', alumno: de('central-S1-A', 6).id, nombre: 'Cefalexina 500 mg', dosis: '1 cápsula', hora: '12:00 p. m.', motivo: 'Infección de la piel', desde: '2027-05-18', hasta: '2027-05-24', receta: 'receta-cefalexina.jpg', caduca: '2028-01-31', unidades: 0, estado: 'por revisar', pedida: '2027-05-17', firma: 'Su apoderado' },
+    ],
+    dosis: [{ id: 'ds1', medicina: 'md1', alumno: VALENTINA, fecha: '2027-05-11', hora: '10:25 a. m.', dada: true, nota: 'Le costaba respirar después de correr', por: 'Rocío Valdivia' }],
+    accidentes: [
+      { id: 'ac3', codigo: 'ACC-2027-0003', alumno: de('central-S2-A', 6).id, fecha: '2027-05-12', hora: '10:22 a. m.', lugar: 'Losa deportiva', que: 'Cayó en la losa y no puede mover la muñeca. Se inmovilizó.', grave: true, por: 'Rocío Valdivia', llamadas: [{ fecha: '2027-05-12', hora: '10:25 a. m.', texto: 'Contestó su papá. Va directo al hospital.', por: 'Rocío Valdivia' }], traslado: { medio: 'Vehículo del colegio', lugar: 'Hospital de Prueba, emergencia', acompana: 'Diego Campos', seguro: 'EsSalud', hora: '10:40 a. m.' } },
+    ],
+    contagios: [
+      { id: 'cg1', alumno: de('central-I4-A', 5).id, seccion: 'central-I4-A', enfermedad: 'Manos, pies y boca', fecha: '2027-05-14', estado: 'sospecha', por: 'Rocío Valdivia' },
+    ],
+    campanas: [{ id: 'cm1', titulo: 'Vacuna contra el VPH', que: 'Protege contra el virus del papiloma humano, que puede causar cáncer. Puede doler el brazo o dar un poco de fiebre por un día.', fecha: '2027-06-03', centro: 'Centro de Salud San Borja', secciones: ['central-P4-A', 'central-P5-A'], comunicado: 'c7', resultados: {} }],
+    botiquin: { 'central|gasa': { cantidad: 4, vence: '2028-04-30' }, 'central|yodo': { cantidad: 1, vence: '2027-05-31' }, 'norte|suero': { cantidad: 2, vence: '2027-04-30' } },
+    botiquinRevisado: { central: { fecha: '2027-04-12', por: 'Rocío Valdivia' }, norte: { fecha: '2027-04-12', por: 'Rocío Valdivia' }, sur: { fecha: '2027-05-05', por: 'Rocío Valdivia' } },
+    recojos: {},
+    restricciones: [{ id: 'rs1', alumno: de('central-P1-A', 3).id, nombre: 'Hernán Prueba Soto', dni: '98900099', documento: 'medida-de-proteccion.pdf', fecha: '2027-03-15', estado: 'vigente', validada: { fecha: '2027-03-15', por: 'Patricia Salazar' }, intentos: [] }],
+    retiros: [{ id: 'rt1', alumno: de('central-S3-A', 7).id, fecha: '2027-05-17', hora: '11:00 a. m.', motivo: 'Cita médica en EsSalud', origen: 'familia', quien: de('central-S3-A', 7).apoderado, estado: 'pedido' }],
+    salieron: {},
+    esperas: {},
+    puertas: {},
+    moviles: [
+      { id: 'mv1', sede: 'central', placa: 'BXR-482', conductor: 'Wilfredo Ramos', dni: '98900071', auxiliar: 'Gladys Torres', celular: '900000774', alumnos: [2, 5, 9].map((n) => de('central-P2-A', n).id).concat([4, 8].map((n) => de('central-P3-B', n).id)), vence: { autorizacion: '2027-12-31', credencial: '2028-03-31', soat: '2027-09-15', revision: '2027-08-20' } },
+      { id: 'mv2', sede: 'central', placa: 'CKP-117', conductor: 'Edith Salas', dni: '98900072', auxiliar: 'Pedro Luna', celular: '900000775', alumnos: [1, 7].map((n) => de('central-P5-A', n).id).concat([3].map((n) => de('central-P6-A', n).id)), vence: { autorizacion: '2027-12-31', credencial: '2027-11-30', soat: '2027-05-10', revision: '2027-07-31' } },
     ],
     autorizados: {
       [ROSA.dni]: [

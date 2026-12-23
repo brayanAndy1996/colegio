@@ -3,8 +3,9 @@ import { Alert, Button, Chip, SearchField } from '@heroui/react'
 import { Bus, CircleCheck, Info, Leaf, Phone } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { diaSemana, diasEntre, fechaMedia, mayus, relativa, semilla, sinTildes, soles, sumarDias } from '../dominio/base'
+import { diaSemana, diasEntre, fechaCorta, fechaMedia, mayus, relativa, semilla, sinTildes, soles, sumarDias } from '../dominio/base'
 import { DIAS_PRESTAMO, KIOSKO, LIBROS, MENU, RUTA, type Libro } from '../dominio/servicios'
+import { docsMovil } from '../dominio/recojo'
 import { alumnoPor, alumnosDelAnio, dondeEstudia, nombreCorto } from '../dominio/reglas'
 import { HojaPago } from '../components/Pago'
 import { Botonera, BuscarAlumno, Encabezado, Fila, Hoja, Interruptor, Pantalla, Pastillas, SelectorHijo, TONO, Titulo, Vacio } from '../components/ui'
@@ -106,6 +107,7 @@ export function Movilidad() {
   const { d, alumno } = useApp()
   const [pos, setPos] = useState(1)
   const a = alumno!
+  const movil = d.moviles.find((m) => m.placa === RUTA.placa)
   const casa = RUTA.paraderos.findIndex((p) => 'propio' in p)
   const llego = pos >= RUTA.paraderos.length - 1
   return (
@@ -121,6 +123,7 @@ export function Movilidad() {
       </ol>
       <Titulo>Conductor</Titulo>
       <Fila titulo={RUTA.conductor} detalle={<>Auxiliar: {RUTA.auxiliar} · Placa {RUTA.placa}<span className="block tabular">Celular {RUTA.celular}</span></>} derecha={<a href={`tel:+51${RUTA.celular}`} aria-label="Llamar al conductor" className="flex size-11 items-center justify-center rounded-2xl bg-lav-100 text-lav-600"><Phone className="size-5" /></a>} />
+      {movil && <div className="mt-2 flex flex-wrap gap-1.5">{docsMovil(d, movil).map((x) => <Chip key={x.id} size="sm" variant="soft" color={x.mal ? 'danger' : 'success'}>{x.t}: {x.mal ? 'venció' : 'vigente hasta'} {fechaCorta(x.vence)}</Chip>)}</div>}
       <p className="mt-3 text-xs text-muted">Recorrido simulado para {dondeEstudia(d, a)}. En la versión real la posición llega del GPS del vehículo.</p>
     </Pantalla>
   )

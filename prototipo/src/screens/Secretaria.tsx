@@ -16,6 +16,7 @@ import type { DocPost, Postulacion } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
 import { HojaPago } from '../components/Pago'
 import { AvisoApertura } from './Apertura'
+import { AvisoRecojo } from './Recojo'
 import { AccionTarjeta, Botonera, Campo, Datos2, Elegir, Encabezado, Fila, Hoja, Pantalla, Pastillas, SelectorSede, Titulo, Vacio } from '../components/ui'
 import { Pasos } from './Matricula'
 
@@ -57,7 +58,7 @@ export function InicioSecretaria() {
         <Button fullWidth size="lg" className="mt-4" onPress={() => ir('postular')}><UserPlus className="size-5" /> Matricular alumno nuevo</Button>
       </div>
 
-      <div className="mt-3 empty:hidden"><AvisoApertura /></div>
+      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoApertura /><AvisoRecojo /></div>
       <Titulo accion={{ texto: 'Todas', ruta: 'admision' }}>Matrícula</Titulo>
       <div className="flex flex-col gap-2">
         {post.length === 0 && <Vacio>No hay postulaciones por atender.</Vacio>}
@@ -79,7 +80,7 @@ export function InicioSecretaria() {
         <><Titulo accion={{ texto: 'Ver', ruta: 'asistencia' }}>Asistencia</Titulo><div className="flex flex-col gap-2">
           {aus.length > 0 && <Fila icono={aus.length} color="bg-coral-100 text-coral-700" titulo="Alumnos que faltan 3 días o más" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('asistencia', 'ausencias')} />}
           {meses.length > 0 && <Fila icono={<ClipboardCheck className="size-5" />} color="bg-peach-100 text-peach-700" titulo={`Asistencia de ${enumerar(meses.map((x) => nombreMes(x.mes)))}`} detalle="Por registrar en SIAGIE" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('asistencia', 'mes')} />}
-          {validar > 0 && <Fila icono={validar} color="bg-sky-100 text-sky-700" titulo="Personas por validar para el recojo" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('asistencia')} />}
+          {validar > 0 && <Fila icono={validar} color="bg-sky-100 text-sky-700" titulo="Personas por validar para el recojo" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('recojo')} />}
         </div></>
       )}
 

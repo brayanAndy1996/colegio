@@ -210,12 +210,12 @@ export function abrirAnio(d: Datos, por: string): Datos {
   const { previo: _, ...antes } = d
   const base: Datos = {
     ...d, anio: 2028, curso, previo: { ...antes, avisos: [], borradores: {} }, pagos, cambios,
-    corr: { ...d.corr, tra: 1, rec: 1, rat: 1, inc: 1, bec: 1, acu: 1, dev: 1, res: 1, vis: 1 },
+    corr: { ...d.corr, tra: 1, rec: 1, rat: 1, inc: 1, bec: 1, acu: 1, dev: 1, res: 1, vis: 1, acc: 1 },
     alumnos: d.alumnos.filter((a) => nomina[a.id]), postulaciones: d.postulaciones.filter((p) => p.anio === 2028), ratificaciones: {},
     asistencia: {}, tomas: {}, justificaciones: [], notas: {}, registros: {}, cierres: {}, comentarios: {}, recibidas: {}, rectificaciones: [], siagieNotas: {}, recuperacion: {}, horarios: [], borradores: {}, tareas: [], entregas: {},
     anulados: {}, becas: d.becas.filter((b) => nomina[b.alumno] && b.estado === 'aprobada' && (!b.hasta || b.hasta >= '2028')), acuerdos: [], depositos: [], devoluciones: d.devoluciones.filter((x) => x.estado === 'por pagar'), gestiones: [], recordatorios: {},
     comunicados: [{ id: 'n28', de: '99300002', cargo: 'Dirección', para: { tipo: 'colegio' }, tipo: 'importante', titulo: 'Empieza el año 2028', cuerpo: `Las clases empiezan el ${fechaMedia(INICIO_CLASES[2028])}, a las 8:00 a. m. En la app ya está la sección, el horario y la carpeta de cada estudiante. ¡Los esperamos!`, fecha: d.hoy, hora: '9:00 a. m.' }],
-    lecturas: {}, respuestas: {}, firmas: {}, visitas: [], hilos: [], saltos: [], avisos: d.avisos.slice(0, 30), tramites: d.tramites.filter((t) => ['recibido', 'en proceso'].includes(t.estado) && nomina[t.alumno]), incidencias: d.incidencias.filter((i) => i.estado !== 'cerrada'), meritos: [], condicionales: {}, seguimientos: [], retornos: {}, salidas: [], siagieAsistencia: {},
+    lecturas: {}, respuestas: {}, firmas: {}, visitas: [], hilos: [], saltos: [], atenciones: [], medicinas: [], dosis: [], accidentes: d.accidentes.filter((x) => !x.cerrado && nomina[x.alumno]), contagios: [], campanas: [], recojos: Object.fromEntries(Object.entries(d.recojos).filter(([k]) => nomina[k])), restricciones: d.restricciones.filter((x) => nomina[x.alumno] && x.estado !== 'levantada'), retiros: [], salieron: {}, esperas: {}, puertas: {}, avisos: d.avisos.slice(0, 30), tramites: d.tramites.filter((t) => ['recibido', 'en proceso'].includes(t.estado) && nomina[t.alumno]), incidencias: d.incidencias.filter((i) => i.estado !== 'cerrada'), meritos: [], condicionales: {}, seguimientos: [], retornos: {}, salidas: [], siagieAsistencia: {},
     permisos: [], marcaciones: {}, reservas: [], nominas: {}, carpetas: d.carpetas, diagnostico: {}, informes: {}, revision: {},
   }
   let r: Datos = base
@@ -248,6 +248,7 @@ export function* pasosHasta2028(d: Datos): Generator<string, Datos> {
     incidencias: r.incidencias.map((i) => (i.estado !== 'cerrada' && deEjemplo(i.codigo, 15) ? { ...i, estado: 'cerrada' as const, cerrada: '2027-06-30', seguimiento: [...i.seguimiento, { fecha: '2027-06-30', quien: 'Patricia Salazar', texto: 'Se cumplieron las medidas y no hubo hechos nuevos.' }] } : i)),
     reclamos: r.reclamos.map((x) => (x.estado === 'pendiente' && deEjemplo(x.codigo, 15) ? { ...x, estado: 'respondido' as const, respondido: x.limite, respuesta: 'Se revisó el caso y se comunicó la solución por correo.' } : x)),
     tramites: r.tramites.map((x) => (['recibido', 'en proceso'].includes(x.estado) && deEjemplo(x.codigo, 414) ? { ...x, estado: 'entregado' as const } : x)),
+    accidentes: r.accidentes.map((x) => (!x.cerrado && deEjemplo(x.codigo, 3) ? { ...x, informe: 'informe-medico.pdf', medida: { texto: 'Se reparó el piso de la losa.', por: 'Patricia Salazar', fecha: '2027-06-10' }, cerrado: '2027-06-10' } : x)),
     permisos: r.permisos.map((x) => (x.estado === 'pendiente' && x.fecha < '2027-06-15' ? { ...x, estado: 'aprobado' as const } : x)),
   }
   // Plan

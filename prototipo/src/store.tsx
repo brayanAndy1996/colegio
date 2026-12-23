@@ -12,7 +12,7 @@ const PERMISOS = {
   bienvenida: null, ingreso: null, perfil: null, postular: null, seguimiento: null,
   inicio: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
   avisos: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
-  comunicados: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
+  comunicados: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'topico', 'porteria'],
   asistencia: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion'],
   notas: ['apoderado', 'alumno'],
   tareas: ['apoderado', 'alumno', 'docente', 'direccion'], visitas: ['docente', 'direccion'],
@@ -24,7 +24,7 @@ const PERMISOS = {
   registro: ['docente'], cierre: ['docente', 'secretaria', 'direccion'],
   alumnos: ['docente', 'secretaria', 'direccion'], convivencia: ['apoderado', 'alumno', 'docente', 'direccion'],
   admision: ['secretaria', 'direccion'], cobranza: ['secretaria', 'direccion'],
-  topico: ['secretaria', 'direccion'], personal: ['docente', 'direccion'], ambientes: ['docente', 'direccion'],
+  topico: ['topico', 'direccion'], recojo: ['porteria', 'secretaria', 'direccion'], personal: ['docente', 'direccion'], ambientes: ['docente', 'direccion'],
   apertura: ['docente', 'secretaria', 'direccion'], horarios: ['direccion'], plan: ['direccion'], reportes: ['direccion'], configuracion: ['direccion'],
 } satisfies Record<string, Rol[] | null>
 export type Ruta = keyof typeof PERMISOS

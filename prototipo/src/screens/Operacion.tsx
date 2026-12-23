@@ -1,49 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Chip, Label, ProgressBar, Tabs, toast } from '@heroui/react'
-import { Clock3, Copy, Fingerprint, HeartPulse, Plus, TriangleAlert, Wrench } from 'lucide-react'
+import { Clock3, Copy, Fingerprint, Plus, Wrench } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { fechaLarga, fechaMedia, iso, lectivosEntre, mayus, miles, nombreMes, partes, relativa, sumarDias, sumarHabiles, ultimoDia, esHabil, mesEscolar } from '../dominio/base'
+import { fechaLarga, fechaMedia, iso, lectivosEntre, mayus, miles, nombreMes, partes, sumarDias, sumarHabiles, ultimoDia, esHabil, mesEscolar } from '../dominio/base'
 import { AREAS, NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
-import { alumnoPor, alumnosDelAnio, apoderadoPor, areasEnRiesgo, asistenciaGrupo, dondeEstudia, gradoDe, nombreCorto, notaArea, periodos, plantel, saludDe, seccionPor, seccionesDocente, ultimoPeriodo } from '../dominio/reglas'
+import { alumnosDelAnio, areasEnRiesgo, asistenciaGrupo, gradoDe, nombreCorto, notaArea, periodos, plantel, seccionPor, seccionesDocente, ultimoPeriodo } from '../dominio/reglas'
 import { AMBIENTES, BLOQUES_DIA, INVENTARIO } from '../dominio/servicios'
 import type { Nivel } from '../dominio/tipos'
 import { IlusSede } from '../components/Ilustraciones'
-import { BuscarAlumno, Campo, Elegir, Encabezado, Fila, Hoja, Interruptor, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
-
-// ---------- Tópico ----------
-const MOTIVOS = ['Dolor de cabeza', 'Golpe o caída', 'Malestar estomacal', 'Fiebre', 'Dificultad para respirar', 'Otro']
-export function Topico() {
-  const { d, hacer } = useApp()
-  const [nueva, setNueva] = useState(false)
-  const V = { alumno: '', motivo: MOTIVOS[0], accion: '', familia: true }
-  const [f, setF] = useState(V)
-  const alumnos = alumnosDelAnio(d)
-  const hoy = d.atenciones.filter((x) => x.fecha === d.hoy)
-  const antes = d.atenciones.filter((x) => x.fecha !== d.hoy)
-  const a = f.alumno ? alumnoPor(d, f.alumno) : undefined
-  const s = a ? saludDe(d, a) : undefined
-  const fila = (x: (typeof d.atenciones)[number]) => { const y = alumnoPor(d, x.alumno); return y && <div key={x.id} className="rounded-[22px] bg-white p-4 shadow-sm"><div className="flex items-center gap-2 text-sm"><b className="tabular">{x.fecha === d.hoy ? x.hora : `${mayus(relativa(x.fecha, d.hoy))}, ${x.hora}`}</b>{x.familia && <Chip size="sm" variant="soft" color="success" className="ml-auto">Familia avisada</Chip>}</div><p className="mt-1.5 font-semibold">{nombreCorto(y)} <span className="font-normal text-muted">· {dondeEstudia(d, y)}</span></p><p className="text-sm text-muted">{x.motivo}. {x.accion}</p></div> }
-  return (
-    <Pantalla encabezado={<Encabezado titulo="Tópico" />}>
-      <div className="rounded-[28px] bg-lav-100 p-5">
-        <div className="flex items-start gap-3"><div className="flex-1"><p className="text-sm font-semibold text-lav-600">Atenciones de hoy</p><p className="mt-1 text-[34px] font-extrabold leading-none tracking-tight tabular">{hoy.length}</p><p className="mt-1.5 text-sm text-muted">Enfermera de turno: Rocío Valdivia</p></div><span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-coral-700"><HeartPulse className="size-7" aria-hidden="true" /></span></div>
-        <Button fullWidth size="lg" className="mt-4" onPress={() => setNueva(true)}><Plus className="size-5" /> Registrar atención</Button>
-      </div>
-      {hoy.length > 0 && <><Titulo>Hoy</Titulo><div className="flex flex-col gap-2">{hoy.map(fila)}</div></>}
-      <Titulo>Días anteriores</Titulo>
-      <div className="flex flex-col gap-2">{antes.length ? antes.map(fila) : <Vacio>Sin atenciones.</Vacio>}</div>
-      <Hoja abierta={nueva} cerrar={() => setNueva(false)} titulo="Registrar atención" pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => A.registrarAtencion(x, f), 'Atención registrada', f.familia ? 'La familia recibió el aviso.' : 'Queda en la ficha del alumno.')) { setNueva(false); setF(V) } }}>Registrar</Button>}>
-        <BuscarAlumno alumnos={alumnos} valor={f.alumno} onChange={(v) => setF({ ...f, alumno: v })} />
-        {a && s && <p className={`flex gap-2 rounded-2xl p-3 text-sm ${s.alergias || s.condiciones ? 'bg-coral-100 text-coral-700' : 'bg-mint-100 text-mint-700'}`}>{(s.alergias || s.condiciones) && <TriangleAlert className="mt-0.5 size-4" />}<span>{s.alergias ? `Alergia: ${s.alergias}. ` : ''}{s.condiciones ? `${s.condiciones}. ` : ''}{!s.alergias && !s.condiciones ? 'Sin alergias ni condiciones registradas. ' : ''}Emergencia: {s.emergencia || apoderadoPor(d, a.apoderado)?.celular}</span></p>}
-        <Elegir label="Motivo" valor={f.motivo} onChange={(v) => setF({ ...f, motivo: v })} opciones={MOTIVOS.map((m) => ({ id: m, t: m }))} />
-        <Campo id="to-a" label="Qué se hizo" area valor={f.accion} onChange={(v) => setF({ ...f, accion: v })} placeholder="Ej.: reposo y agua, volvió a clase" />
-        <p className="text-sm text-muted">El tópico no da medicamentos sin autorización escrita de la familia.</p>
-        <Interruptor titulo="Avisar a la familia" descripcion="Llega a la app al registrar" isSelected={f.familia} onChange={(v) => setF({ ...f, familia: v })} />
-      </Hoja>
-    </Pantalla>
-  )
-}
+import { Campo, Elegir, Encabezado, Fila, Hoja, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
 
 // ---------- Personal ----------
 export function Personal() {

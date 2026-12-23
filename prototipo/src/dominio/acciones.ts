@@ -4,18 +4,21 @@ import { FIN_CLASES, INICIO_CLASES, centavos, diaSemana, diasEntre, enumerar, es
 import { AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, LIBRE_BASE, empleado } from './catalogo.ts'
 import { REGLAS_BASE, conHorario, revisarCuadro, validar } from './horario.ts'
 import { ROSA } from './poblacion.ts'
+import { saltarSalud } from './salud.ts'
 import {
   NE, aPagar, alumnoPor, apoderadoPor, certificadoRetenido, cierreDe, cuotas, depositosDe, dniOcupado, documentosPara, dondeEstudia, esBaja, escalaDe, hayVacante, lista, marcaDe, matriculaAbierta, nombrePeriodo, periodos, registroDe,
   hijosDe, interesAl, liquidacionDe, nombreCorto, pausaCobro, perfilesDe, porPagar, problemaDe, puedeEvaluarse, revisarGrado, seccionPor, secciones2028, tarifa, vacantesSeccion, versionHorario,
 } from './reglas.ts'
 import type {
-  Alumno, Anio, Apoderado, Atencion, BorradorHorario, Caja, Cobro, Cuota, Datos, Devolucion, NotaCredito, EstadoDoc, Justificacion, Marca, NotaReg, Postulacion, Reclamo, Tramite, VersionHorario,
+  Alumno, Anio, Apoderado, BorradorHorario, Caja, Cobro, Cuota, Datos, Devolucion, NotaCredito, EstadoDoc, Justificacion, Marca, NotaReg, Postulacion, Reclamo, Tramite, VersionHorario,
 } from './tipos.ts'
 
+/** Hora simulada: el reloj del equipo, llevado al horario del colegio (7 a. m. a 5 p. m.) para que la prueba tenga sentido a cualquier hora. */
 export function horaActual() {
-  const d = new Date()
-  const h = d.getHours()
-  return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`
+  const x = new Date()
+  const m = 420 + Math.floor(((x.getHours() * 60 + x.getMinutes()) * 600) / 1440)
+  const h = Math.floor(m / 60)
+  return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`
 }
 let serie = 0
 const nuevoId = (p: string) => `${p}${Date.now().toString(36)}${(serie++).toString(36)}`
@@ -431,13 +434,6 @@ export function responderReclamo(d: Datos, codigo: string, respuesta: string): D
 }
 
 // ---------- Tópico y personal ----------
-export function registrarAtencion(d: Datos, f: Omit<Atencion, 'id' | 'fecha' | 'hora'>): Datos {
-  if (!f.alumno) falla('Elige al alumno')
-  if (f.accion.trim().length < 5) falla('Escribe qué se hizo')
-  const a = alumnoPor(d, f.alumno)!
-  const r = { ...d, atenciones: [{ ...f, id: nuevoId('at'), fecha: d.hoy, hora: horaActual() }, ...d.atenciones] }
-  return f.familia ? avisar(r, a.apoderado, `${a.nombres} fue ${a.sexo === 'F' ? 'atendida' : 'atendido'} en tópico`, `${f.motivo}. ${f.accion}`, { ruta: 'ficha', alumno: a.id }) : r
-}
 export function resolverPermiso(d: Datos, id: string, estado: 'aprobado' | 'rechazado'): Datos {
   const p = d.permisos.find((x) => x.id === id)!
   return avisar({ ...d, permisos: d.permisos.map((x) => (x.id === id ? { ...x, estado } : x)) }, p.dni, `Permiso ${estado}`, `${p.tipo} · ${fechaMedia(p.fecha)}`, { ruta: 'personal' })
@@ -462,7 +458,7 @@ export function irADia(d: Datos, fecha: string): Datos {
   const c = cajaAbierta(d)
   const cajas = c && diasEntre(c.fecha, fecha) > 4 ? d.cajas.map((x) => (x.id === c.id ? { ...x, cierra: '4:30 p. m.', esperado: efectivoEn(d, c), contado: efectivoEn(d, c) } : x)) : d.cajas
   const saltos: Datos['saltos'] = diasEntre(d.hoy, fecha) > 4 ? [...d.saltos, [d.hoy, fecha]] : d.saltos
-  return avisosDePago(d, { ...d, cajas, saltos, hoy: fecha })
+  return avisosDePago(d, { ...(diasEntre(d.hoy, fecha) > 4 ? saltarSalud(d, fecha) : d), cajas, saltos, hoy: fecha })
 }
 /** Pasa al siguiente día hábil: en las semanas de gestión no hay clases, pero el colegio trabaja. */
 export const pasarDia = (d: Datos): Datos => irADia(d, sumarHabiles(d.hoy, 1))

@@ -14,11 +14,13 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 
 | Perfil | Qué hace |
 | --- | --- |
-| Familia | Postula, paga, pide becas y acuerdos de pago, justifica faltas, firma permisos, responde consultas, escribe a los docentes, ve notas y tareas, decide sobre las fotos, pide constancias, reclama |
+| Familia | Postula, paga, pide becas y acuerdos de pago, confirma la ficha de salud, envía medicinas con receta, decide quién recoge cada día, justifica faltas, firma permisos, responde consultas, escribe a los docentes, ve notas y tareas, decide sobre las fotos, pide constancias, reclama |
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, reporta un hecho a dirección, usa el carné, la biblioteca y el comedor |
-| Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar |
-| Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, aprueba permisos, configura |
+| Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar. Ve qué hacer ante una alerta de salud, no la historia |
+| Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, aprueba retiros antes de hora, marca lo registrado en SIAGIE |
+| Dirección | Ve indicadores, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
+| Tópico | Lleva la historia de enfermería, da medicinas, atiende, deriva emergencias, aísla contagios, organiza campañas y revisa el botiquín |
+| Portería | Registra ingresos tarde, entrega a cada alumno, controla la movilidad y cuida a quien nadie recogió |
 
 ## 2. Matrícula de un alumno nuevo
 
@@ -317,8 +319,42 @@ Son siete, con sus tareas, documentos y plazos en días hábiles, según la RM 3
 
 ### 5.4. Salud y recojo
 
-- Tópico ve las alergias del alumno antes de registrar la atención y no da medicinas sin autorización escrita.
-- Solo recoge al alumno una persona validada por secretaría, con el QR del día y su DNI.
+**Salud**
+
+| Regla | Origen |
+| --- | --- |
+| Enfermería abre una historia de cada estudiante conversando con él y su familia, con cuidados para el colegio y para la casa | Oficial, DS 004-2023-MINEDU, art. 122B a) [44] |
+| Tópico solo da medicinas que envía la familia con receta médica, y vigila si hacen daño | Oficial, art. 122B b) [44] |
+| Atiende la urgencia y deriva al establecimiento de salud, con dirección y tutoría | Oficial, art. 122B c) [44] |
+| Las enfermeras escolares se incorporan de a pocos | Oficial, Ley 31317 [45] |
+| Todo colegio tiene un botiquín | Norma técnica 2027 [32]; lista del Minsa [50] |
+| En una emergencia se avisa a la familia, se guarda copia del informe médico y se identifica el riesgo | Guía del Minedu, vista en prensa [46] |
+| Quien tiene signos de mano, pie y boca no debe asistir | Oficial, Minsa [47] |
+| El docente avisa a dirección, y esta coordina con el centro de salud e informa a la UGEL. Se aísla el caso; no se cierra el colegio | Prensa, mayo de 2026 [48] |
+| Solo se vacuna a quien tiene el consentimiento firmado, que explica beneficios y molestias | Oficial, Minsa [49] |
+| La familia confirma la ficha cada año. Si hay riesgo de vida, escribe qué hacer en una crisis | Colegio |
+| Con 38 °C o más no vuelve a clase | Colegio |
+| La medicina llega en su envase, no vence antes de terminar y no choca con una alergia registrada | Colegio |
+| Con una enfermedad contagiosa, vuelve con alta médica; mientras tanto la falta queda justificada | Colegio: no encontramos plazos oficiales por enfermedad |
+| El comunicado a la sección no dice quién enfermó | Colegio, por la reserva de los datos de salud |
+| Los docentes ven cómo actuar; la historia la ven tópico y dirección | Colegio, por la reserva de los datos de salud |
+| Nadie va solo a un centro de salud, y un accidente se cierra cuando se dice qué se corrigió | Colegio |
+| El botiquín se revisa cada mes | Colegio |
+
+**Recojo**
+
+No encontramos una norma nacional sobre la entrega diaria de alumnos: estas reglas son del colegio, salvo donde se indica.
+
+| Regla | Origen |
+| --- | --- |
+| Recoge el apoderado o una persona validada, con su DNI y un código que cambia cada día | Colegio |
+| La familia puede autorizar a alguien solo por hoy, desde su celular | Colegio |
+| Sale sin compañía solo desde 1.° de secundaria y con permiso de la familia | Colegio |
+| No se impide a la madre o al padre recoger a su hijo sin una orden: resolución judicial o medida de protección | Deducido del Código de los Niños y Adolescentes, arts. 74, 75 y 88 [51] |
+| Mientras dirección revisa la orden, portería no entrega al alumno a esa persona | Colegio |
+| Antes de la salida, solo se va quien tiene un retiro aprobado por secretaría o un aviso de tópico | Colegio |
+| La movilidad sale con autorización, credencial del conductor, SOAT e inspección técnica vigentes | Prensa sobre las reglas de la ATU, Lima y Callao [52] [53] |
+| Si nadie llega, se llama a los 20 minutos y a los 45 se avisa a dirección. El alumno no se queda solo | Colegio |
 
 ### 5.5. Comunicados y mensajes
 
@@ -352,9 +388,10 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 ## 6. Qué es real y qué es simulado en la prueba
 
 - **Funciona:** los datos se guardan en el navegador, se comparten entre perfiles y pestañas, y las reglas de este documento se aplican de verdad.
-- **Simulado:** reportes al SíseVe, avisos a la UGEL y la DEMUNA, pagos, boletas ante SUNAT, correos, códigos QR, ubicación de la movilidad y registro en SIAGIE. El archivo de notas que descarga secretaría es una tabla propia, no el formato oficial. De los archivos adjuntos solo se guarda el nombre.
+- **Simulado:** reportes al SíseVe, avisos a la UGEL y la DEMUNA, pagos, boletas ante SUNAT, correos, llamadas, lectura del QR con la cámara (se escribe el código de seis dígitos), ubicación de la movilidad y registro en SIAGIE. El archivo de notas que descarga secretaría es una tabla propia, no el formato oficial. De los archivos adjuntos solo se guarda el nombre.
 - **Fijo, sin edición:** inventario, menú y catálogo de biblioteca.
 - **Tareas y mensajes:** las familias y docentes sin cuenta entregan, revisan, leen y contestan con el paso de los días. Los porcentajes son inventados. Al saltar varias semanas, lo que venció en medio se da por hecho.
+- **Salud y recojo:** las atenciones de cada día, la salida de las familias sin cuenta, los consentimientos y los documentos de la movilidad son inventados. La hora es simulada: siempre cae entre las 7 a. m. y las 5 p. m. Las alergias se comparan con la medicina por su nombre: es una ayuda, no reemplaza al médico.
 - **Año 2028:** los alumnos que ya estaban pasan de grado con sus datos. Los ingresantes que faltan para llegar a lo previsto en el plan son simulados, igual que el diagnóstico y los informes de los docentes sin cuenta.
 - **Límites:** la prueba llega hasta el cierre de 2028 y su recuperación, en febrero de 2029; no incluye la matrícula 2029. Guarda un solo año anterior. El generador trabaja una sede a la vez y no cambia tutores.
 
@@ -362,7 +399,7 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 
 - Servidor y base de datos, con copias de seguridad y registro de quién cambió qué.
 - Contraseñas cifradas, cambio obligatorio de la clave temporal y permisos por perfil revisados en el servidor.
-- Datos de menores según la Ley 29733: consentimiento, acceso mínimo y eliminación a pedido.
+- Datos de menores según la Ley 29733: consentimiento, acceso mínimo y eliminación a pedido. Los de salud son sensibles: guardar también quién los abrió.
 - Boletas electrónicas con un proveedor autorizado por SUNAT y pasarela de pagos.
 - Confirmar con la UGEL los formatos de carga de SIAGIE: no encontramos una conexión pública.
 - Uso fluido en celulares de gama baja y con mala conexión.
@@ -382,6 +419,10 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 11. Reglamento de datos personales de 2025: desde qué edad puede consentir el propio estudiante el uso de su imagen.
 12. Con la UGEL: si acepta el permiso firmado desde la aplicación, y si hay suspensiones de viajes por región.
 13. Ajuste del DS 004-2018-MINEDU a los nuevos lineamientos de disciplina: el decreto lo ordenó y aún no lo encontramos publicado.
+14. Con el centro de salud y la UGEL: qué enfermedades se comunican, por qué canal, en qué plazo y cuántos días de aislamiento pide cada una.
+15. Quién atiende tópico en los colegios que todavía no tienen enfermera, y si puede dar medicinas.
+16. Con un abogado: qué documentos aceptar para impedir un recojo y cómo actuar si vienen los dos padres.
+17. Movilidad escolar fuera de Lima y Callao: qué documentos pide cada municipalidad.
 
 ## Fuentes
 
@@ -428,3 +469,13 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 41. [Andina: inicial no lleva tareas a casa](https://andina.pe/agencia/noticia-minedu-esta-prohibido-ninos-educacion-inicial-lleven-tarea-a-casa-463251.aspx) (junio de 2013)
 42. [El Peruano: datos personales e imágenes de menores en los colegios](https://www.elperuano.pe/noticia/233260-atencion-padre-de-familia-consulte-el-tratamiento-de-los-datos-personales-de-menores-en-los-colegios) (enero de 2024, anterior al reglamento de 2025)
 43. [El Peruano: cómo se usarán los celulares en los colegios](https://elperuano.pe/noticia/306604-como-se-usaran-los-celulares-en-los-colegios-conoce-las-nuevas-reglas-aprobadas-por-el-minedu)
+44. [El Peruano: DS 004-2023-MINEDU, enfermería escolar](https://busquedas.elperuano.pe/dispositivo/NL/2153890-2)
+45. [Ley 31317, enfermería escolar](https://img.lpderecho.pe/wp-content/uploads/2021/07/Ley-31317-LP.pdf)
+46. [La República: emergencias en los colegios, según el Minedu](https://larepublica.pe/sociedad/2022/06/10/minedu-emergencias-en-los-colegios-como-debe-actuar-el-personal-educativo) (junio de 2022)
+47. [Minsa: enfermedad de manos, pies y boca en colegios](https://www.gob.pe/institucion/minsa/noticias/1387606-minsa-y-minedu-brindan-recomendaciones-para-prevenir-la-enfermedad-de-manos-pies-y-boca-en-colegios)
+48. [Infobae: medidas por el virus Coxsackie en colegios de Lima](https://www.infobae.com/peru/2026/05/06/alerta-por-coxsackie-reportan-23-casos-en-lima-que-activan-refuerzo-de-medidas-del-minedu-y-minsa-en-colegios/) (mayo de 2026)
+49. [Minsa: consentimiento para vacunar en los colegios](https://www.gob.pe/institucion/minsa/noticias/1030120-padres-de-familia-firmen-el-consentimiento-informado-para-la-vacunacion-de-sus-hijos-en-los-colegios)
+50. [Minsa: qué debe tener un botiquín escolar](https://www.gob.pe/institucion/minsa/noticias/67158-un-botiquin-escolar-es-el-primer-auxilio)
+51. [El Peruano: Código de los Niños y Adolescentes](https://diariooficial.elperuano.pe/Normas/obtenerDocumento?idNorma=8)
+52. [La República: cómo identificar la movilidad autorizada por la ATU](https://larepublica.pe/sociedad/2026/01/10/movilidad-escolar-2026-conoce-como-identificar-los-vehiculos-autorizados-por-la-atu-para-brindar-el-servicio-de-transporte-573480) (enero de 2026)
+53. [Andina: requisitos de la movilidad escolar en Lima y Callao](https://andina.pe/agencia/noticia-atu-conoce-los-requisitos-para-brindar-servicio-movilidad-escolar-lima-y-callao-882542.aspx)

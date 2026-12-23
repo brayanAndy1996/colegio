@@ -90,12 +90,15 @@ export function saludEjemplo(a: Alumno): Salud {
     [VALENTINA]: { condiciones: 'Asma leve (inhalador en la mochila)' },
     [SOFIA]: { alergias: 'Maní' },
   }
+  const alergias = azar(`al${a.id}`) < 0.05 ? elegir(['Penicilina', 'Maní', 'Polvo', 'Mariscos', 'Ibuprofeno'], `at${a.id}`) : ''
+  const grave = alergias !== 'Polvo' && !!alergias && azar(`gr${a.id}`) < 0.12
   return {
     sangre: elegir(['O+', 'O+', 'O+', 'A+', 'B+', 'O-'], `sg${a.id}`),
-    alergias: azar(`al${a.id}`) < 0.05 ? elegir(['Penicilina', 'Maní', 'Polvo', 'Mariscos', 'Ibuprofeno'], `at${a.id}`) : '',
+    alergias,
     condiciones: azar(`co${a.id}`) < 0.03 ? elegir(['Asma leve', 'Usa lentes', 'Migraña'], `ct${a.id}`) : '',
     seguro: elegir(['EsSalud', 'EsSalud', 'SIS', 'Seguro privado'], `se${a.id}`),
     emergencia: '',
+    ...(grave ? { grave: true, plan: 'Llamar al 106 y a su familia. No dejar sin compañía.' } : {}),
     ...fijo[a.id],
   }
 }

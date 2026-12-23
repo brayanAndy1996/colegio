@@ -6,7 +6,7 @@ import { NIVELES, AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, GRADOS, LIBRE_BASE, a
 import { HORAS_DIA, JORNADA_INICIAL, RECREO, REGLAS_BASE, TALLERES_INICIAL, bloquesDe, horarioBase, lugar, type Celdas, type Problema } from './horario.ts'
 import { EJEMPLO, NUEVOS, ingresantes, MATEO, ROSA, SOFIA, VALENTINA, saludEjemplo } from './poblacion.ts'
 import type {
-  Alumno, Anio, Apoderado, Aviso, Beca, BorradorHorario, Cierre, Cuota, Datos, DocPost, Escala, GradoId, Marca, Nivel, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tono, VersionHorario,
+  Alumno, Anio, Apoderado, Aviso, Beca, BorradorHorario, Cierre, Contagio, Cuota, Datos, DocPost, Escala, GradoId, Marca, Nivel, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tono, VersionHorario,
 } from './tipos.ts'
 
 const cache = new WeakMap<object, Map<string, unknown>>()
@@ -290,10 +290,14 @@ function marcaEjemplo(a: Alumno, f: string): Marca {
 /** La asistencia de hoy espera a un docente de la prueba: la toma quien tiene la tutoría. */
 export const asistenciaPendiente = (d: Datos, seccion: string) => esLectivo(d.hoy) && CUENTAS_DOCENTE.includes(seccionPor(d, seccion)?.tutor ?? '') && !d.tomas[`${d.hoy}|${seccion}`]
 
+/** Quien se fue a casa por una enfermedad contagiosa vuelve con su alta. A las familias sin cuenta se les da a los diez días. */
+export const finAislamiento = (d: Datos, c: Contagio) => c.alta?.fecha ?? (alumnoPor(d, c.alumno)?.ejemplo && alumnoPor(d, c.alumno)?.apoderado !== ROSA.dni ? sumarDias(c.fecha, 10) : '')
+export const aislado = (d: Datos, alumno: string, f: string) => d.contagios.some((c) => c.alumno === alumno && c.estado !== 'descartado' && f > c.fecha && (!finAislamiento(d, c) || f < finAislamiento(d, c)))
 export function marcaDe(d: Datos, a: Alumno, f: string): Marca | null {
   if (f < a.ingreso || f > d.hoy || !esLectivo(f)) return null
   const g = d.asistencia[`${f}|${a.id}`]
   if (g) return g
+  if (aislado(d, a.id, f)) return { e: 'justificada' }
   if (f === d.hoy && asistenciaPendiente(d, a.seccion)) return null
   if (d.anio === 2027 && AUSENTES[a.id] && f >= AUSENTES[a.id] && !(d.retornos[a.id] && f >= d.retornos[a.id])) return { e: 'falta' }
   return a.ejemplo ? marcaEjemplo(a, f) : { e: 'presente' }

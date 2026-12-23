@@ -43,9 +43,8 @@ function Hoy() {
   const alumnos = alumnosDelAnio(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
   const a = al ? alumnoPor(d, al) : undefined
   const apo = a && apoderadoPor(d, a.apoderado)
-  const personas = apo ? [{ id: `${apo.nombres} ${apo.apellidos}`, t: `${apo.nombres} ${apo.apellidos}`, d: apo.parentesco }, ...(d.autorizados[apo.dni] ?? []).filter((x) => x.estado === 'validado').map((x) => ({ id: x.nombre, t: x.nombre, d: x.parentesco }))] : []
+  const personas = apo ? [{ id: `${apo.nombres} ${apo.apellidos}`, t: `${apo.nombres} ${apo.apellidos}`, d: apo.parentesco }, ...(d.autorizados[apo.dni] ?? []).filter((x) => x.estado === 'validado' && !x.solo && !d.restricciones.some((r) => r.alumno === al && r.dni === x.dni && r.estado !== 'levantada')).map((x) => ({ id: x.nombre, t: x.nombre, d: x.parentesco }))] : []
   const salidas = d.salidas.filter((x) => x.fecha === d.hoy && alumnoPor(d, x.alumno))
-  const validar = Object.entries(d.autorizados).flatMap(([dni, l]) => l.filter((x) => x.estado === 'por validar').map((x) => ({ dni, x })))
   const abrir = (h: typeof hoja) => { setAl(''); setRecoge(''); setMotivo(''); setHoja(h) }
   if (!esLectivo(d.hoy)) return <Vacio dibujo>Hoy no hay clases.</Vacio>
   return (
@@ -57,7 +56,6 @@ function Hoy() {
         <div className="mt-4 flex gap-2"><Button size="lg" className="flex-1" onPress={() => abrir('ingreso')}><LogIn className="size-5" /> Ingreso tarde</Button><Button size="lg" variant="secondary" className="flex-1 bg-white" onPress={() => abrir('salida')}><DoorOpen className="size-5" /> Salida</Button></div>
       </div>
       {faltan.length > 0 && <><Titulo>Falta tomar asistencia</Titulo><div className="flex flex-col gap-2">{faltan.map(({ s }) => <Fila key={s.id} titulo={`${s.nombre} · ${NIVEL_NOMBRE[GRADO[s.grado].nivel].toLowerCase()}`} detalle={d.config.sedes.find((x) => x.id === s.sede)?.nombre} />)}<Button fullWidth variant="secondary" className="bg-white shadow-sm" onPress={() => hacer(S.recordarAsistencia, 'Recordatorio enviado', (n) => `${n} ${n === 1 ? 'docente' : 'docentes'}`)}><Send className="size-4" /> Recordar</Button></div></>}
-      {validar.length > 0 && <><Titulo>Personas por validar</Titulo><p className="-mt-1.5 mb-2.5 text-sm text-muted">Compara su DNI antes del primer recojo.</p><div className="flex flex-col gap-2">{validar.map(({ dni, x }) => <Fila key={x.id} titulo={x.nombre} detalle={`${x.parentesco} · DNI ${x.dni}`} derecha={<Button size="sm" onPress={() => hacer((y) => ({ ...y, autorizados: { ...y.autorizados, [dni]: y.autorizados[dni].map((z) => (z.id === x.id ? { ...z, estado: 'validado' } : z)) } }), 'Persona validada', 'Ya puede recoger al alumno.')}>Validar</Button>} />)}</div></>}
       {salidas.length > 0 && <><Titulo>Salidas antes de hora</Titulo><div className="flex flex-col gap-2">{salidas.map((x) => <Fila key={x.id} titulo={nombreCorto(alumnoPor(d, x.alumno)!)} detalle={`${x.hora} con ${x.recoge} · ${x.motivo}`} />)}</div></>}
       <Titulo>Por nivel</Titulo>
       <Datos2 filas={NIVELES.filter((n) => d.config.niveles[n]).map((n) => { const l = listas.filter((x) => GRADO[x.s.grado].nivel === n); const t = l.reduce((k, x) => k + x.total, 0); const f = l.reduce((k, x) => k + x.faltas, 0); return [NIVEL_NOMBRE[n], `${t ? (((t - f) / t) * 100).toFixed(1) : '—'}% · ${f} faltas`] })} />

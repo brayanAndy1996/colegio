@@ -52,6 +52,8 @@ export const PERSONAL: Empleado[] = [
   e('99200009', 'Raúl', 'Benites Paz', 'docente', 'Docente de Ciencias Sociales', 'Ciencias Sociales'),
   e('99300001', 'Nelly', 'Cáceres Ponce', 'secretaria', 'Secretaria académica'),
   e('99300002', 'Patricia', 'Salazar Vega', 'direccion', 'Directora general'),
+  e('99300003', 'Rocío', 'Valdivia Paz', 'topico', 'Enfermera de tópico'),
+  e('99300004', 'Óscar', 'Pumacahua Ríos', 'porteria', 'Portería de la Sede Central'),
 ]
 /** Docentes sin cuenta en la prueba: nombres generados, siempre los mismos. */
 const PLANTEL = new Map<string, Empleado>()

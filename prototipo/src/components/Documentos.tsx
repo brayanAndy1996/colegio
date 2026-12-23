@@ -1,4 +1,5 @@
 // Documentos que emite el colegio. Se arman con los datos del sistema y se pueden copiar o imprimir.
+import { atenciones } from '../dominio/salud'
 import { useRef, type ReactNode } from 'react'
 import { Button, toast } from '@heroui/react'
 import { Copy, Printer } from 'lucide-react'
@@ -41,13 +42,15 @@ export type Doc = { archivo?: boolean } & (
   | { tipo: 'calendario' }
   | { tipo: 'permiso-visita'; comunicado: string; alumno: string }
   | { tipo: 'relacion-visita'; id: string }
+  | { tipo: 'golpe-cabeza'; atencion: string }
+  | { tipo: 'accidente'; id: string }
   | { tipo: 'trayectoria'; alumno: string }
   | { tipo: 'reclamo'; reclamo: Reclamo }
 )
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes',
+  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="min-w-0 text-muted">{k}</span><span className="max-w-[65%] shrink-0 text-right font-semibold">{v || '—'}</span></p>
 
@@ -194,6 +197,36 @@ function Contenido({ doc }: { doc: Doc }) {
         {v ? <div className="mt-2"><Linea k="Destino" v={v.destino} /><Linea k="Lugar" v={v.lugar} /><Linea k="Fecha" v={fechaDoc(v.fecha)} /><Linea k="Horario" v={`${v.sale} a ${v.regresa}`} /><Linea k="Traslado" v={v.traslado === 'pie' ? 'A pie' : v.proveedor} /><Linea k="A cargo de" v={enumerar([v.responsable, ...v.acompanan].map((x) => { const e = empleado(x)!; return `${e.nombres} ${e.apellidos.split(' ')[0]}` }))} /></div> : <p className="mt-2">{c.titulo}</p>}
         {v && <p className="mt-3"><b>Participa en:</b> {enumerar(v.actividades.filter((x) => !f?.sin?.includes(x)))}.{f?.sin?.length ? <> <b>No participa en:</b> {enumerar(f.sin)}.</> : ''}</p>}
         <p className="mt-3 text-muted">{f?.papel ? `Firmado en papel. Lo registró ${f.papel}` : 'Firmado desde la aplicación'} el {f && fechaDoc(f.fecha)}, a las {f?.hora} Se puede retirar hasta el {c.limite && fechaDoc(c.limite)}.</p>
+      </>
+    )
+  }
+  if (doc.tipo === 'golpe-cabeza') {
+    const x = atenciones(d).find((y) => y.id === doc.atencion)!
+    const a = alumnoPor(d, x.alumno)!
+    return (
+      <>
+        {cab('Tópico')}
+        <p><b>{a.nombres} {a.apellidos}</b> se golpeó la cabeza el {fechaDoc(x.fecha)}, a las {x.hora} {x.accion}</p>
+        <p className="mt-3 font-bold">Qué vigilar durante las próximas 24 horas</p>
+        <p className="mt-3 font-bold text-coral-700">Vaya a emergencia si aparece alguno de estos signos:</p>
+        <ul className="mt-1 list-inside list-disc">{['Vomita más de una vez', 'Está muy somnoliento o cuesta que despierte', 'El dolor de cabeza aumenta', 'Está confundido, habla o camina raro', 'Tiene convulsiones o pierde el conocimiento', 'Le sale sangre o líquido claro por la nariz o los oídos'].map((y) => <li key={y}>{y}</li>)}</ul>
+        <p className="mt-3">SAMU 106 · Bomberos 116. No le dé medicinas sin consultar a un médico.</p>
+        <p className="mt-3 text-muted">Orientación general: no reemplaza la evaluación médica. Atendió {x.por ?? 'tópico'}.</p>
+      </>
+    )
+  }
+  if (doc.tipo === 'accidente') {
+    const x = d.accidentes.find((y) => y.id === doc.id)!
+    const a = alumnoPor(d, x.alumno)!
+    return (
+      <>
+        {cab(`Registro de accidente ${x.codigo}`)}
+        <Linea k="Estudiante" v={`${a.nombres} ${a.apellidos}`} /><Linea k="Grado y sección" v={dondeEstudia(d, a)} /><Linea k="Fecha y hora" v={`${fechaDoc(x.fecha)}, ${x.hora}`} /><Linea k="Lugar" v={x.lugar} />
+        <p className="mt-2"><b>Qué pasó:</b> {x.que}</p>
+        <p className="mt-2"><b>Aviso a la familia:</b> {x.llamadas.map((l) => `${fechaCorta(l.fecha)}, ${l.hora} ${l.texto}`).join(' ')}</p>
+        {x.traslado && <p className="mt-2"><b>Traslado:</b> {x.traslado.medio} a {x.traslado.lugar}, con {x.traslado.acompana}. Seguro: {x.traslado.seguro}.</p>}
+        <p className="mt-2"><b>Informe médico:</b> {x.informe}</p><p className="mt-2"><b>Qué se corrigió:</b> {x.medida?.texto}</p>
+        {firma('99300002')}
       </>
     )
   }
