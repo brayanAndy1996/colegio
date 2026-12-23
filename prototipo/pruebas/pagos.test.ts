@@ -6,6 +6,7 @@ import { enLetras, sumarMeses, validar } from '../src/dominio/base.ts'
 import { datosIniciales } from '../src/dominio/inicio.ts'
 import * as P from '../src/dominio/pagos.ts'
 import { MATEO, ROSA } from '../src/dominio/poblacion.ts'
+import * as T from '../src/dominio/tramites.ts'
 import * as R from '../src/dominio/reglas.ts'
 import type { Datos } from '../src/dominio/tipos.ts'
 
@@ -124,31 +125,31 @@ test('acuerdo de pago: reemplaza la deuda por cuotas y permite ratificar 2028 mi
   assert.equal(sumarMeses('2027-12-31', 2), '2028-02-29')
 })
 
+/** Traslado completo de Mateo, con la resolución del colegio nuevo. */
+const sale = (d: Datos) => { const [t, c] = T.pedir(d, ROSA.dni, { tipo: 'traslado', alumno: MATEO, motivo: 'I.E. Los Cedros' }); return T.cerrarTraslado(T.subirResolucion(t, c, { numero: 'RD 012-2027', fecha: D.hoy, archivo: 'rd.pdf' }, 'Rosa'), c, 'Nelly') }
 test('traslado: la deuda no lo impide, y la cuota de ingreso se devuelve en proporción', () => {
   const l = R.liquidacionDe(D, al(D))
   assert.deepEqual([l.total, l.cursados, l.ing!.monto], [11, 4, 1300])
   assert.equal(l.filas[0][1], 827.27)
-  assert.equal(l.neto, 347.27, 'descuenta la pensión de mayo')
-  const [t, c] = A.solicitarTramite(D, ROSA.dni, MATEO, 'traslado', 'I.E. Los Cedros')
-  const r = A.moverTramite(t, c, 'listo')
+  assert.equal(l.neto, 384.77, 'descuenta la pensión de mayo y suma el saldo del comedor')
+  const r = sale(D)
   assert.equal(al(r).baja, D.hoy)
-  assert.equal(r.devoluciones[0].monto, 347.27)
+  assert.equal(r.devoluciones[0].monto, 384.77)
+  assert.equal(r.saldos[MATEO], 0)
   assert.ok(R.cuotas(r, al(r)).every((x) => x.pago), 'la deuda quedó compensada')
   assert.equal(R.cuotas(r, al(r)).at(-1)!.id, 'p05', 'no se cobran los meses siguientes')
   // Con pensiones adelantadas, vuelven completas
   const [ad] = A.pagarCuotas(D, MATEO, ['p05', 'p06', 'p07'], 'Yape')
-  assert.equal(R.liquidacionDe(ad, al(ad)).neto, 827.27 + 960)
-  const [t2, c2] = A.solicitarTramite(ad, ROSA.dni, MATEO, 'traslado', 'I.E. Los Cedros')
-  assert.deepEqual(A.moverTramite(t2, c2, 'listo').notasCredito.slice(0, 2).map((x) => x.concepto), ['Pensión de julio', 'Pensión de junio'])
+  assert.equal(R.liquidacionDe(ad, al(ad)).neto, 827.27 + 960 + 37.5)
+  assert.deepEqual(sale(ad).notasCredito.slice(0, 2).map((x) => x.concepto), ['Pensión de julio', 'Pensión de junio'])
 })
 
-test('certificado: se retiene solo si se avisó y hay deuda; la constancia nunca', () => {
+test('la deuda retiene solo el certificado del año que se debe, si se avisó', () => {
   const d = en('2027-07-05')
-  const pedir = (tipo: string, x = d) => { const [r, c] = A.solicitarTramite(x, ROSA.dni, MATEO, tipo, 'Para un trámite'); return () => A.moverTramite(r, c, 'listo') }
-  assert.throws(pedir('certificado'), /retiene el certificado/)
-  assert.doesNotThrow(pedir('constancia-estudios'))
-  assert.doesNotThrow(pedir('traslado'))
-  assert.doesNotThrow(pedir('certificado', { ...d, config: { ...d.config, cobranza: { ...d.config.cobranza, retiene: false } } }))
+  assert.ok(R.deudaCertificado(d, al(d)).length > 0)
+  assert.equal(R.deudaCertificado(d, al(d), 2026).length, 0)
+  assert.equal(R.deudaCertificado({ ...d, config: { ...d.config, cobranza: { ...d.config.cobranza, retiene: false } } }, al(d)).length, 0)
+  assert.equal(R.deudaCertificado({ ...d, config: { ...d.config, gestion: 'publica' } }, al(d)).length, 0)
 })
 
 test('anular un cobro del día devuelve el efectivo; el de otro día queda por devolver', () => {

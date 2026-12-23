@@ -8,16 +8,16 @@ import { saltarAcompana } from './acompana.ts'
 import { asentarBajas } from './bienes.ts'
 import { pasarBiblioteca } from './biblioteca.ts'
 import { pasarComedor } from './comedor.ts'
-import { perdidos } from './movilidad.ts'
+import { dejaRuta, perdidos } from './movilidad.ts'
 import { saltarPersonal } from './personal.ts'
 import { saltarReportes } from './reportes.ts'
 import { saltarSalud } from './salud.ts'
 import {
-  NE, aPagar, alumnoPor, apoderadoPor, certificadoRetenido, cierreDe, cuotas, depositosDe, dniOcupado, documentosPara, dondeEstudia, esBaja, escalaDe, hayVacante, lista, marcaDe, matriculaAbierta, nombrePeriodo, periodos, registroDe,
+  NE, aPagar, alumnoPor, apoderadoPor, cierreDe, cuotas, depositosDe, dniOcupado, documentosPara, dondeEstudia, esBaja, escalaDe, hayVacante, lista, marcaDe, matriculaAbierta, nombrePeriodo, periodos, registroDe,
   hijosDe, interesAl, liquidacionDe, nombreCorto, pausaCobro, perfilesDe, porPagar, problemaDe, puedeEvaluarse, revisarGrado, seccionPor, secciones2028, tarifa, vacantesSeccion, versionHorario,
 } from './reglas.ts'
 import type {
-  Alumno, Anio, Apoderado, BorradorHorario, Caja, Cobro, Cuota, Datos, Devolucion, NotaCredito, EstadoDoc, Justificacion, Marca, NotaReg, Postulacion, Reclamo, Tramite, VersionHorario,
+  Alumno, Anio, Apoderado, BorradorHorario, Caja, Cobro, Cuota, Datos, Devolucion, NotaCredito, EstadoDoc, Justificacion, Marca, NotaReg, Postulacion, Reclamo, VersionHorario,
 } from './tipos.ts'
 
 /** Hora simulada: el reloj del equipo, llevado al horario del colegio (7 a. m. a 5 p. m.) para que la prueba tenga sentido a cualquier hora. */
@@ -388,8 +388,10 @@ export function crearDevolucion(d: Datos, a: Alumno, concepto: string, filas: [s
 export function salir(d: Datos, id: string, salida: Alumno['salida'] = 'traslado'): Datos {
   const a = alumnoPor(d, id)!
   const l = liquidacionDe(d, a)
-  let r = cambiarAlumno(d, id, { estado: 'trasladado', baja: d.hoy, salida })
+  let r = dejaRuta(cambiarAlumno(d, id, { estado: 'trasladado', baja: d.hoy, salida }), id)
   if (d.config.gestion === 'publica' || !l.filas.length) return r
+  // El saldo del comedor va en la liquidación
+  if (r.saldos[id]) r = { ...r, saldos: { ...r.saldos, [id]: 0 } }
   if (l.neto >= 0 && l.debe.length) {
     const pagos = { ...r.pagos }
     l.debe.forEach((c, k) => { pagos[`${id}|${c.id}`] = { fecha: d.hoy, medio: 'Compensación', boleta: `B001-${String(d.corr.bol + k).padStart(6, '0')}`, monto: c.monto, ...(c.interes ? { interes: c.interes } : {}) } })
@@ -401,39 +403,14 @@ export function salir(d: Datos, id: string, salida: Alumno['salida'] = 'traslado
 
 // ---------- Comunicados ----------
 // ---------- Trámites y reclamos ----------
-export const TRAMITES = [
-  { id: 'constancia-matricula', t: 'Constancia de matrícula', d: 'Lista en 1 día hábil', plazo: 1 },
-  { id: 'constancia-estudios', t: 'Constancia de estudios', d: 'Lista en 2 días hábiles', plazo: 2 },
-  { id: 'certificado', t: 'Certificado de estudios', d: 'Listo en 5 días hábiles', plazo: 5 },
-  { id: 'cita', t: 'Cita con la tutora o tutor', d: 'Eliges fecha y hora', plazo: 1 },
-  { id: 'traslado', t: 'Traslado a otro colegio', d: 'Inicia el proceso de salida', plazo: 2 },
-] as const
-export const nombreTramite = (id: string) => TRAMITES.find((x) => x.id === id)?.t ?? id
-
-export function solicitarTramite(d: Datos, dni: string, alumno: string, tipo: string, motivo: string, cita?: Tramite['cita']): [Datos, string] {
-  const def = TRAMITES.find((x) => x.id === tipo)!
-  if (motivo.trim().length < 4) falla(tipo === 'traslado' ? 'Indica el colegio de destino' : 'Cuéntanos el motivo')
-  const a = alumnoPor(d, alumno)!
-  const codigo = cod('TR', d.anio, d.corr.tra)
-  const x: Tramite = { codigo, tipo, alumno, solicita: dni, motivo: motivo.trim(), fecha: d.hoy, limite: sumarHabiles(d.hoy, def.plazo), estado: 'recibido', cita }
-  const r = { ...d, corr: { ...d.corr, tra: d.corr.tra + 1 }, tramites: [x, ...d.tramites] }
-  return [avisar(r, tipo === 'cita' ? seccionPor(d, a.seccion)!.tutor : SECRETARIA, `${def.t}`, `${nombreCorto(a)} · ${codigo}`, { ruta: 'tramites' }), codigo]
-}
-export function moverTramite(d: Datos, codigo: string, estado: Tramite['estado'], respuesta?: string): Datos {
-  const t = d.tramites.find((x) => x.codigo === codigo)!
-  const a = alumnoPor(d, t.alumno)!
-  if (t.tipo === 'certificado' && estado === 'listo' && certificadoRetenido(d, a)) falla(`${a.nombres} tiene pensiones vencidas y el colegio avisó que retiene el certificado de los periodos no pagados. Se emite cuando pague o tenga un acuerdo al día.`)
-  let r: Datos = { ...d, tramites: d.tramites.map((x) => (x.codigo === codigo ? { ...x, estado, respuesta: respuesta ?? x.respuesta } : x)) }
-  if (t.tipo === 'traslado' && estado === 'listo') r = salir(r, t.alumno)
-  const txt = { recibido: 'recibido', 'en proceso': 'en proceso', listo: t.tipo === 'cita' ? 'confirmada' : 'listo', entregado: 'entregado', rechazado: 'no atendido' }[estado]
-  return estado === 'entregado' ? r : avisar(r, t.solicita, `${nombreTramite(t.tipo)}: ${txt}`, `${codigo}${respuesta ? ` · ${respuesta}` : ''}`, { ruta: 'tramites', alumno: t.alumno })
-}
+/** Consumo: 15 días hábiles. Entidades del Estado: 30. */
+export const plazoReclamo = (d: Datos) => (d.config.gestion === 'privada' ? 15 : 30)
 export function reclamar(d: Datos, f: Pick<Reclamo, 'tipo' | 'dni' | 'nombre' | 'alumno' | 'detalle' | 'pedido' | 'monto'>): [Datos, string] {
   if (f.detalle.trim().length < 10) falla('Describe qué pasó')
   if (f.pedido.trim().length < 4) falla('Indica qué pides')
   const codigo = cod('LR', d.anio, d.corr.rec)
-  const x: Reclamo = { ...f, codigo, fecha: d.hoy, limite: sumarHabiles(d.hoy, 15), estado: 'pendiente' }
-  return [avisar({ ...d, corr: { ...d.corr, rec: d.corr.rec + 1 }, reclamos: [x, ...d.reclamos] }, DIRECCION, `Nuevo ${f.tipo} en el Libro`, codigo, { ruta: 'cobranza' }), codigo]
+  const x: Reclamo = { ...f, codigo, fecha: d.hoy, limite: sumarHabiles(d.hoy, plazoReclamo(d)), estado: 'pendiente' }
+  return [avisar({ ...d, corr: { ...d.corr, rec: d.corr.rec + 1 }, reclamos: [x, ...d.reclamos] }, DIRECCION, `Nuevo ${f.tipo} en el Libro`, codigo, { ruta: d.config.gestion === 'privada' ? 'cobranza' : 'tramites' }), codigo]
 }
 export function responderReclamo(d: Datos, codigo: string, respuesta: string): Datos {
   if (respuesta.trim().length < 15) falla('Escribe una respuesta completa')

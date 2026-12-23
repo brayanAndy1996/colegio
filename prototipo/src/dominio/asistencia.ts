@@ -1,7 +1,7 @@
 // Asistencia del colegio: ausencias prolongadas, ingresos y salidas fuera de hora y registro mensual.
 import { FIN_CLASES, diasEntre, esLectivo, fechaMedia, iso, lectivosEntre, nombreMes, sumarDias, ultimoDia } from './base.ts'
 import { DIRECCION, SECRETARIA, avisar, falla, horaActual, nuevoId, salir } from './acciones.ts'
-import { alumnoPor, alumnosDelAnio, asistenciaPendiente, lista, marcaDe, memo, nombreCorto, nombreLista, seccionPor, todasSecciones } from './reglas.ts'
+import { alumnoPor, alumnosDelAnio, asistenciaPendiente, lista, marcaDe, memo, nombreCorto, nombreLista, seccionPor, todasSecciones, vacantes } from './reglas.ts'
 import type { Alumno, Datos, Marca, Seguimiento, TipoSeguimiento } from './tipos.ts'
 
 const enSede = (d: Datos, sede: string) => alumnosDelAnio(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
@@ -30,11 +30,19 @@ export const ausencias = (d: Datos, sede = 'todas'): Ausencia[] => memo(d, `aus$
   return [{ a, desde, clases: n, dias, etapa: dias > DIAS_RETIRO ? 'retiro' : dias > DIAS_DEMUNA ? 'demuna' : 'seguir', gestiones }]
 }).sort((x, y) => y.dias - x.dias))
 export const SEGUIMIENTO: Record<TipoSeguimiento, string> = { llamada: 'Llamada', visita: 'Visita o carta', demuna: 'Aviso a la DEMUNA', retorno: 'Vuelve a clases', retiro: 'Retiro' }
+/** RM 010-2026-MINEDU, VIII.2: aun con 60 días sin venir, solo se retira si no quedan vacantes y otra familia pide el lugar. */
+export function impideRetiro(d: Datos, a: Alumno): string {
+  const s = seccionPor(d, a.seccion)!
+  const libres = vacantes(d, d.anio, s.sede, s.grado).libres
+  if (libres) return `Hay ${libres} ${libres === 1 ? 'vacante' : 'vacantes'} en su grado: conserva su lugar`
+  return d.postulaciones.some((p) => p.anio === d.anio && p.sede === s.sede && p.grado === s.grado && ['recibida', 'citada', 'espera'].includes(p.etapa)) ? '' : 'Nadie espera una vacante en su grado: conserva su lugar'
+}
 /** Qué corresponde hacer ahora con un alumno que no viene. */
-export function siguienteAusencia(x: Ausencia): string {
+export function siguienteAusencia(x: Ausencia, d?: Datos): string {
   if (!x.gestiones.length) return 'Llamar a la familia'
   if (x.etapa === 'seguir') return 'Insistir con la familia'
   if (!x.gestiones.some((g) => g.tipo === 'demuna')) return 'Informar a la DEMUNA'
+  if (x.etapa === 'retiro' && d) { const no = impideRetiro(d, x.a); if (no) return no }
   return x.etapa === 'retiro' ? 'Evaluar el retiro' : 'Esperar respuesta de la DEMUNA'
 }
 export function seguirAusencia(d: Datos, alumno: string, tipo: TipoSeguimiento, texto: string, por: string, vuelve?: string): Datos {
@@ -44,6 +52,7 @@ export function seguirAusencia(d: Datos, alumno: string, tipo: TipoSeguimiento, 
   if (tipo === 'demuna' && !x.gestiones.some((g) => ['llamada', 'visita'].includes(g.tipo))) falla('Antes intenta comunicarte con la familia')
   if (tipo === 'retiro' && x.etapa !== 'retiro') falla(`El retiro procede después de ${DIAS_RETIRO} días seguidos; van ${x.dias}`)
   if (tipo === 'retiro' && !x.gestiones.some((g) => g.tipo === 'demuna')) falla('Falta el aviso a la DEMUNA')
+  if (tipo === 'retiro' && impideRetiro(d, a)) falla(impideRetiro(d, a))
   if (tipo === 'retorno' && (!vuelve || vuelve < d.hoy || !esLectivo(vuelve))) falla('Indica qué día de clases vuelve')
   if (texto.trim().length < 5) falla('Anota qué respondió la familia o qué se hizo')
   const r: Datos = { ...d, seguimientos: [{ id: nuevoId('sg'), alumno, tipo, fecha: d.hoy, texto: texto.trim(), por }, ...d.seguimientos], ...(tipo === 'retorno' ? { retornos: { ...d.retornos, [alumno]: vuelve! } } : {}) }

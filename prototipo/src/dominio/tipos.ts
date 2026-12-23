@@ -157,8 +157,18 @@ export interface Hilo { id: string; alumno: string; familia: string; docente: st
 
 export interface Aviso { id: string; para: string; titulo: string; detalle: string; fecha: string; hora: string; ruta?: string; alumno?: string; leido: boolean; canal: 'app' | 'correo' }
 
-export type EstadoTramite = 'recibido' | 'en proceso' | 'listo' | 'entregado' | 'rechazado'
-export interface Tramite { codigo: string; tipo: string; alumno: string; solicita: string; motivo: string; fecha: string; limite: string; estado: EstadoTramite; cita?: { fecha: string; hora: string; con: string }; respuesta?: string }
+export type EstadoTramite = 'recibido' | 'observado' | 'en proceso' | 'por firmar' | 'listo' | 'entregado' | 'rechazado' | 'retirado'
+export interface PasoTramite { fecha: string; hora: string; quien: string; texto: string }
+export interface Tramite {
+  codigo: string; tipo: string; alumno: string; solicita: string; motivo: string; fecha: string; limite: string; estado: EstadoTramite; cita?: { fecha: string; hora: string; con: string }; respuesta?: string
+  /** Lo que cambia según el trámite: nivel, área, fechas o datos nuevos de la ficha. */
+  datos?: Record<string, string>; archivo?: string; costo?: number; pago?: { fecha: string; medio: string; boleta: string }; pasos?: PasoTramite[]; ventanilla?: boolean
+  resolucion?: string // la del colegio, si dirección decide
+}
+/** Documento firmado. Con el código, cualquiera comprueba que es auténtico. */
+export interface Emitido { codigo: string; tramite: string; tipo: string; alumno: string; nombre: string; donde: string; fecha: string; firma: string; extra?: string; anulado?: string }
+export interface Exoneracion { id: string; alumno: string; area: string; anio: number; tipo: 'total' | 'temporal' | 'parcial'; desde: string; hasta?: string; actividad: string; resolucion: string }
+export interface Prorroga { id: string; alumno: string; modo: 'adelantar' | 'postergar'; desde: string; hasta: string; causa: string; resolucion: string }
 
 export interface Reclamo { codigo: string; tipo: 'reclamo' | 'queja'; dni: string; nombre: string; alumno?: string; detalle: string; pedido: string; monto?: string; fecha: string; limite: string; estado: 'pendiente' | 'respondido'; respuesta?: string; respondido?: string }
 
@@ -427,7 +437,7 @@ export interface Datos {
   informes: Record<string, { texto: string; fecha: string; por: string }> // alumno → recomendaciones para su docente del año siguiente
   revision: Record<string, string> // sección → cuándo revisó la tutoría esa información
   config: Config
-  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat' | 'fac' | 'nc' | 'bec' | 'acu' | 'dev' | 'res' | 'inc' | 'vis' | 'acc', number>
+  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat' | 'fac' | 'nc' | 'bec' | 'acu' | 'dev' | 'res' | 'inc' | 'vis' | 'acc' | 'rd', number>
   alumnos: Alumno[] // matriculados durante la prueba
   cambios: Record<string, Partial<Alumno>>
   apoderados: Record<string, Apoderado>
@@ -471,6 +481,9 @@ export interface Datos {
   saltos: [string, string][] // tramos que la prueba pasó de golpe
   avisos: Aviso[]
   tramites: Tramite[]
+  emitidos: Emitido[]
+  exoneraciones: Exoneracion[]
+  prorrogas: Prorroga[]
   reclamos: Reclamo[]
   incidencias: Incidencia[]
   meritos: Merito[]

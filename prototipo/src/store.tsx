@@ -9,7 +9,7 @@ import { alumnoActual, apoderadoPor, avisosDe, hijosDe, iniciales, todasSeccione
 import type { Alumno, Aviso, Config, Datos, Persona, Rol, Seccion } from './dominio/tipos'
 
 const PERMISOS = {
-  bienvenida: null, ingreso: null, perfil: null, postular: null, seguimiento: null,
+  bienvenida: null, ingreso: null, perfil: null, postular: null, seguimiento: null, verificar: null,
   inicio: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'comedor', 'movilidad'],
   avisos: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'comedor', 'movilidad'],
   comunicados: ['apoderado', 'alumno', 'docente', 'secretaria', 'direccion', 'topico', 'porteria'],

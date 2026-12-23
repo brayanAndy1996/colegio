@@ -60,6 +60,7 @@ export function pedirMovil(d: Datos, dni: string, f: { alumno: string; movil: st
   const p: PedidoMovil = { ...f, id: nuevoId('pm'), fecha: d.hoy, estado: 'enviado' }
   return avisar({ ...d, pedidosMovil: [p, ...d.pedidosMovil] }, quienResponde(m), `${ya ? 'Cambio' : 'Pedido'} de movilidad: ${nombreCorto(a)}`, `${m.paraderos.find((x) => x.id === f.paradero)!.nombre} · ${TRAMOS.find((x) => x.id === f.tramo)!.t}`, { ruta: m.auxiliarDni ? 'movilidad' : 'recojo' })
 }
+export const dejaRuta = (d: Datos, alumno: string): Datos => (movilDe(d, alumno) ? sacar(d, alumno) : d)
 const sacar = (d: Datos, alumno: string): Datos => ({ ...d, moviles: d.moviles.map((m) => { if (!m.en[alumno]) return m; const en = { ...m.en }; delete en[alumno]; return { ...m, en, alumnos: m.alumnos.filter((x) => x !== alumno) } }) })
 export function responderPedido(d: Datos, id: string, ok: boolean, respuesta = ''): Datos {
   const p = d.pedidosMovil.find((x) => x.id === id)!

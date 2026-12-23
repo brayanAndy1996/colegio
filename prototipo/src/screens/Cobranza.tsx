@@ -382,7 +382,7 @@ function Depositos() {
 }
 
 // ---------- Libro de Reclamaciones (dirección) ----------
-function Reclamos() {
+export function Reclamos() {
   const { d, hacer, param } = useApp()
   const [cod, setCod] = useState(param.startsWith('LR-') ? param : '')
   const [resp, setResp] = useState('')
@@ -393,7 +393,7 @@ function Reclamos() {
       <div className="flex flex-col gap-2">
         {[...d.reclamos].sort((x, y) => (x.estado === y.estado ? x.limite.localeCompare(y.limite) : x.estado === 'pendiente' ? -1 : 1)).map((x) => <button key={x.codigo} type="button" onClick={() => (x.estado === 'pendiente' ? (setCod(x.codigo), setResp('')) : setDoc({ tipo: 'reclamo', reclamo: x }))} className="rounded-[22px] bg-white p-4 text-left shadow-sm"><span className="flex items-center gap-2"><Chip size="sm" variant="soft" color={x.tipo === 'reclamo' ? 'accent' : 'default'}>{mayus(x.tipo)}</Chip><span className="text-xs text-muted">{x.codigo}</span><Chip size="sm" variant="soft" className="ml-auto" color={x.estado === 'respondido' ? 'success' : x.limite <= sumarHabiles(d.hoy, 7) ? 'danger' : 'warning'}>{x.estado === 'respondido' ? 'Respondido' : plazo(d.hoy, x.limite)}</Chip></span><span className="mt-2 block font-semibold leading-snug">{x.detalle}</span><span className="mt-0.5 block text-sm text-muted">Pide: {x.pedido}</span></button>)}
       </div>
-      <p className="mt-3 text-xs text-muted">Plazo de respuesta: 15 días hábiles, sin prórroga.</p>
+      <p className="mt-3 text-xs text-muted">Plazo de respuesta: {A.plazoReclamo(d)} días hábiles{d.config.gestion === 'privada' ? ', sin prórroga' : ''}.</p>
       <Hoja abierta={!!rec && rec.estado === 'pendiente'} cerrar={() => setCod('')} titulo={rec && mayus(`${rec.tipo} ${rec.codigo}`)} detalle={rec && `${rec.nombre} · vence el ${fechaMedia(rec.limite)}`} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => A.responderReclamo(x, rec!.codigo, resp), 'Respuesta enviada', 'Quedó registrada en el libro.')) setCod('') }}>Enviar respuesta</Button>}>
         {rec && <><p className="text-[15px]">{rec.detalle}</p><p className="text-sm text-muted">Pide: {rec.pedido}{rec.monto ? ` · ${soles(Number(rec.monto))}` : ''}</p><Campo id="lr-r" label="Respuesta" area valor={resp} onChange={setResp} placeholder="Explica lo revisado y la solución" /></>}
       </Hoja>

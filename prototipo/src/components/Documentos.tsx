@@ -16,7 +16,7 @@ import { atenciones } from '../dominio/salud'
 import { historico } from '../dominio/plan'
 import { permisos } from '../dominio/visitas'
 import {
-  FECHAS_2028, LETRA_TEXTO, NE, SITUACION, aPagar, alumnoActual, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, certificadoRetenido, cierreDe, comentarioDe, conductaAnual, cuotas, deudaCertificado, dondeEstudia, lista, nombreCorto, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
+  FECHAS_2028, LETRA_TEXTO, NE, SITUACION, aPagar, alumnoActual, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, lista, nombreCorto, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
   periodos, promedio, resumenAsistencia, saludDe, seccionPor, secciones2028, siguienteDe, sumar, situacionDe, vacantes, versionLibreta,
 } from '../dominio/reglas'
 import type { Clase } from '../dominio/reglas'
@@ -25,14 +25,19 @@ import * as T from '../dominio/textos'
 import * as N from '../dominio/bienes'
 import * as C from '../dominio/comedor'
 import * as M from '../dominio/movilidad'
+import * as Q from '../dominio/tramites'
 import { docsMovil } from '../dominio/recojo'
 import type { Gravedad, Nivel, Reclamo, Reporte } from '../dominio/tipos'
+import { QrEjemplo } from './QrEjemplo'
 import { Leyenda, Semana } from './Semana'
 import { Hoja, Nota } from './ui'
 
 /** Con `archivo`, el documento se arma con los datos de 2027. */
 export type Doc = { archivo?: boolean } & (
-  | { tipo: 'constancia-matricula' | 'constancia-estudios' | 'certificado' | 'ficha-matricula'; alumno: string; codigo?: string }
+  | { tipo: 'constancia-matricula' | 'constancia-estudios' | 'certificado' | 'merito' | 'ficha-matricula'; alumno: string; codigo?: string }
+  | { tipo: 'resolucion'; codigo: string }
+  | { tipo: 'mis-datos'; codigo: string }
+  | { tipo: 'resolucion-traslado'; alumno: string }
   | { tipo: 'libreta'; alumno: string; periodo: number }
   | { tipo: 'consolidado'; seccion: string; periodo: number }
   | { tipo: 'informacion-2028' }
@@ -68,7 +73,7 @@ export type Doc = { archivo?: boolean } & (
 )
 
 const TITULO = {
-  'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
+  'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', merito: 'Constancia de orden de mérito', resolucion: 'Resolución directoral', 'mis-datos': 'Datos que guarda el colegio', 'resolucion-traslado': 'Resolución de traslado', 'ficha-matricula': 'Ficha única de matrícula',
   libreta: 'Informe de progreso', informe: 'Informe de gestión', 'reporte-texto': 'Reporte de pérdida de textos', 'ficha-banco': 'Ficha resumen del Banco del Libro', 'ficha-baja': 'Ficha de baja', 'acta-inventario': 'Acta de inventario', 'acta-supervision': 'Acta de supervisión', 'acta-raciones': 'Acta de entrega y recepción', 'relacion-movilidad': 'Relación de alumnos', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente', 'constancia-trabajo': 'Constancia de trabajo', 'ficha-observacion': 'Ficha de la visita', 'contrato-suplencia': 'Contrato de suplencia',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="min-w-0 text-muted">{k}</span><span className="max-w-[65%] shrink-0 text-right font-semibold">{v || '—'}</span></p>
@@ -105,7 +110,7 @@ export function Documento({ doc, cerrar }: { doc: Doc | null; cerrar: () => void
 function Contenido({ doc }: { doc: Doc }) {
   const { d: actual, nombreColegio } = useApp()
   // Lo que se pide de 2027 cuando ya empezó 2028 sale del archivo, tal como quedó
-  const d = actual.previo && (doc.archivo || doc.tipo === 'informacion-2028' || (doc.tipo === 'certificado' && alumnoActual(actual.previo, doc.alumno))) ? actual.previo : actual
+  const d = actual.previo && (doc.archivo || doc.tipo === 'informacion-2028' || (['certificado', 'ficha-matricula', 'constancia-matricula', 'constancia-estudios', 'merito'].includes(doc.tipo) && 'alumno' in doc && !alumnoActual(actual, doc.alumno))) ? actual.previo : actual
   const cab = (sub?: string) => (
     <div className="mb-3 border-b-2 border-accent pb-2">
       <p className="text-base font-extrabold">{nombreColegio}</p>
@@ -195,6 +200,17 @@ function Contenido({ doc }: { doc: Doc }) {
   if (doc.tipo === 'relacion-movilidad') {
     const m = d.moviles.find((y) => y.id === doc.id)!
     return <>{cab(`Movilidad ${m.placa} · ${m.ruta}`)}<Linea k="Conductor" v={`${m.conductor}, DNI ${m.dni}`} /><Linea k="Acompañante" v={m.auxiliar} /><Linea k="Celular" v={m.celular} /><Linea k="Asientos con cinturón" v={m.asientos} />{docsMovil(d, m).map((x) => <Linea key={x.id} k={x.t} v={`Hasta el ${fechaDoc(x.vence)}`} />)}{m.paraderos.map((p) => <div key={p.id}><p className="mt-3 font-bold">{p.nombre}</p><p className="text-muted">Ida {p.ida} · vuelta {p.vuelta}</p><ul className="list-disc pl-5">{Object.entries(m.en).filter(([, x]) => x.paradero === p.id).map(([id, x]) => { const a = alumnoPor(d, id)!; const f = apoderadoPor(d, a.apoderado)!; return <li key={id}>{nombreLista(a)}, {dondeEstudia(d, a)}. {M.TRAMOS.find((y) => y.id === x.tramo)!.t}. {nombreCorto(f)}, {f.celular}</li> })}</ul></div>)}</>
+  }
+  if (doc.tipo === 'resolucion') {
+    const t = d.tramites.find((y) => y.codigo === doc.codigo)!
+    const al = alumnoPor(d, t.alumno)!
+    const x = t.datos!
+    return <>{cab(t.resolucion)}<p>Visto el pedido {t.codigo} de la familia de <b>{al.nombres} {al.apellidos}</b>, de {dondeEstudia(d, al)}{t.archivo ? `, con el documento ${t.archivo}` : ''}.</p><p className="mt-3 font-bold">Se resuelve</p>{t.tipo === 'exoneracion' ? <><p>Exonerar{x.tipo === 'parcial' ? ' en parte' : ''} de las competencias de {x.area}{x.tipo === 'temporal' ? ` hasta el ${fechaDoc(x.hasta)}` : ` en ${d.exoneraciones.find((e) => e.resolucion === t.resolucion)?.anio ?? d.anio}`} y registrarlo en SIAGIE.</p><p className="mt-2"><b>{x.tipo === 'parcial' ? 'Cómo participará:' : 'Actividad en esa hora, sin calificación:'}</b> {t.respuesta}</p></> : <><p>Autorizar que se {x.modo === 'adelantar' ? 'adelanten' : 'posterguen'} sus evaluaciones del {fechaDoc(x.desde)} al {fechaDoc(x.hasta)}, por {x.causa.toLowerCase()}, y registrar los resultados en SIAGIE.</p><p className="mt-2"><b>Cómo se le evaluará:</b> {t.respuesta}</p></>}{firma('99300002')}</>
+  }
+  if (doc.tipo === 'mis-datos') {
+    const t = d.tramites.find((y) => y.codigo === doc.codigo)!
+    const al = alumnoPor(d, t.alumno)!
+    return <>{cab('Respuesta a un derecho sobre datos personales')}<Linea k="Pedido" v={t.codigo} /><Linea k="Estudiante" v={`${al.nombres} ${al.apellidos}`} /><Linea k="Pide" v={Q.DERECHOS.find((y) => y.id === t.datos!.derecho)?.t} /><p className="mt-3 font-bold">Respuesta</p><p>{t.respuesta}</p>{t.datos!.derecho === 'acceso' && Q.datosGuardados(d, al).map((y) => <div key={y.t} className="mt-3 break-inside-avoid"><p className="font-bold">{y.t}</p><p>{y.que}.</p><p className="text-muted">Lo ve: {y.ve}.</p></div>)}{firma('99300002')}</>
   }
   if (doc.tipo === 'informe') {
     const r = doc.r
@@ -566,18 +582,34 @@ function Contenido({ doc }: { doc: Doc }) {
       </>
     )
   }
-  const cierra = <><p className="mt-3">Se expide a solicitud de la parte interesada, el {fechaDoc(actual.hoy)}.</p>{doc.codigo && <p className="mt-1 text-muted">Código {doc.codigo}</p>}{firma('99300002')}</>
+  if (doc.tipo === 'resolucion-traslado') return <>{cab(`Resolución de traslado ${a.matricula.codigo.replace('MAT-', '')}`)}<p>Se formaliza el traslado de <b>{nombre}</b>, con DNI {a.id}, que viene de <b>{a.matricula.procedencia || 'otra institución educativa'}</b>.</p><p className="mt-2">Queda matriculad{a.sexo === 'F' ? 'a' : 'o'} en {dondeEstudia(d, a)}, {sede}, desde el {fechaDoc(a.ingreso)}. Se registra en SIAGIE en un plazo máximo de 72 horas y se comunica al colegio de origen, que recién entonces puede disponer de su vacante.</p>{firma('99300002')}</>
+  const emi = doc.codigo ? Q.emitidoDe(actual, doc.codigo) : undefined
+  const cierra = <><p className="mt-3">Se expide a solicitud de la parte interesada, el {fechaDoc(emi?.fecha ?? actual.hoy)}.</p>{emi ? <>{emi.anulado ? <p className="mt-3 rounded bg-coral-100 p-2 font-bold text-coral-700">Ya no vale. {emi.anulado}.</p> : firma('99300002')}<div className="mt-4 flex items-center gap-3 border-t border-dashed border-separator pt-3"><QrEjemplo semilla={emi.codigo} className="size-16 shrink-0" /><p className="text-xs"><b className="block text-sm tabular">{emi.codigo.slice(0, 4)}-{emi.codigo.slice(4)}</b>Compruébalo en «Verificar un documento», con este código y el DNI.</p></div></> : <p className="mt-3 rounded bg-peach-100 p-2 text-peach-700">Vista previa: todavía no está firmado y no vale como documento.</p>}</>
+  if (doc.tipo === 'merito') {
+    const o = Q.ordenDe(actual, a.id)
+    if (!o) return <>{cab()}<p>El orden de mérito sale cuando se cierran las actas del año.</p></>
+    return <>{cab(`Año escolar ${o.anio}`)}<p>Se deja constancia de que <b>{nombre}</b>, con DNI {a.id}, ocupó el <b>puesto {o.mio.puesto} de {o.l.length}</b> en {o.grado}, en {o.anio}{o.parte && <>, y pertenece al <b>{o.parte.toLowerCase()}</b></>}.</p><div className="mt-2"><Linea k="Calificativo del grado" v={`${o.mio.v.toFixed(3)} de 10`} /><Linea k="Estudiantes del grado" v={o.l.length} /></div><p className="mt-2 text-xs text-muted">Se calcula con las notas finales de las áreas, llevadas a la escala de 2.5 a 10 de la norma de evaluación.</p>{cierra}</>
+  }
   if (doc.tipo === 'certificado') {
-    const hoyEs = alumnoActual(actual, a.id)
-    if (hoyEs ? certificadoRetenido(actual, hoyEs) : certificadoRetenido(d, a)) return <>{cab()}<p>El certificado de {d.anio} de <b>{nombre}</b> está retenido por pensiones pendientes ({enumerar((hoyEs ? deudaCertificado(actual, hoyEs) : deudaCertificado(d, a)).map((c) => c.concepto.replace('Pensión de ', '').toLowerCase()))}), como se informó antes de la matrícula.</p><p className="mt-2">Se emite cuando la familia pague o tenga un acuerdo al día. Las libretas y constancias no se retienen.</p></>
-    const cerrados = periodos(d).map((p, i) => ({ ...p, i })).filter((p) => cierreDe(d, p.i, a.seccion))
-    const fin = situacionDe(d, a)
+    const t = actual.tramites.find((y) => y.codigo === doc.codigo)
+    const todos = Q.cursados(d, a)
+    const niveles = t?.datos?.nivel ? [t.datos.nivel as Nivel] : NIVELES.filter((n) => todos.some((x) => x.grado.nivel === n))
+    if (!niveles.length) return <>{cab()}<p>{nombre} todavía no termina ningún grado.</p></>
     return (
       <>
-        {cab()}
-        <p>Se certifica que <b>{nombre}</b>, con DNI {a.id}, {fin.estado === 'pendiente' ? <>{dondeEstudia(d, a)}, obtuvo estas calificaciones en los periodos cerrados de {d.anio}:</> : <>cursó <b>{dondeEstudia(d, a)}</b> en {d.anio}, con estas calificaciones finales:</>}</p>
-        <div className="mt-2">{areasDe(d, a).map((ar) => <Linea key={ar.nombre} k={ar.nombre} v={fin.estado === 'pendiente' ? cerrados.map((p) => `${p.n}: ${notaArea(d, a, p.i, ar) ?? '—'}`).join(' · ') : anualArea(d, a, ar) ?? '—'} />)}</div>
-        {fin.estado !== 'pendiente' && <Linea k="Situación final" v={SITUACION[fin.estado].t} />}
+        {cab('Calificaciones de los grados terminados')}
+        <p>Se certifica que <b>{nombre}</b>, con DNI {a.id}, terminó estos grados:</p>
+        {niveles.map((n) => {
+          const l = todos.filter((x) => x.grado.nivel === n)
+          const areas = [...new Set(l.flatMap((x) => Object.keys(x.notas)))]
+          return (
+            <section key={n} className="mt-3 break-inside-avoid"><p className="font-bold">{NIVEL_NOMBRE[n]}</p>
+              <div className="overflow-x-auto"><table className="mt-1 w-full text-xs"><thead><tr className="border-b border-ink text-left"><th className="py-1 pr-1">Área</th>{l.map((x) => <th key={x.anio} className="px-1 text-center">{x.grado.corto}<span className="block font-normal text-muted">{x.anio}</span></th>)}</tr></thead><tbody>{areas.map((ar) => <tr key={ar} className="border-b border-dashed border-separator"><td className="py-1 pr-1">{ar}</td>{l.map((x) => <td key={x.anio} className="px-1 text-center font-semibold tabular">{x.retenido ? '' : x.notas[ar] === 'Exonerado' ? 'EXO' : x.notas[ar] ?? '—'}</td>)}</tr>)}<tr><td className="py-1 pr-1 text-muted">Situación</td>{l.map((x) => <td key={x.anio} className="px-1 text-center text-muted">{x.retenido ? 'Retenido' : { Promovido: 'P', Permanece: 'PG', 'Requiere recuperación': 'RR' }[x.situacion] ?? '—'}</td>)}</tr></tbody></table></div>
+              {l.filter((x) => x.retenido).map((x) => <p key={x.anio} className="mt-2 text-peach-700">{x.anio} está retenido por pensiones pendientes, como se informó antes de la matrícula. Sale cuando pague o tenga un acuerdo al día.</p>)}
+            </section>
+          )
+        })}
+        <p className="mt-2 text-xs text-muted">P: promovido. Hasta 2026 se calificaba con letras; desde 2027, de 0 a 20.{todos.some((x) => Object.values(x.notas).includes('Exonerado')) ? ' EXO: exonerado.' : ''}</p>
         {cierra}
       </>
     )
@@ -585,7 +617,8 @@ function Contenido({ doc }: { doc: Doc }) {
   return (
     <>
       {cab()}
-      <p>La dirección de {nombreColegio} deja constancia de que <b>{nombre}</b>, identificad{a.sexo === 'F' ? 'a' : 'o'} con DNI {a.id}, {doc.tipo === 'constancia-matricula' ? <>está matriculad{a.sexo === 'F' ? 'a' : 'o'} en <b>{dondeEstudia(d, a)}</b>, {sede}, con código {a.matricula.codigo} desde el {fechaDoc(a.matricula.fecha)}.</> : <>cursa estudios en <b>{dondeEstudia(d, a)}</b>, {sede}, con una asistencia de {resumenAsistencia(d, a, a.ingreso, d.hoy).pct}% a la fecha.</>}</p>
+      <p>La dirección de {nombreColegio} deja constancia de que <b>{emi?.nombre ?? nombre}</b>, identificad{a.sexo === 'F' ? 'a' : 'o'} con DNI {a.id}, {doc.tipo === 'constancia-matricula' ? <>está matriculad{a.sexo === 'F' ? 'a' : 'o'} en <b>{emi?.donde ?? dondeEstudia(d, a)}</b>, {sede}, en el año escolar {emi?.fecha.slice(0, 4) ?? d.anio}.</> : <>cursa estudios en <b>{emi?.donde ?? dondeEstudia(d, a)}</b>, {sede}, con una asistencia de {resumenAsistencia(d, a, a.ingreso, emi?.fecha ?? d.hoy).pct}% a la fecha.</>}</p>
+      {doc.tipo === 'constancia-matricula' && <div className="mt-2"><Linea k="Código de matrícula" v={a.matricula.codigo} /><Linea k="Código del estudiante" v={a.id} /><Linea k="Representante legal" v={`${apo.nombres} ${apo.apellidos}`} /></div>}
       {cierra}
     </>
   )

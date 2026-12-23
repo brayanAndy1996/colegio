@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Button, Chip, SearchField, Tabs } from '@heroui/react'
 import { FileText } from 'lucide-react'
 import { useApp } from '../store'
+import { especiales } from '../dominio/tramites'
 import * as A from '../dominio/acciones'
 import { INICIO_CLASES, fechaMedia, iso, miles, soles, mesEscolar } from '../dominio/base'
 import { GRADO, NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
@@ -72,6 +73,7 @@ function FichaAlumno({ id, cerrar, alerta }: { id: string; cerrar: () => void; a
     <>
       <Hoja abierta={!!id && !doc} cerrar={cerrar} titulo={`${a.nombres} ${a.apellidos}`} detalle={`${dondeEstudia(d, a)} · DNI ${a.id}`}>
         {alerta && <p className="rounded-2xl bg-peach-100 p-3 text-sm text-peach-700"><b>Alerta:</b> {alerta}</p>}
+        {(() => { const e = especiales(d, a.id); return (e.exo.length > 0 || e.pro.length > 0) && <div className="flex flex-col gap-1.5 rounded-2xl bg-sky-100 p-3 text-sm">{e.exo.map((x) => <p key={x.id}><b>{x.tipo === 'parcial' ? 'Exoneración parcial' : 'Exoneración'} de {x.area}{x.anio > d.anio ? `, desde ${x.anio}` : x.hasta ? `, hasta el ${fechaMedia(x.hasta)}` : ''}.</b> {x.actividad}</p>)}{e.pro.map((x) => <p key={x.id}><b>{x.modo === 'adelantar' ? 'Adelanta' : 'Posterga'} sus evaluaciones del {fechaMedia(x.desde)} al {fechaMedia(x.hasta)}.</b> {x.causa}</p>)}</div> })()}
         <Tabs>
           <Tabs.ListContainer><Tabs.List aria-label="Ficha" className="w-full">{['Resumen', 'Familia', 'Salud', ...(oficina ? ['Matrícula'] : [])].map((t) => <Tabs.Tab key={t} id={t} className="flex-1 px-2">{t}<Tabs.Indicator /></Tabs.Tab>)}</Tabs.List></Tabs.ListContainer>
           <Tabs.Panel id="Resumen" className="pt-3">
@@ -93,7 +95,8 @@ function FichaAlumno({ id, cerrar, alerta }: { id: string; cerrar: () => void; a
               <Datos2 filas={[['Código', a.matricula.codigo], ['Fecha', fechaMedia(a.matricula.fecha)], ['Tipo', a.matricula.tipo], ['Primer día', fechaMedia(a.ingreso)], ['SIAGIE', a.siagie.estado], ...(esPrivada ? [['Cuotas pagadas', `${cuotas(d, a).filter((x) => x.pago).length} de ${cuotas(d, a).length}`] as [string, string]] : [])]} />
               {esPrivada && <Button fullWidth variant="secondary" onPress={() => ir('cobranza', `cuenta:${a.id}`)}>Ver cuenta y pagos</Button>}
               {a.docsPendientes?.map((x) => <Fila key={x} titulo={<span className="text-sm">{x}</span>} detalle="Por regularizar" derecha={<Button size="sm" onPress={() => hacer((y) => A.regularizarDoc(y, a.id, x), 'Documento regularizado')}>Entregó</Button>} />)}
-              <div className="grid grid-cols-2 gap-2">{([['constancia-matricula', 'Constancia'], ['ficha-matricula', 'Ficha única'], ['constancia-estudios', 'Estudios'], ['certificado', 'Certificado']] as const).map(([t, n]) => <Button key={t} size="sm" variant="secondary" onPress={() => setDoc({ tipo: t, alumno: a.id })}><FileText className="size-4" /> {n}</Button>)}</div>
+              <div className="grid grid-cols-2 gap-2">{([['ficha-matricula', 'Ficha única'], ['certificado', 'Certificado'], ...(a.matricula.tipo === 'traslado' ? [['resolucion-traslado', 'Traslado']] : [])] as ['ficha-matricula', string][]).map(([t, n]) => <Button key={t} size="sm" variant="secondary" onPress={() => setDoc({ tipo: t, alumno: a.id })}><FileText className="size-4" /> {n}</Button>)}</div>
+              {rol === 'secretaria' && <Button fullWidth variant="secondary" onPress={() => ir('tramites', `nuevo:${a.id}`)}>Iniciar un trámite</Button>}
             </Tabs.Panel>
           )}
         </Tabs>

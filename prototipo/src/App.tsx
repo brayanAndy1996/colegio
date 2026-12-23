@@ -29,7 +29,7 @@ import { Directorio } from './screens/Alumnos'
 import { FichaFamilia } from './screens/Ficha'
 import { Recojo } from './screens/Recojo'
 import { Topico } from './screens/Topico'
-import { Tramites } from './screens/Servicios'
+import { Tramites, Verificar } from './screens/Tramites'
 import { Convivencia } from './screens/Convivencia'
 import { AsistenciaColegio } from './screens/Asistencia'
 import { Carne, InicioAlumno } from './screens/Alumno'
@@ -55,7 +55,7 @@ function Ruteo() {
     case 'comunicados': return <Comunicados />
   }
   // Una familia que recién postula todavía no tiene alumno matriculado
-  if ((rol === 'apoderado' || rol === 'alumno') && !alumno) return <InicioFamilia />
+  if ((rol === 'apoderado' || rol === 'alumno') && !alumno && ruta !== 'tramites') return <InicioFamilia />
   switch (ruta) {
     case 'asistencia': return rol === 'docente' ? <TomarAsistencia /> : rol === 'secretaria' || rol === 'direccion' ? <AsistenciaColegio /> : <AsistenciaFamilia key={alumno?.id} />
     case 'notas': return <NotasFamilia />
@@ -70,7 +70,8 @@ function Ruteo() {
     case 'configuracion': return <Configuracion />
     case 'matricula': return <Ratificacion />
     case 'ficha': return <FichaFamilia key={alumno?.id} />
-    case 'tramites': return <Tramites />
+    case 'tramites': return <Tramites key={alumno?.id} />
+    case 'verificar': return <Verificar />
     case 'convivencia': return <Convivencia />
     case 'alumnos': return <Directorio />
     case 'admision': return <Admision />

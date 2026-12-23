@@ -17,8 +17,8 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 | Familia | Postula, pide almuerzos y un lugar en la movilidad, sigue la ruta, reserva libros, cuida los textos prestados, paga, pide becas y acuerdos de pago, confirma la ficha de salud, envía medicinas con receta, decide quién recoge cada día, justifica faltas, firma permisos, responde consultas, escribe a los docentes, ve notas y tareas, decide sobre las fotos, pide constancias, reclama |
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, reporta un hecho a dirección, usa el carné, la biblioteca y el comedor |
 | Docente | Toma asistencia, recomienda lecturas, recibe los textos y cuida los bienes de su aula, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, marca su asistencia, pide licencias, reemplaza a quien falta, mira su clase con las rúbricas, cumple compromisos y visita a colegas, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar. Ve qué hacer ante una alerta de salud, no la historia |
-| Secretaría | Matricula, presta libros y textos, atiende averías, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, aprueba retiros antes de hora, lleva los legajos del personal, envía su asistencia mensual, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, fija metas, informa a familias, docentes y promotoría, prepara el censo, abre el inventario y aprueba bajas, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, visita las aulas y retroalimenta, cubre a los docentes que faltan, responde licencias, contrata suplentes, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
+| Secretaría | Matricula, presta libros y textos, atiende averías, revisa documentos, prepara constancias y certificados, cambia datos de la ficha, emite libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, aprueba retiros antes de hora, lleva los legajos del personal, envía su asistencia mensual, marca lo registrado en SIAGIE |
+| Dirección | Firma documentos, decide exoneraciones y evaluaciones fuera de fecha, ve indicadores, fija metas, informa a familias, docentes y promotoría, prepara el censo, abre el inventario y aprueba bajas, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, visita las aulas y retroalimenta, cubre a los docentes que faltan, responde licencias, contrata suplentes, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
 | Tópico | Lleva la historia de enfermería, da medicinas, atiende, deriva emergencias, aísla contagios, organiza campañas y revisa el botiquín |
 | Portería | Registra ingresos tarde, cuenta a quienes llegan en movilidad, entrega a cada alumno y cuida a quien nadie recogió |
 | Comedor | En el privado sirve almuerzos, vende en el kiosko y responde a la supervisión. En el público recibe y reparte las raciones con el comité |
@@ -37,7 +37,7 @@ Pasos: postulación → revisión de documentos → cita → admisión (separa v
 | Si falta un documento, se firma una declaración jurada y la matrícula sigue | Guía [2] |
 | Quien no es padre o madre acredita que representa al alumno | Guía [2] |
 | Cada aula reserva 2 vacantes para estudiantes con discapacidad | Guía [2] |
-| Traslado durante el año: el colegio nuevo lo registra en SIAGIE en 72 horas | Guía [2] |
+| Traslado durante el año: el colegio nuevo emite la resolución y lo registra en SIAGIE en 72 horas. En uno privado puede ser otro documento donde conste | Oficial, RM 010-2026-MINEDU, VI.8 [101] |
 | La matrícula no cuesta más que una pensión | Oficial, Ley 32562 [17] |
 | La cuota de ingreso se cobra una sola vez y solo a alumnos nuevos | Oficial, Indecopi [20] |
 | En el colegio público la matrícula es gratuita | Guía [2] |
@@ -376,7 +376,7 @@ Se ordenan por los cinco Compromisos de Gestión Escolar. Obligan al colegio pú
 | --- | --- |
 | Una deuda no bloquea clases, evaluaciones, libretas, reclamos ni traslados | Oficial, Indecopi [7] [21] |
 | No se publican ni difunden nombres de deudores, ni se usan medidas intimidatorias. El sistema escribe solo al apoderado | Oficial, Indecopi [21] y Ley 27665, art. 4 [22] |
-| Se puede retener el certificado de los periodos no pagados, si se avisó 30 días antes de la matrícula | Oficial, MINEDU [3] |
+| Se puede retener el certificado de los periodos no pagados, si se avisó 30 días antes de la matrícula. El de los demás años se entrega igual | Oficial, MINEDU [3] |
 | Se puede no renovar la matrícula por deuda, si se informó a tiempo | Oficial, Indecopi [21] |
 | Acuerdo de pago de 2 a 6 cuotas, aprobado por dirección. Al día, no corre interés y permite reservar 2028 | Colegio |
 | Seguimiento sugerido: recordatorio hasta 15 días, llamada hasta 45, carta hasta 75 y luego reunión | Colegio |
@@ -399,7 +399,7 @@ Se ordenan por los cinco Compromisos de Gestión Escolar. Obligan al colegio pú
 
 | Regla | Origen |
 | --- | --- |
-| Libro de Reclamaciones: respuesta en 15 días hábiles, sin prórroga | Guía [9] y El Peruano [28] |
+| Libro de Reclamaciones: respuesta en 15 días hábiles, sin prórroga, en el privado; 30 días hábiles en las entidades públicas | Guía [9], El Peruano [28] y Minedu [106] |
 
 ## 5. Asistencia, convivencia, salud y comunicación
 
@@ -411,7 +411,7 @@ Se ordenan por los cinco Compromisos de Gestión Escolar. Obligan al colegio pú
 | Más de tres tardanzas sin justificar en un bimestre es falta grave; hasta tres, falta leve | Oficial, 7.3.1 d) [31] |
 | La familia justifica faltas y tardanzas en 5 días hábiles | Oficio de la UGEL 07, visto solo en el buscador [34] |
 | La asistencia se registra cada mes en SIAGIE | Indicación de UGEL [34]; la norma 2027 la exige a los colegios del programa Juntos [32] |
-| Sin respuesta de la familia: a los 15 días se informa a la DEMUNA y pasados 60 seguidos procede el retiro | Guía que cita la RM 010-2026-MINEDU [35]; falta leer la norma |
+| Sin respuesta de la familia: a los 15 días calendario seguidos se informa a la DEMUNA. Pasados 60, se puede retirar en SIAGIE solo si no quedan vacantes y otra familia pide el lugar | Oficial, RM 010-2026-MINEDU, VIII.2 [101] y guía [35] |
 | Para tres días o más se adjunta un documento | Colegio |
 | La familia puede avisar una ausencia con anticipación | Colegio, en línea con [32] para deportistas y artistas |
 | Tres faltas seguidas activan el seguimiento | Colegio |
@@ -582,6 +582,37 @@ El PAE reemplazó a Wasi Mikuna, que antes había reemplazado a Qali Warma [93].
 | De vuelta, se entrega solo a una persona autorizada. Si nadie espera, sigue a bordo y regresa al colegio | Colegio |
 | Un retraso de 15 minutos o más, o un accidente, llega también a dirección. El accidente avisa a tópico | Colegio |
 
+### 5.9. Trámites y constancias
+
+Pasos de un documento: la familia lo pide → secretaría lo prepara u observa → dirección lo firma → la familia lo descarga con un código. Lo que necesita una decisión va directo a dirección, que responde con una resolución.
+
+| Regla | Origen |
+| --- | --- |
+| La constancia de matrícula se emite a pedido, con código del estudiante, grado, representante legal y firma de dirección | Oficial, RM 010-2026-MINEDU, VI.15 [101] |
+| El certificado de estudios lo emite dirección. El Minedu recomienda no pasar de 7 días calendario | Prensa sobre la plataforma del Minedu [102] |
+| Es gratis en el público. El privado puede cobrarlo si está en su reglamento interno y lo informó antes | Prensa, que cita al Minedu [102] |
+| Trae un código de ocho caracteres y un QR para comprobarlo. Vale el último que se emitió | Prensa, que cita al Minedu [102] |
+| Hasta 2026 las notas del certificado son letras; desde 2027, de 0 a 20 | Norma técnica 2027 [32] |
+| La Constancia de Logros de Aprendizaje es gratis, sale al momento y la pide la familia en la página del Minedu | Oficial, preguntas frecuentes de la DREC [103] |
+| Los datos de la ficha se cambian en cualquier momento, con un documento que lo sustente, y se entrega la ficha nueva | Oficial, VI.14 y anexo V [101] |
+| Si cambia el nombre, lo que ya se firmó con el anterior deja de valer | Colegio |
+| La exoneración de Educación Religiosa o Educación Física se pide al matricular. La de Educación Física explica el impedimento, con un documento, y dice si es temporal o parcial | Oficial, VI.10 y anexo IV [101] |
+| El exonerado hace otra actividad en esa hora, que no se evalúa | Oficial, VI.10 [101] |
+| Educación Física también se puede pedir durante el año, si el impedimento aparece después | Colegio |
+| Dirección puede adelantar o postergar evaluaciones por enfermedad, accidente, mudanza o viaje oficial, con documentos | Oficial, RVM 094-2020-MINEDU, 5.2.3.1 [105] |
+| Por mudanza al extranjero, solo si ya tiene notas del periodo anterior | Oficial, 5.2.3.1 [105] |
+| Lo que vencía en los días postergados se entrega al volver | Colegio |
+| El orden de mérito es de secundaria, se pide al colegio y sale de las notas ya cerradas. Las notas de 0 a 20 pasan a una escala de 2.5 a 10 | Oficial, anexo de la RVM 094-2020 [105] |
+| Décimo, quinto, tercio y medio superior incluyen a todos los que empatan en el último lugar | Oficial [105] |
+| Pedir ver los datos personales: respuesta en 20 días hábiles. Borrar, corregir u oponerse: 10 | Oficial, DS 016-2024-JUS, art. 69 [104] |
+| Ejercer estos derechos es gratis | Oficial [104] |
+| Desde los 14 años el estudiante puede dar su consentimiento, si se le explica con palabras que entienda | Oficial, art. 22 [104] |
+| En un traslado, el estudiante sigue matriculado y puede asistir hasta que llega la resolución del colegio nuevo. Recién entonces queda libre la vacante | Oficial, VI.8 [101] |
+| Al salir se liquida también el saldo del comedor y se libera su asiento en la movilidad | Colegio |
+| Quien ya no estudia aquí pide su certificado desde su cuenta | Colegio |
+| Cualquiera comprueba un documento con su código y el DNI. Si uno no coincide, no se muestra ningún dato | Colegio |
+| Constancias en 1 y 2 días hábiles, orden de mérito y evaluaciones en 3, exoneraciones en 5 | Colegio |
+
 ## 6. Qué es real y qué es simulado en la prueba
 
 - **Funciona:** los datos se guardan en el navegador, se comparten entre perfiles y pestañas, y las reglas de este documento se aplican de verdad.
@@ -590,6 +621,7 @@ El PAE reemplazó a Wasi Mikuna, que antes había reemplazado a Qali Warma [93].
 - **Biblioteca e inventario:** los préstamos, las lecturas y los textos de las familias sin cuenta son inventados y cambian con los días. Los títulos son libros reales; la cantidad de ejemplares, no. Los bienes de cada aula también son inventados. La respuesta de la UGEL llega sola a los diez o quince días hábiles y el registro en SIAGIE es simulado. En el público no se maneja el código patrimonial oficial de doce cifras.
 - **Tareas y mensajes:** las familias y docentes sin cuenta entregan, revisan, leen y contestan con el paso de los días. Los porcentajes son inventados. Al saltar varias semanas, lo que venció en medio se da por hecho.
 - **Salud y recojo:** las atenciones de cada día, la salida de las familias sin cuenta, los consentimientos y los documentos de la movilidad son inventados. La hora es simulada: siempre cae entre las 7 a. m. y las 5 p. m. Las alergias se comparan con la medicina por su nombre: es una ayuda, no reemplaza al médico.
+- **Trámites:** las notas de 2026 hacia atrás son inventadas. La firma digital, SIAGIE y la plataforma «Mi Certificado» se simulan: en el sistema real, el certificado y la constancia de matrícula salen de ahí. El QR es un dibujo; se comprueba con el código. La tarifa de S/ 20 es un ejemplo.
 - **Personal:** de vez en cuando un docente sin cuenta avisa que está enfermo. Sus marcas, contratos y legajos son inventados. La resolución de la UGEL llega sola a los cinco días hábiles. Al marcar se elige la hora para probar una tardanza; en el sistema real la pone el servidor.
 - **Acompañamiento:** las visitas de los docentes sin cuenta y sus resultados son inventados. En las otras sedes las hace su coordinación con el paso de los días; en la central, quien prueba como dirección. El aviso de «parece una conclusión» busca palabras: es una ayuda, no entiende el texto. El registro en SIMON es simulado.
 - **Reportes:** las cifras se suman de los mismos registros que usan los demás módulos. Los resultados de 2026 son inventados y se pueden cambiar en Metas. Lo que queda a cargo de la coordinación académica se cumple solo. El censo no se conecta con ESCALE y no incluye materiales, servicios del local ni capacitación. Faltan los resultados de las evaluaciones nacionales.
@@ -614,11 +646,11 @@ El PAE reemplazó a Wasi Mikuna, que antes había reemplazado a Qali Warma [93].
 4. Norma del año escolar 2028: fecha de inicio (se usa el 13 de marzo), semanas y calendario de matrícula.
 5. Con un contador: si la pensión va en la boleta como inafecta o exonerada (las fuentes no coinciden), y si SUNAT prorroga otra vez los recibos.
 6. Tasa de interés legal vigente en cada fecha: cambia a diario y la publica la SBS. La prueba usa una fija.
-7. RM 010-2026-MINEDU: plazos exactos de la DEMUNA y del retiro por inasistencia.
+7. Resuelto: la RM 010-2026-MINEDU [101] fija 15 y 60 días. Falta ver con la UGEL cómo se comprueba que no quedan vacantes.
 8. Plazo para aprobar la nómina de matrícula en SIAGIE: no lo encontramos. Solo vimos el de las nóminas adicionales, 60 días antes de terminar el año, en una nota de 2020 [36].
 9. Diagnóstico de 2028: materiales, áreas y si hay que reportarlo.
 10. Tareas: si hay una norma vigente sobre inicial y sobre la cantidad para la casa.
-11. Reglamento de datos personales de 2025: desde qué edad puede consentir el propio estudiante el uso de su imagen.
+11. Desde los 14 años el estudiante puede consentir [104]. Falta decidir con el área legal si para publicar su imagen basta con eso o también firma la familia. La prueba pide el permiso de la familia.
 12. Con la UGEL: si acepta el permiso firmado desde la aplicación, y si hay suspensiones de viajes por región.
 13. Ajuste del DS 004-2018-MINEDU a los nuevos lineamientos de disciplina: el decreto lo ordenó y aún no lo encontramos publicado.
 14. Con el centro de salud y la UGEL: qué enfermedades se comunican, por qué canal, en qué plazo y cuántos días de aislamiento pide cada una.
@@ -642,6 +674,11 @@ El PAE reemplazó a Wasi Mikuna, que antes había reemplazado a Qali Warma [93].
 32. Listas de alimentos permitidos de la RM 195-2019-MINSA y si hubo cambios. Leímos la resolución y lo que cita la UGEL 06, no el anexo.
 33. Con el programa: qué se hace con las raciones que sobran en inicial, primaria y secundaria. La norma remite a orientaciones del Minedu.
 34. Con un nutricionista y el área legal: qué alérgenos se registran, quién los confirma y el protocolo si hay una reacción en el comedor.
+35. Con la UGEL: si «Mi Certificado» y la constancia de SIAGIE se pueden pedir desde otro sistema, y qué firma digital se acepta.
+36. Orden de mérito con notas de 0 a 20: la tabla es de 2020 y falta la norma de evaluación nueva. También cómo se redondea el 10, 20 o 33 por ciento; aquí, hacia arriba.
+37. Exoneración de Educación Física a mitad de año: la norma solo habla del momento de la matrícula.
+38. Libro de Reclamaciones: si un colegio público lleva el suyo o usa el de la UGEL, y si se aprobó el cambio de reglamento que se publicó en julio de 2026 [107].
+39. Convalidación y revalidación de estudios en el extranjero: la norma permite que las haga el colegio. No están en la prueba.
 
 ## Fuentes
 
@@ -745,3 +782,10 @@ El PAE reemplazó a Wasi Mikuna, que antes había reemplazado a Qali Warma [93].
 98. [ATU: documentos y requisitos del transporte de estudiantes](https://www.gob.pe/institucion/atu/noticias/794252-atu-conoce-los-documentos-y-requisitos-para-brindar-el-servicio-de-transporte-de-estudiantes-en-lima-y-callao)
 99. [Justo Medio: requisitos de la RPE 163-2023-ATU/PE](https://justomedio.com/atu-conoce-todo-sobre-como-debe-ser-un-servicio-de-transporte-de-estudiantes-seguro-y-formal/) (febrero de 2024)
 100. [ATU: campaña Camino seguro a clases, con las consultas de vehículo y conductor](https://www.gob.pe/institucion/atu/campa%C3%B1as/51588-camino-seguro-a-clases-2025-seguros-al-cole)
+101. [RM 010-2026-MINEDU: disposiciones que regulan el proceso de matrícula](https://cdn.www.gob.pe/uploads/document/file/9265963/7603336-rm-n-010-2026-minedu.pdf?v=1767964196)
+102. [Infobae: requisitos del certificado de estudios virtual del Minedu](https://www.infobae.com/peru/2026/06/15/certificado-de-estudios-que-requisitos-deben-cumplir-estudiantes-y-exalumnos-para-obtener-el-documento-del-minedu-de-forma-virtual/) (junio de 2026)
+103. [DREC: preguntas frecuentes sobre la Constancia de Logros de Aprendizaje](https://www.drec.gob.pe/wp-content/uploads/2020/12/Mi-Certificado-Preguntas-Frecuentes.pdf)
+104. [DS 016-2024-JUS: reglamento de la Ley de Protección de Datos Personales](https://cdn.www.gob.pe/uploads/document/file/7568330/6426760-decreto-supremo-n-016-2024-jus-reglamento-de-la-ley-n-29733-ley-de-proteccion-de-datos-personales-publicado-nov-2024.pdf?v=1738386453)
+105. [RVM 094-2020-MINEDU: evaluación de las competencias](https://cdn.www.gob.pe/uploads/document/file/662983/RVM_N__094-2020-MINEDU.pdf)
+106. [Minedu: Libro de Reclamaciones Digital](https://www.minedu.gob.pe/libro-de-reclamaciones/)
+107. [El Peruano: proyecto para modificar el reglamento del Libro de Reclamaciones](https://elperuano.pe/noticia/300583-pcm-publica-proyecto-para-modificar-el-reglamento-del-libro-de-reclamaciones) (julio de 2026)

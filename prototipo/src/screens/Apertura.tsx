@@ -280,7 +280,7 @@ export function CarpetaFamilia() {
 }
 /** Hijos que estudiaron aquí en 2027 y ya no están: egresaron o no continuaron. Sus documentos siguen disponibles. */
 export function HijosDe2027() {
-  const { d, dni } = useApp()
+  const { d, dni, ir } = useApp()
   const [doc, setDoc] = useState<Doc | null>(null)
   const p = d.previo
   const l = p ? hijosDe(p, dni).filter((a) => a.ingreso < '2028' && !alumnoActual(d, a.id)) : []
@@ -294,7 +294,7 @@ export function HijosDe2027() {
           <div key={a.id} className={caja}>
             <p className="font-semibold">{nombreCorto(a)}</p><p className="text-sm text-muted">{dondeEstudia(p, a)} · {P.estadoMatricula(p, a) === 'egresa' ? 'Terminó la secundaria' : 'No continuó en 2028'}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <Button size="sm" fullWidth variant="secondary" onPress={() => setDoc({ tipo: 'certificado', alumno: a.id, archivo: true })}>Certificado</Button>
+              <Button size="sm" fullWidth variant="secondary" onPress={() => ir('tramites')}>Pedir certificado</Button>
               <Button size="sm" fullWidth variant="secondary" onPress={() => setDoc({ tipo: 'libreta', alumno: a.id, periodo: ult, archivo: true })}>Última libreta</Button>
               {p.config.gestion === 'privada' && <Button size="sm" fullWidth variant="secondary" className="col-span-2" onPress={() => setDoc({ tipo: 'estado-cuenta', alumno: a.id, archivo: true })}>Estado de cuenta 2027</Button>}
             </div>

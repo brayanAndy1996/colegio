@@ -58,7 +58,7 @@ export function itemsDeRol(rol: Rol, privada: boolean, anio: Anio, conHijos = tr
       ],
     }
   }
-  if (!conHijos) return { nav: [inicio], menu: g('Mi cuenta', [inicio, comunicados]) }
+  if (!conHijos) return { nav: [inicio], menu: g('Mi cuenta', [inicio, i('tramites', 'Trámites', FileText), comunicados]) }
   const nav = [inicio, i('asistencia', 'Asistencia', CalendarCheck), i('notas', 'Notas', GraduationCap), i('tareas', 'Tareas', BookOpen)]
   return {
     nav,

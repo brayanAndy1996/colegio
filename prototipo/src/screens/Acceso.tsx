@@ -23,7 +23,7 @@ export function Bienvenida() {
         <div className="mt-auto flex flex-col gap-2.5 pt-6">
           <Button size="lg" fullWidth onPress={() => ir(sesion ? 'inicio' : 'ingreso')}>Ingresar</Button>
           <Button size="lg" fullWidth variant="secondary" className="bg-white shadow-sm" onPress={() => ir('postular')}>Matricular a un alumno nuevo</Button>
-          <button type="button" onClick={() => ir('seguimiento')} className="h-10 text-sm font-semibold text-lav-600">Consultar mi postulación</button>
+          <div className="flex justify-center gap-5"><button type="button" onClick={() => ir('seguimiento')} className="h-10 text-sm font-semibold text-lav-600">Consultar mi postulación</button><button type="button" onClick={() => ir('verificar')} className="h-10 text-sm font-semibold text-lav-600">Verificar un documento</button></div>
         </div>
       </div>
     </div>

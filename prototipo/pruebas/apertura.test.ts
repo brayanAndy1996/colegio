@@ -1,6 +1,7 @@
 // Apertura del año 2028: pasos previos, nómina final, archivo de 2027 y primeras semanas.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import * as T from '../src/dominio/tramites.ts'
 import * as A from '../src/dominio/acciones.ts'
 import * as P from '../src/dominio/apertura.ts'
 import * as S from '../src/dominio/asistencia.ts'
@@ -49,7 +50,7 @@ test('el salto paga cada cuota a su tiempo y no deja casos de ejemplo abiertos',
   assert.ok(R.cuotas(p, al(p, MATEO)).every((c) => c.pago && !c.pago.interes))
   assert.equal(R.cuotas(p, al(p, MATEO)).find((c) => c.id === 'p08')!.pago!.fecha, '2027-08-31')
   assert.equal(N.incidencias.length + N.tramites.length, 0)
-  const mio = A.solicitarTramite(D, ROSA.dni, MATEO, 'constancia-estudios', 'Para una beca')
+  const mio = T.pedir(D, ROSA.dni, { tipo: 'constancia-estudios', alumno: MATEO, motivo: 'Para una beca' })
   assert.deepEqual(P.completarHasta2028(mio[0]).tramites.map((t) => t.codigo), [mio[1]], 'lo que registró quien prueba sigue abierto')
 })
 
@@ -78,7 +79,7 @@ test('2028 empieza en cero: notas, asistencia y pensiones con los costos nuevos'
   assert.deepEqual(S.mesesPorRegistrar(en('2028-04-03')).map((x) => x.mes), [3])
   assert.equal(R.resumenAsistencia(en('2028-03-31'), a, '2028-03-13', '2028-03-31').total, 15)
   assert.equal(R.periodoActual(en('2028-06-01')), 1)
-  assert.equal(A.solicitarTramite(N, ROSA.dni, MATEO, 'constancia-estudios', 'Trámite')[1], 'TR-2028-0001')
+  assert.equal(T.pedir(N, ROSA.dni, { tipo: 'constancia-estudios', alumno: MATEO, motivo: 'Trámite' })[1], 'TR-2028-0001')
 })
 
 test('docentes y horario: Carlos conserva sus cursos y nadie dicta a la vez en dos aulas', () => {

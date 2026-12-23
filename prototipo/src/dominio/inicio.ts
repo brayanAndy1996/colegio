@@ -4,13 +4,14 @@ import { CONFIG_BASE } from './catalogo.ts'
 import { EJEMPLO, MATEO, ROSA, SOFIA, VALENTINA } from './poblacion.ts'
 import { AUSENTES, alumnosDelAnio, cobranza, cuotas, documentosPara, gradoDe, nombreCorto, notaDe, vencidas, type Moroso } from './reglas.ts'
 import { PRODUCTOS_BASE } from './servicios.ts'
+import { codigoVerificacion } from './tramites.ts'
 import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, GradoId, Incidencia, Movil, Postulacion, Tarea } from './tipos.ts'
 
 /** Un alumno de ejemplo de esa sección. */
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 18
+export const VERSION = 19
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string, extra: Partial<Tarea> = {}): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}`, ...extra })
@@ -50,7 +51,7 @@ export function datosIniciales(): Datos {
     informes: {},
     revision: {},
     config: structuredClone(CONFIG_BASE),
-    corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1, fac: 121, nc: 32, bec: 5, acu: 4, dev: 8, res: 42, inc: 16, vis: 5, acc: 4 },
+    corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1, fac: 121, nc: 32, bec: 5, acu: 4, dev: 8, res: 42, inc: 16, vis: 5, acc: 4, rd: 27 },
     alumnos: [],
     cambios: {},
     apoderados: {},
@@ -154,10 +155,13 @@ export function datosIniciales(): Datos {
     saltos: [],
     avisos: [],
     tramites: [
-      { codigo: 'TR-2027-0412', tipo: 'constancia-matricula', alumno: MATEO, solicita: ROSA.dni, motivo: 'Trámite en EsSalud', fecha: '2027-05-12', limite: '2027-05-13', estado: 'listo' },
+      { codigo: 'TR-2027-0412', tipo: 'constancia-matricula', alumno: MATEO, solicita: ROSA.dni, motivo: 'Trámite en EsSalud', fecha: '2027-05-12', limite: '2027-05-13', estado: 'listo', pasos: [{ fecha: '2027-05-12', hora: '9:10 a. m.', quien: 'Rosa Quispe', texto: 'Pidió el documento' }, { fecha: '2027-05-12', hora: '11:30 a. m.', quien: 'Nelly Cáceres', texto: 'Lo preparó y lo envió a dirección' }, { fecha: '2027-05-13', hora: '8:40 a. m.', quien: 'Patricia Salazar', texto: 'Firmó el documento' }] },
       { codigo: 'TR-2027-0413', tipo: 'constancia-estudios', alumno: de('central-S3-A', 4).id, solicita: de('central-S3-A', 4).apoderado, motivo: 'Renovación de beca municipal', fecha: '2027-05-14', limite: '2027-05-18', estado: 'recibido' },
-      { codigo: 'TR-2027-0414', tipo: 'certificado', alumno: de('norte-P6-B', 7).id, solicita: de('norte-P6-B', 7).apoderado, motivo: 'Concurso escolar', fecha: '2027-05-13', limite: '2027-05-20', estado: 'en proceso' },
+      { codigo: 'TR-2027-0414', tipo: 'certificado', alumno: de('norte-P6-B', 7).id, solicita: de('norte-P6-B', 7).apoderado, motivo: 'Concurso escolar', datos: { nivel: 'primaria' }, fecha: '2027-05-13', limite: '2027-05-20', estado: 'por firmar', costo: 20, pago: { fecha: '2027-05-13', medio: 'Yape', boleta: 'B001-008990' }, pasos: [{ fecha: '2027-05-14', hora: '10:05 a. m.', quien: 'Nelly Cáceres', texto: 'Lo preparó y lo envió a dirección' }] },
     ],
+    emitidos: [{ codigo: codigoVerificacion('TR-2027-0412'), tramite: 'TR-2027-0412', tipo: 'constancia-matricula', alumno: MATEO, nombre: 'Mateo Huamán Quispe', donde: '4.° de primaria A', fecha: '2027-05-13', firma: 'Patricia Salazar' }],
+    exoneraciones: [],
+    prorrogas: [],
     reclamos: [
       { codigo: 'LR-2027-0015', tipo: 'queja', dni: de('central-P1-A', 2).apoderado, nombre: 'Familia de 1.° de primaria', detalle: 'Esperé más de una hora para ser atendida en secretaría.', pedido: 'Que se respete la hora de las citas.', fecha: '2027-05-11', limite: sumarHabiles('2027-05-11', 15), estado: 'pendiente' },
       { codigo: 'LR-2027-0014', tipo: 'reclamo', dni: de('central-S3-B', 6).apoderado, nombre: 'Familia de 3.° de secundaria', detalle: 'La pensión de abril aparece cobrada dos veces en mi estado de cuenta.', pedido: 'Devolución del cobro duplicado.', monto: '520', fecha: '2027-05-05', limite: sumarHabiles('2027-05-05', 15), estado: 'pendiente' },

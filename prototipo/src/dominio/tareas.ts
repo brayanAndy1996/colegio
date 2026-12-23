@@ -70,6 +70,9 @@ export const tareasDe = (d: Datos, a: Alumno): Tarea[] => deSeccion(d, a.seccion
 // ---------- Plazos y entregas ----------
 /** Quien faltó con justificación el día de la entrega tiene un día de clase más desde que vuelve. */
 export function plazoDe(d: Datos, t: Tarea, a: Alumno): { vence: string; extra: boolean } {
+  // Dirección autorizó postergar sus evaluaciones: lo que vencía en esas fechas se entrega al volver
+  const pr = d.prorrogas.find((x) => x.alumno === a.id && x.modo === 'postergar' && t.vence >= x.desde && t.vence <= x.hasta)
+  if (pr) return { vence: masLectivos(pr.hasta, 1), extra: true }
   if (t.vence > d.hoy || marcaDe(d, a, t.vence)?.e !== 'justificada') return { vence: t.vence, extra: false }
   let f = t.vence
   for (let k = 0; k < 40; k++) { f = sumarDias(f, 1); if (esLectivo(f) && (f > d.hoy || asistio(marcaDe(d, a, f)))) break }

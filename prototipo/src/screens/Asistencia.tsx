@@ -100,14 +100,14 @@ function Ausencias() {
             <div key={y.a.id} className="rounded-[22px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="font-semibold">{nombreCorto(y.a)}</p><p className="text-sm text-muted">{dondeEstudia(d, y.a)} · desde el {fechaCorta(y.desde)}</p></div><Chip size="sm" variant="soft" color={COLOR[y.etapa]}>{y.dias} días</Chip></div>
               {y.gestiones.map((g) => <p key={g.id} className="mt-2 text-sm"><b>{S.SEGUIMIENTO[g.tipo]}</b> <span className="text-muted">· {relativa(g.fecha, d.hoy)}, {g.por}</span><span className="block">{g.texto}</span></p>)}
-              <p className={`mt-2 text-sm font-semibold ${y.etapa === 'seguir' ? 'text-lav-600' : 'text-coral-700'}`}>{S.siguienteAusencia(y)}</p>
+              <p className={`mt-2 text-sm font-semibold ${y.etapa === 'seguir' ? 'text-lav-600' : 'text-coral-700'}`}>{S.siguienteAusencia(y, d)}</p>
               <div className="mt-3 flex gap-2"><a href={`tel:+51${apo.celular}`} className="flex h-9 items-center gap-1.5 rounded-xl bg-lav-50 px-3 text-sm font-semibold text-lav-600"><Phone className="size-4" aria-hidden="true" /> {apo.celular}</a><Button size="sm" className="flex-1" onPress={() => { setId(y.a.id); setTexto(''); setTipo(y.etapa !== 'seguir' && y.gestiones.some((g) => g.tipo !== 'demuna') && !y.gestiones.some((g) => g.tipo === 'demuna') ? 'demuna' : 'llamada') }}>Registrar gestión</Button></div>
             </div>
           )
         })}
         {l.length > 20 && <p className="text-sm text-muted">Y {l.length - 20} más.</p>}
       </div>
-      <p className="mt-4 text-xs leading-relaxed text-muted">Sin respuesta de la familia: a los 15 días se informa a la DEMUNA y, pasados 60, procede el retiro en SIAGIE.</p>
+      <p className="mt-4 text-xs leading-relaxed text-muted">Sin respuesta de la familia: a los 15 días seguidos se informa a la DEMUNA. Pasados 60, se puede retirar en SIAGIE solo si no quedan vacantes y otra familia pide el lugar.</p>
       <Hoja abierta={!!x} cerrar={() => setId('')} titulo="Registrar gestión" detalle={x && `${nombreCorto(x.a)} · ${x.dias} días sin venir`} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((y) => S.seguirAusencia(y, id, tipo, texto, nombreCorto(yo), tipo === 'retorno' ? dia : undefined), tipo === 'retiro' ? 'Retiro registrado' : 'Gestión registrada', tipo === 'retorno' ? `Vuelve el ${fechaMedia(dia)}` : undefined)) setId('') }}>Guardar</Button>}>
         <Botonera etiqueta="Qué se hizo" cols={2} valor={tipo} onChange={setTipo} opciones={(Object.keys(S.SEGUIMIENTO) as TipoSeguimiento[]).map((t) => ({ id: t, t: S.SEGUIMIENTO[t] }))} />
         {tipo === 'retorno' && <Botonera etiqueta="Vuelve el" valor={dia} onChange={setVuelve} opciones={dias.map((f) => ({ id: f, t: fechaMedia(f) }))} />}

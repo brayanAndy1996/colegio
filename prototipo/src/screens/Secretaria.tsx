@@ -21,6 +21,7 @@ import { AvisoPersonal } from './Personal'
 import { AvisoReportes } from './Reportes'
 import { AvisoBiblioteca } from './Biblioteca'
 import { AvisoInventario } from './Inventario'
+import { deSecretaria, nombreTramite, pedir, preparar } from '../dominio/tramites'
 import { AccionTarjeta, Botonera, Campo, Datos2, Elegir, Encabezado, Fila, Hoja, Pantalla, Pastillas, SelectorSede, Titulo, Vacio } from '../components/ui'
 import { Pasos } from './Matricula'
 
@@ -41,7 +42,7 @@ const porSiagie = (d: Parameters<typeof alumnosDelAnio>[0]) => [...alumnosDelAni
 export function InicioSecretaria() {
   const { d, ir, yo, esPrivada, multiSede, sede } = useApp()
   const post = d.postulaciones.filter((p) => urgente(p, d.hoy))
-  const tram = d.tramites.filter((t) => t.tipo !== 'cita' && ['recibido', 'en proceso'].includes(t.estado))
+  const tram = d.tramites.filter((t) => deSecretaria(t) && alumnoPor(d, t.alumno)).sort((x, y) => x.limite.localeCompare(y.limite))
   const siagie = porSiagie(d)
   const notas = porRegistrar(d, sede).length
   const pagos = esPrivada ? pendientes(d) : null
@@ -93,7 +94,7 @@ export function InicioSecretaria() {
         {tram.length === 0 && <Vacio>No hay trámites pendientes.</Vacio>}
         {tram.slice(0, 3).map((t) => {
           const a = alumnoPor(d, t.alumno)
-          return <Fila key={t.codigo} icono={<FileText className="size-5" />} titulo={A.nombreTramite(t.tipo)} detalle={`${a ? nombreCorto(a) : ''} · ${plazo(d.hoy, t.limite)}`} derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('tramites')} />
+          return <Fila key={t.codigo} icono={<FileText className="size-5" />} titulo={nombreTramite(t.tipo)} detalle={`${a ? nombreCorto(a) : ''} · ${plazo(d.hoy, t.limite)}`} derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('tramites', t.codigo)} />
         })}
       </div>
       <Titulo>Accesos</Titulo>
@@ -279,7 +280,7 @@ function Expediente({ codigo }: { codigo: string }) {
       <>
         <p className="text-sm"><b>{al.matricula.codigo}</b> · {dondeEstudia(d, al)}, desde el {fechaMedia(al.ingreso)}.</p>
         <div className="mt-3 flex gap-2">
-          <Button className="flex-1 bg-white" variant="secondary" onPress={() => setDoc({ tipo: 'constancia-matricula', alumno: al.id })}>Constancia</Button>
+          <Button className="flex-1 bg-white" variant="secondary" onPress={() => hacer((x) => { const [r, c] = pedir(x, al.apoderado, { tipo: 'constancia-matricula', alumno: al.id, motivo: 'Matrícula nueva' }, nombreCorto(yo)); return preparar(r, c, nombreCorto(yo)) }, 'Constancia enviada a dirección', 'La familia la verá en la app cuando esté firmada.')}>Constancia</Button>
           <Button className="flex-1" onPress={() => setDoc({ tipo: 'ficha-matricula', alumno: al.id })}>Ficha única</Button>
         </div>
       </>

@@ -485,7 +485,11 @@ function notaEjemplo(d: Datos, a: Alumno, per: number, area: string, comp: numbe
   const v = gradoDe(d, a).escala === 'literal' && area !== CONDUCTA.nombre ? LETRAS[n < 10 ? 0 : n < 13 ? 1 : n < 18 ? 2 : 3] : n
   return { v, pub: true, rec: esBaja(v) ? recomendacion(a, area, comp) : undefined }
 }
+/** Exoneración de Religión o Educación Física. La parcial se sigue evaluando, sin esfuerzo físico. */
+export const exoneracionDe = (d: Datos, a: Alumno, area: string, per: number) => { const p = periodos(d)[per]; return d.exoneraciones.find((x) => x.alumno === a.id && x.area === area && x.anio === d.anio && x.desde <= p.hasta && (!x.hasta || x.hasta >= p.hasta)) }
+const exonerada = (d: Datos, a: Alumno, area: string, per: number) => { const x = d.exoneraciones.length ? exoneracionDe(d, a, area, per) : undefined; return !!x && x.tipo !== 'parcial' }
 export function notaDe(d: Datos, a: Alumno, per: number, area: string, comp: number): NotaReg | null {
+  if (periodos(d)[per]?.desde <= d.hoy && exonerada(d, a, area, per)) return { v: NE, pub: true, rec: 'Tiene exoneración de esta área.' }
   const g = d.notas[claveNota(a.id, per, area, comp)]
   if (g) return g
   const p = periodos(d)[per]
@@ -805,13 +809,12 @@ export function liquidacionDe(d: Datos, a: Alumno) {
   const filas: [string, number][] = []
   if (ing) filas.push([`Cuota de ingreso de ${ing.anio}: ${total - cursados} de ${total} grados sin cursar`, parte])
   if (adelantadas.length) filas.push([`Pagos adelantados (${adelantadas.length})`, sumar(adelantadas)])
+  if (d.saldos[a.id]) filas.push(['Saldo del comedor', d.saldos[a.id]])
   if (debe.length) filas.push([`Deuda: ${debe.map((c) => c.concepto.replace('Pensión de ', '')).join(', ')}`, -sumar(debe)])
   return { filas, neto: centavos(filas.reduce((n, [, x]) => n + x, 0)), adelantadas, debe, ing, total, cursados }
 }
-/** El colegio avisó que retiene los certificados de los periodos no pagados y este alumno debe. */
-/** Solo se retiene el certificado del año que se debe: una deuda de 2028 no toca el de 2027. */
-export const deudaCertificado = (d: Datos, a: Alumno) => vencidas(d, a).filter((c) => !d.previo || c.id === 's27')
-export const certificadoRetenido = (d: Datos, a: Alumno) => d.config.gestion === 'privada' && d.config.cobranza.retiene && deudaCertificado(d, a).length > 0
+/** El colegio avisó que retiene los certificados de los periodos no pagados: solo el año que se debe, nunca los demás ni las constancias. */
+export const deudaCertificado = (d: Datos, a: Alumno, anio = d.anio as number) => (d.config.gestion === 'privada' && d.config.cobranza.retiene && anio >= 2027 ? vencidas(d, a).filter((c) => (c.id === 's27') === (anio === 2027 && d.anio !== 2027)) : [])
 
 // ---------- Alertas ----------
 export interface Alerta { a: Alumno; motivo: string; tipo: 'asistencia' | 'notas' }

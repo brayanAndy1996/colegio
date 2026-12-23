@@ -66,7 +66,14 @@ test('ausencias seguidas: familia, DEMUNA a los 15 días y retiro a los 60', () 
   let d = S.seguirAusencia(D, x.a.id, 'demuna', 'Oficio 014-2027', 'Nelly')
   const vuelve = S.seguirAusencia(d, x.a.id, 'retorno', 'Estuvo de viaje', 'Nelly', '2027-05-19')
   assert.ok(!S.ausencias(en('2027-05-19', vuelve)).some((y) => y.a.id === x.a.id))
-  d = S.seguirAusencia(en('2027-07-01', d), x.a.id, 'retiro', 'Sin respuesta de la familia', 'Nelly')
+  // Con vacantes, conserva su lugar. Sin vacantes y con alguien esperando, se puede retirar
+  assert.throws(() => S.seguirAusencia(en('2027-07-01', d), x.a.id, 'retiro', 'Sin respuesta de la familia', 'Nelly'), /conserva su lugar/)
+  const s = R.seccionPor(d, x.a.seccion)!
+  const pide = (etapa: 'admitida' | 'espera', i: number) => ({ ...d.postulaciones[0], codigo: `ADM-2027-9${i}`, anio: 2027 as const, sede: s.sede, grado: s.grado, etapa })
+  const libres = R.vacantes(d, 2027, s.sede, s.grado).libres
+  const lleno = { ...d, postulaciones: [...Array.from({ length: libres }, (_, i) => pide('admitida', i)), ...d.postulaciones] }
+  assert.throws(() => S.seguirAusencia(en('2027-07-01', lleno), x.a.id, 'retiro', 'Sin respuesta de la familia', 'Nelly'), /Nadie espera/)
+  d = S.seguirAusencia(en('2027-07-01', { ...lleno, postulaciones: [pide('espera', 99), ...lleno.postulaciones] }), x.a.id, 'retiro', 'Sin respuesta de la familia', 'Nelly')
   assert.equal(al(d, x.a.id).salida, 'retiro')
   assert.ok(!R.lista(d, x.a.seccion).some((a) => a.id === x.a.id))
 })

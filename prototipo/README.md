@@ -64,7 +64,7 @@ La rectificación se puede probar desde el primer día, con el I bimestre ya cer
 2. **Nelly → Caja y pensiones:** cobra en caja, anula un cobro, confirma depósitos y cierra la caja. Un depósito de hoy recién figura en el extracto de mañana.
 3. **Patricia → Cobranza:** revisa la deuda por antigüedad y responde becas y acuerdos en **Solicitudes**.
 4. En el panel, toca **Vencida la pensión de mayo**: Rosa ya puede pedir un acuerdo de pago.
-5. En **Trámites**, pide un traslado para ver la liquidación de la cuota de ingreso.
+5. En **Trámites**, pide un traslado para ver la liquidación: cuota de ingreso, comedor y deuda.
 
 ## Probar asistencia y convivencia
 
@@ -152,6 +152,17 @@ La hora también es simulada: siempre cae entre las 7 a. m. y las 5 p. m.
 6. **Rosa → Movilidad → Cambiar lugar:** pide también la vuelta y Gladys acepta. En la salida, Óscar registra quién sube y Gladys entrega a cada uno, o marca que nadie espera.
 7. Cambia el colegio a público: Lidia recibe las raciones con un acta. Prueba con menos raciones, con una hora de retraso o con un lote vencido.
 
+## Probar trámites y constancias
+
+1. **Rosa → Trámites:** pide una constancia de estudios. **Nelly** la envía a firmar y **Patricia** la firma junto con las demás.
+2. Rosa la abre y copia el código. En **Verificar un documento**, desde la bienvenida, escribe ese código y el DNI de Mateo. Con otro DNI no dice nada.
+3. **Cambiar datos de la ficha:** Rosa corrige el nombre de Mateo con su DNI. Nelly puede pedir una foto mejor o aplicar el cambio. La constancia anterior deja de valer.
+4. **Certificado de estudios:** muestra los grados terminados y se paga en el privado. Quien se trasladó o egresó también lo pide desde su cuenta.
+5. **Exoneración:** pide la de Educación Física con un informe médico. Patricia la aprueba, sale la resolución y ese bimestre no se evalúa.
+6. **Postergar evaluaciones:** lo que vencía en esas fechas pasa al día en que vuelve.
+7. **Traslado:** Mateo sigue matriculado hasta que Rosa o Nelly suben la resolución del colegio nuevo.
+8. Cambia el colegio a público: el certificado es gratis y los reclamos tienen 30 días hábiles.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -179,6 +190,7 @@ src/dominio/     reglas, sin pantallas
   recojo.ts      quién recoge, código del día, portería, retiros, restricciones y movilidad
   comedor.ts     menú, alergias, almuerzos, kiosko, supervisión y raciones del PAE
   movilidad.ts   rutas, cupos, pedidos, quién sube y quién baja, y retrasos
+  tramites.ts    documentos con código, ficha, exoneraciones, evaluaciones fuera de fecha, datos personales y traslado
   mensajes.ts    conversaciones entre familia y docente
   banco.ts       tareas de los docentes simulados
   horario.ts     generador y validador de horarios
@@ -219,6 +231,7 @@ npm run test:navegador
 - `biblioteca.test.ts`: ejemplares, turnos, textos del público y del privado, averías, bajas y toma de inventario.
 - `comedor.test.ts`: alergias, pedidos, cobro al servir, kiosko, supervisión, comité y raciones.
 - `movilidad.test.ts`: cupos, pedidos, ida, conteo en portería, vuelta, nadie espera y retrasos.
+- `tramites.test.ts`: firma y verificación, certificado, ficha, exoneración, prórrogas, orden de mérito y traslado.
 - `personal.test.ts`: máximos de cada licencia, UGEL, reemplazos, suplente, legajo, marcación y envío del mes.
 - `convivencia.test.ts`: justificaciones, tardanzas, ausencias, faltas, medidas, separación y protocolos.
 - `pagos.test.ts`: interés legal, comprobantes, caja, depósitos, becas, acuerdos, traslado y certificados.
