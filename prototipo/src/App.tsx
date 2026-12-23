@@ -34,7 +34,8 @@ import { Convivencia } from './screens/Convivencia'
 import { AsistenciaColegio } from './screens/Asistencia'
 import { Carne, InicioAlumno } from './screens/Alumno'
 import { Biblioteca, Comedor, Movilidad } from './screens/Vida'
-import { Ambientes, Reportes } from './screens/Operacion'
+import { Ambientes } from './screens/Operacion'
+import { Informes, Reportes } from './screens/Reportes'
 import { Personal } from './screens/Personal'
 import { MiTrabajo } from './screens/MiTrabajo'
 import { Acompanamiento } from './screens/Acompana'
@@ -83,6 +84,7 @@ function Ruteo() {
     case 'ambientes': return <Ambientes />
     case 'horarios': return <Horarios />
     case 'reportes': return <Reportes />
+    case 'informes': return <Informes />
     default:
       if (rol === 'docente') return <InicioDocente />
       if (rol === 'secretaria') return <InicioSecretaria />

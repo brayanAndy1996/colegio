@@ -9,7 +9,7 @@ import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, Grad
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 15
+export const VERSION = 16
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string, extra: Partial<Tarea> = {}): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}`, ...extra })
@@ -257,6 +257,14 @@ export function datosIniciales(): Datos {
         firma: { fecha: '2027-04-13', comentario: 'De acuerdo. Me sirvió ver los ejemplos de mi propia clase.' },
       },
     ],
+    metas: {},
+    mejoras: [
+      { id: 'me2', indicador: 'inicio', que: 'Dar refuerzo de Matemática a 2.° de secundaria, martes y jueves después de clases', quien: '99200001', hasta: '2027-06-18', creada: '2027-05-12' },
+      { id: 'me1', indicador: 'ausentismo', que: 'Llamar a la familia cuando un alumno falta tres días seguidos', quien: '99300001', hasta: '2027-04-30', creada: '2027-03-15', hecha: { fecha: '2027-04-30', nota: 'Secretaría llama desde el tercer día y anota cada llamada en Ausencias.' } },
+    ],
+    reportes: [],
+    motivosRetiro: {},
+    censos: {},
     colegiados: [],
     licencias: [
       { id: 'lc4', dni: '99200009', tipo: 'medico', desde: '2027-05-17', hasta: '2027-05-18', motivo: 'Fiebre alta desde anoche', pedida: '2027-05-17', estado: 'pedida' },

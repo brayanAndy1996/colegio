@@ -1,15 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Chip, Label, ProgressBar, Tabs, toast } from '@heroui/react'
-import { Copy, Wrench } from 'lucide-react'
+import { useState } from 'react'
+import { Button, Chip, Label, ProgressBar, Tabs } from '@heroui/react'
+import { Wrench } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { fechaMedia, iso, lectivosEntre, mayus, miles, nombreMes, partes, sumarHabiles, ultimoDia, mesEscolar } from '../dominio/base'
-import { AREAS, NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
-import { alumnosDelAnio, areasEnRiesgo, asistenciaGrupo, gradoDe, nombreCorto, notaArea, periodos, seccionPor, seccionesDocente, ultimoPeriodo } from '../dominio/reglas'
+import { fechaMedia, mayus, partes, sumarHabiles } from '../dominio/base'
+import { nombreCorto, seccionPor, seccionesDocente } from '../dominio/reglas'
 import { AMBIENTES, BLOQUES_DIA, INVENTARIO } from '../dominio/servicios'
-import type { Nivel } from '../dominio/tipos'
 import { IlusSede } from '../components/Ilustraciones'
-import { Elegir, Encabezado, Hoja, Pantalla, SelectorSede, Titulo } from '../components/ui'
+import { Elegir, Encabezado, Hoja, Pantalla, Titulo } from '../components/ui'
 
 // ---------- Ambientes e inventario ----------
 export function Ambientes() {
@@ -39,132 +37,6 @@ export function Ambientes() {
       <Hoja abierta={!!pide} cerrar={() => setPide('')} titulo={`Reservar ${a.nombre.toLowerCase()}`} detalle={`${mayus(fechaMedia(actual))}, ${pide}`} pie={<Button fullWidth size="lg" onPress={() => { hacer((x) => ({ ...x, reservas: [...x.reservas, { id: A.nuevoId('rv'), ambiente: amb, fecha: actual, bloque: pide, dni, quien: `${nombreCorto(yo)} · ${seccionPor(x, sec)?.nombre ?? ''}` }] }), 'Ambiente reservado', `${a.nombre} · ${fechaMedia(actual)}, ${pide}`); setPide('') }}>Reservar</Button>}>
         <Elegir label="Para la sección" valor={sec} onChange={setSec} opciones={seccionesDocente(d, dni).map((s) => ({ id: s.id, t: s.nombre }))} />
       </Hoja>
-    </Pantalla>
-  )
-}
-
-// ---------- Reportes ----------
-type Mes = { mes: string } & Record<Nivel, number>
-const COLOR_NIVEL: Record<Nivel, string> = { inicial: '#e5671f', primaria: '#6c5ce7', secundaria: '#00a888' }
-
-function GraficoAsistencia({ niveles, datos }: { niveles: Nivel[]; datos: Mes[] }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [ancho, setAncho] = useState(320)
-  const [activo, setActivo] = useState<number | null>(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setAncho(el.clientWidth))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-  const alto = 200
-  const m = { t: 16, r: 82, b: 28, l: 32 }
-  const vs = datos.flatMap((x) => niveles.map((n) => x[n]))
-  const min = Math.floor((Math.min(...vs) - 1) / 2) * 2
-  const max = Math.min(100, Math.ceil((Math.max(...vs) + 1) / 2) * 2)
-  const x = (i: number) => m.l + (i * (ancho - m.l - m.r)) / Math.max(1, datos.length - 1)
-  const y = (v: number) => m.t + ((max - v) * (alto - m.t - m.b)) / (max - min)
-  const marcas = [min, (min + max) / 2, max]
-  // etiquetas al final de cada línea sin chocar
-  const finales = niveles.map((n) => ({ n, v: datos[datos.length - 1][n] })).sort((a, b) => b.v - a.v)
-  const posY: Record<string, number> = {}
-  finales.forEach((f, i) => {
-    let yy = y(f.v)
-    if (i > 0) yy = Math.max(yy, posY[finales[i - 1].n] + 16)
-    posY[f.n] = yy
-  })
-  const elegir = (clientX: number) => {
-    const r = ref.current?.getBoundingClientRect()
-    if (!r) return
-    const px = clientX - r.left
-    let mejor = 0
-    datos.forEach((_, i) => { if (Math.abs(x(i) - px) < Math.abs(x(mejor) - px)) mejor = i })
-    setActivo(mejor)
-  }
-  return (
-    <div ref={ref} className="relative" onPointerMove={(e) => elegir(e.clientX)} onPointerDown={(e) => elegir(e.clientX)} onPointerLeave={() => setActivo(null)}>
-      <svg width={ancho} height={alto} role="img" aria-label={`Asistencia por mes: ${niveles.map((n) => `${NIVEL_NOMBRE[n]} ${datos.map((d) => `${d.mes} ${d[n]}%`).join(', ')}`).join('; ')}`}>
-        {marcas.map((v) => (
-          <g key={v}>
-            <line x1={m.l} x2={ancho - m.r} y1={y(v)} y2={y(v)} stroke="#eeecf6" strokeWidth="1" />
-            <text x={m.l - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#6b6880">{v}</text>
-          </g>
-        ))}
-        {datos.map((d, i) => (
-          <text key={d.mes} x={x(i)} y={alto - 8} textAnchor="middle" fontSize="12" fill="#6b6880">{d.mes}</text>
-        ))}
-        {activo !== null && <line x1={x(activo)} x2={x(activo)} y1={m.t} y2={alto - m.b} stroke="#c3baff" strokeWidth="1" />}
-        {niveles.map((n) => (
-          <g key={n}>
-            <polyline fill="none" stroke={COLOR_NIVEL[n]} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" points={datos.map((d, i) => `${x(i)},${y(d[n])}`).join(' ')} />
-            {datos.map((d, i) => (
-              <circle key={i} cx={x(i)} cy={y(d[n])} r={activo === i ? 5 : 4} fill={COLOR_NIVEL[n]} stroke="#fff" strokeWidth="2" />
-            ))}
-            <text x={ancho - m.r + 10} y={posY[n] + 4} fontSize="12" fontWeight="600" fill="#1e1b39">{NIVEL_NOMBRE[n]}</text>
-          </g>
-        ))}
-      </svg>
-      {activo !== null && (
-        <div className="pointer-events-none absolute top-0 rounded-xl bg-white px-3 py-2 text-xs shadow-lg" style={{ left: Math.min(Math.max(x(activo) - 60, 0), ancho - 130) }}>
-          <p className="font-bold">{datos[activo].mes}</p>
-          {niveles.map((n) => (
-            <p key={n} className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full" style={{ background: COLOR_NIVEL[n] }} />
-              {NIVEL_NOMBRE[n]} <b className="ml-auto pl-2 tabular">{datos[activo][n]}%</b>
-            </p>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-export function Reportes() {
-  const { d, sede, multiSede } = useApp()
-  const [tabla, setTabla] = useState(false)
-  const niveles = NIVELES.filter((n) => d.config.niveles[n])
-  const x = useMemo(() => {
-    const al = alumnosDelAnio(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
-    const por = (n: Nivel) => al.filter((a) => gradoDe(d, a).nivel === n)
-    const grupos = { inicial: por('inicial'), primaria: por('primaria'), secundaria: por('secundaria') }
-    const meses: Mes[] = []
-    for (let m = 3; m <= mesEscolar(d); m++) {
-      const dias = lectivosEntre(iso(d.anio, m, 1), d.hoy < iso(d.anio, m, ultimoDia(d.anio, m)) ? d.hoy : iso(d.anio, m, ultimoDia(d.anio, m)))
-      if (!dias.length) continue
-      // Se toma un día de cada tres: basta para la tendencia y mantiene ágil la pantalla
-      const muestra = dias.filter((_, i) => i % 3 === 0)
-      const v = (g: typeof al) => Math.round((muestra.reduce((t, f) => t + asistenciaGrupo(d, g, f).pct, 0) / muestra.length) * 10) / 10
-      meses.push({ mes: mayus(nombreMes(m).slice(0, 3)), inicial: grupos.inicial.length ? v(grupos.inicial) : 100, primaria: grupos.primaria.length ? v(grupos.primaria) : 100, secundaria: grupos.secundaria.length ? v(grupos.secundaria) : 100 })
-    }
-    const per = ultimoPeriodo(d)
-    const num = al.filter((a) => gradoDe(d, a).escala === 'vigesimal')
-    const areas = [...new Set([...AREAS.primaria, ...AREAS.secundaria].map((y) => y.nombre))].map((n) => {
-      const ns = num.map((a) => { const ar = AREAS[gradoDe(d, a).nivel].find((y) => y.nombre === n); return ar ? notaArea(d, a, per, ar) : null }).filter((y): y is number => typeof y === 'number')
-      return { n, v: ns.length ? ns.reduce((p, q) => p + q, 0) / ns.length : 0, bajo: ns.filter((y) => y < 11).length }
-    }).filter((y) => y.v).sort((p, q) => q.v - p.v)
-    const bien = num.filter((a) => !areasEnRiesgo(d, a, per).length).length
-    return { meses, areas, per, total: num.length, bien }
-  }, [d, sede])
-  const copiar = async () => {
-    const filas = [['Mes', ...niveles.map((n) => NIVEL_NOMBRE[n])], ...x.meses.map((m) => [m.mes, ...niveles.map((n) => String(m[n]))]), [], ['Área', 'Promedio', 'Alumnos bajo 11'], ...x.areas.map((a) => [a.n, a.v.toFixed(1), String(a.bajo)])]
-    try { await navigator.clipboard.writeText(filas.map((f) => f.join('\t')).join('\n')); toast.success('Reporte copiado', { description: 'Pégalo en Excel.' }) } catch { toast.warning('El navegador no permitió copiar') }
-  }
-  const p = periodos(d)[x.per]
-  const peor = [...x.areas].sort((a, b) => b.bajo - a.bajo)[0]
-  return (
-    <Pantalla encabezado={<Encabezado titulo="Reportes" />}>
-      {multiSede && <div className="mb-3"><SelectorSede compacto /></div>}
-      {x.total > 0 && <div className="rounded-[28px] bg-lav-100 p-5"><p className="text-sm font-semibold text-lav-600">{p.n} {d.config.periodo} {d.anio}</p><p className="mt-1 text-[38px] font-extrabold leading-none tracking-tight tabular">{Math.round((x.bien / x.total) * 100)}%</p><p className="mt-1.5 text-sm text-muted">aprobó todas las áreas: {miles(x.bien)} de {miles(x.total)} alumnos con notas de 0 a 20</p></div>}
-      <div className="mt-3 rounded-[28px] bg-white p-4 shadow-sm">
-        <div className="flex items-start justify-between gap-2"><div><p className="font-bold">Asistencia por nivel</p><p className="text-sm text-muted">Porcentaje mensual. Toca un mes para ver el detalle.</p></div><Button size="sm" variant="ghost" onPress={() => setTabla(!tabla)}>{tabla ? 'Ver gráfico' : 'Ver tabla'}</Button></div>
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-muted" aria-hidden="true">{niveles.map((n) => <span key={n} className="flex items-center gap-1.5"><span className="h-0.5 w-4 rounded-full" style={{ background: COLOR_NIVEL[n] }} />{NIVEL_NOMBRE[n]}</span>)}</div>
-        {tabla ? <table className="mt-3 w-full text-sm"><thead><tr className="text-left text-muted"><th className="py-1.5 font-semibold">Mes</th>{niveles.map((n) => <th key={n} className="py-1.5 text-right font-semibold">{NIVEL_NOMBRE[n]}</th>)}</tr></thead><tbody>{x.meses.map((m) => <tr key={m.mes} className="border-t border-separator"><td className="py-1.5 font-semibold">{m.mes}</td>{niveles.map((n) => <td key={n} className="py-1.5 text-right tabular">{m[n]}%</td>)}</tr>)}</tbody></table> : <div className="mt-2"><GraficoAsistencia niveles={niveles} datos={x.meses} /></div>}
-      </div>
-      {x.areas.length > 0 && (
-        <><Titulo>Promedio por área</Titulo><div className="rounded-[24px] bg-white p-4 shadow-sm"><p className="mb-3 text-sm text-muted">Desde 2.° de primaria, de 0 a 20</p><div className="flex flex-col gap-2.5" role="list">{x.areas.map((a) => <div key={a.n} role="listitem" className="grid grid-cols-[minmax(0,8.5rem)_1fr_2.5rem] items-center gap-2"><span className="text-sm font-semibold leading-tight">{a.n}</span><span className="h-3 overflow-hidden rounded-full bg-lav-50"><span className="block h-full rounded-full bg-accent" style={{ width: `${(a.v / 20) * 100}%` }} /></span><span className="text-right text-sm font-bold tabular">{a.v.toFixed(1)}</span></div>)}</div>{peor && <p className="mt-3 text-sm text-muted">{peor.n} tiene más alumnos por debajo de 11: {miles(peor.bajo)}.</p>}</div></>
-      )}
-      <Button fullWidth variant="secondary" className="mt-4 bg-white shadow-sm" onPress={copiar}><Copy className="size-4" /> Copiar para Excel</Button>
     </Pantalla>
   )
 }

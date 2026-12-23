@@ -18,7 +18,7 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, reporta un hecho a dirección, usa el carné, la biblioteca y el comedor |
 | Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, marca su asistencia, pide licencias, reemplaza a quien falta, mira su clase con las rúbricas, cumple compromisos y visita a colegas, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar. Ve qué hacer ante una alerta de salud, no la historia |
 | Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, aprueba retiros antes de hora, lleva los legajos del personal, envía su asistencia mensual, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, visita las aulas y retroalimenta, cubre a los docentes que faltan, responde licencias, contrata suplentes, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
+| Dirección | Ve indicadores, fija metas, informa a familias, docentes y promotoría, prepara el censo, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, visita las aulas y retroalimenta, cubre a los docentes que faltan, responde licencias, contrata suplentes, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
 | Tópico | Lleva la historia de enfermería, da medicinas, atiende, deriva emergencias, aísla contagios, organiza campañas y revisa el botiquín |
 | Portería | Registra ingresos tarde, entrega a cada alumno, controla la movilidad y cuida a quien nadie recogió |
 
@@ -290,6 +290,33 @@ Es formativo. No reemplaza la Evaluación del Desempeño Docente del Minedu ni s
 | Un docente puede ir a la clase de un colega que muestra bien un aspecto. No hay niveles ni ficha | Colegio |
 | El desempeño con menos logros se propone como tema del trabajo colegiado | Colegio; la norma del año 2027 pide promover el trabajo colegiado [32] |
 
+### 3.10. Reportes de dirección
+
+Se ordenan por los cinco Compromisos de Gestión Escolar. Obligan al colegio público; al privado le sirven de guía.
+
+| Regla | Origen |
+| --- | --- |
+| Cinco compromisos: desarrollo integral, acceso y permanencia, condiciones operativas, práctica pedagógica y bienestar | Oficial, DS 006-2021-MINEDU [77] |
+| Compromiso 1: más estudiantes en nivel satisfactorio y menos en inicio, en las evaluaciones del colegio y en las nacionales | Oficial, RM 189-2021-MINEDU [78] |
+| Compromiso 2: menos estudiantes que interrumpen sus estudios, entre los matriculados al inicio. No cuenta los traslados | Oficial [78] |
+| Los compromisos 3, 4 y 5 son prácticas de gestión, sin un indicador numérico oficial | Oficial [78]; las medidas del sistema son del Colegio |
+| Director y comités rinden cuentas ante el CONEI, la comunidad y la UGEL, también de los resultados y no solo del dinero | Oficial, guía de gestión escolar [78] |
+| En el público, los recursos propios se informan cada bimestre al CONEI y cada trimestre a la UGEL | Oficial, guía de gestión escolar [78]; el sistema aún no lleva esos recursos |
+| Al terminar el año, dirección lidera una jornada de balance de metas, aprendizajes, práctica docente y acciones | Oficial, norma del año 2027 [32] |
+| Logro esperado: 14 o más, o A y AD. Inicio: menos de 11, o C | Colegio; no encontramos una equivalencia oficial |
+| Faltar demasiado es faltar al 10 % de los días de clase, con o sin justificación. Se mide desde los 10 días | Colegio; es el criterio que usa Uruguay [81]. No encontramos uno del Minedu |
+| Metas, y qué tan cerca está cada resultado | Colegio; el cambio de una meta pide el motivo |
+| Se compara con el periodo anterior; el primero, con el año pasado. Lo que se acumula no se compara con un año completo | Colegio |
+| Cada cifra explica cómo se calcula y se abre por nivel, sede, grado, sección o área | Colegio |
+| Un resultado lejos de su meta necesita una acción con responsable y fecha antes de enviar el informe | Colegio |
+| A las familias se les informa solo con las notas cerradas. A docentes y promotoría puede salir como preliminar | Colegio |
+| Las familias y docentes no ven cobranza ni asistencia del personal. Lo que toca a menos de 5 estudiantes no se detalla | Colegio, por la Ley 29733 |
+| El mensaje no puede nombrar a un alumno | Colegio |
+| Un informe enviado guarda sus cifras. Si los datos cambian, el sistema avisa y se envía otra versión que dice qué cambió | Colegio |
+| Censo Educativo: matrícula y secciones por grado y sexo, discapacidad, personal que labora (sin quienes están con licencia) y pensión | Oficial, cédulas de 2026 [79] |
+| Al terminar el año se informa la situación de cada estudiante y el motivo de cada retiro | Oficial, cédula de 2025 de educación especial [80]; falta ver la de educación regular |
+| En 2026 el censo empezó el 20 de julio | UGEL Arequipa Norte [82]; la fecha de 2027 la avisará la UGEL |
+
 ## 4. Pagos, cobranza y reclamos (solo gestión privada)
 
 ### 4.1. Cobros y comprobantes
@@ -477,6 +504,7 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 - **Salud y recojo:** las atenciones de cada día, la salida de las familias sin cuenta, los consentimientos y los documentos de la movilidad son inventados. La hora es simulada: siempre cae entre las 7 a. m. y las 5 p. m. Las alergias se comparan con la medicina por su nombre: es una ayuda, no reemplaza al médico.
 - **Personal:** de vez en cuando un docente sin cuenta avisa que está enfermo. Sus marcas, contratos y legajos son inventados. La resolución de la UGEL llega sola a los cinco días hábiles. Al marcar se elige la hora para probar una tardanza; en el sistema real la pone el servidor.
 - **Acompañamiento:** las visitas de los docentes sin cuenta y sus resultados son inventados. En las otras sedes las hace su coordinación con el paso de los días; en la central, quien prueba como dirección. El aviso de «parece una conclusión» busca palabras: es una ayuda, no entiende el texto. El registro en SIMON es simulado.
+- **Reportes:** las cifras se suman de los mismos registros que usan los demás módulos. Los resultados de 2026 son inventados y se pueden cambiar en Metas. Lo que queda a cargo de la coordinación académica se cumple solo. El censo no se conecta con ESCALE y no incluye materiales, servicios del local ni capacitación. Faltan los resultados de las evaluaciones nacionales.
 - **No incluye** sueldos, planilla, CTS, gratificaciones, vacaciones, lactancia ni la Evaluación del Desempeño oficial: el sistema entrega la asistencia y el contador o la UGEL calculan el pago.
 - **Año 2028:** los alumnos que ya estaban pasan de grado con sus datos. Los ingresantes que faltan para llegar a lo previsto en el plan son simulados, igual que el diagnóstico y los informes de los docentes sin cuenta.
 - **Límites:** la prueba llega hasta el cierre de 2028 y su recuperación, en febrero de 2029; no incluye la matrícula 2029. Guarda un solo año anterior. El generador trabaja una sede a la vez y no cambia tutores.
@@ -515,6 +543,9 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 21. Colegio público: desde cuántos días de licencia la UGEL envía un reemplazo.
 22. Rúbricas: el manual que leímos no dice su fecha y hay un instructivo de 2025 que no pudimos abrir. Comparar antes de construir.
 23. Con la UGEL: cuántas visitas pide en 2027, en qué grados y cómo se registran. Las reglas de SIMON cambian cada año.
+24. Equivalencia oficial entre la nota de 0 a 20 y los niveles de logro, para los indicadores del compromiso 1.
+25. Censo Educativo 2027: cédulas, fechas y la sección de fin de año de educación regular. Leímos las de 2026 y una de 2025.
+26. Si hay una versión más nueva de los indicadores de los compromisos: usamos la RM 189-2021-MINEDU, que la UGEL 06 todavía cita en julio de 2026 [83].
 
 ## Fuentes
 
@@ -594,3 +625,10 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 74. [Minedu: cómo se califican las rúbricas](https://evaluaciondocente.perueduca.pe/extraordinaria2/rubricas-de-observacion-de-aula/)
 75. [UGEL 06: oficio múltiple 98-2026 sobre el monitoreo pedagógico](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00098-2026-mineduvmgi-drelm-ugel06diragebre-1777926549.pdf) (abril de 2026)
 76. [UGEL 06: oficio múltiple 239-2025, con el protocolo y el cuadernillo de Lima Metropolitana](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00239-2025-mineduvmgi-drelm-ugel06dir-1758170110.pdf) (setiembre de 2025)
+77. [DS 006-2021-MINEDU: lineamientos para la gestión escolar](https://img.lpderecho.pe/wp-content/uploads/2021/03/Anexo-Decreto-Suprempo-006-2021-Minedu-LP.pdf) (texto reproducido por LP Derecho)
+78. [Minedu: guía para la gestión escolar, con la RM 189-2021-MINEDU](https://cdn.www.gob.pe/uploads/document/file/9432073/7726664-2026020915635anexo.pdf)
+79. ESCALE: cédulas del Censo Educativo 2026 de [primaria](https://escale.minedu.gob.pe/documents/inicio/Formatos/Censo%20Educativo%202026/Cedula%203AP%20Censo%20Educativo%202026.pdf) y [secundaria](https://escale.minedu.gob.pe/documents/inicio/Formatos/Censo%20Educativo%202026/Cedula%203AS%20Censo%20Educativo%202026.pdf)
+80. [ESCALE: cédula 8BP del Censo Educativo 2025, resultado del ejercicio en educación especial](https://escale.minedu.gob.pe/documents/inicio/Bases%20de%20datos/A.%20Censo%20Educativo/2025/Cedulas%20censales%20en%20PDF/Cedula%208BP-Censo%20Educativo%202025.pdf)
+81. [UNICEF Uruguay: ausentismo en educación secundaria básica](https://www.unicef.org/uruguay/infancia-en-datos/educacion/Ausentismo-en-educacion-secundaria-basica)
+82. [UGEL Arequipa Norte: comunicado sobre el Censo Educativo 2026](https://ugelarequipanorte.gob.pe/wp/wp-content/uploads/2026/07/COMUNICADO-CENSO-2026.pdf)
+83. [UGEL 06: oficio múltiple 85-2026](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00085-2026-mineduvmgi-drelm-ugel06dirasgese-1783031310.pdf)

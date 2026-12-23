@@ -3,7 +3,7 @@ import { useRef, type ReactNode } from 'react'
 import { Button, toast } from '@heroui/react'
 import { Copy, Printer } from 'lucide-react'
 import { useApp } from '../store'
-import { BLOQUES_LECTIVOS, FERIADOS, PERIODOS, diaSemana, enLetras, enumerar, fechaCorta, fechaDoc, fechaMedia, lectivosEntre, mayus, nombreMes, soles, sumarDias } from '../dominio/base'
+import { BLOQUES_LECTIVOS, FERIADOS, PERIODOS, diaSemana, enLetras, enumerar, fechaCorta, fechaDoc, fechaMedia, lectivosEntre, mayus, miles, nombreMes, soles, sumarDias } from '../dominio/base'
 import { CONDUCTA, GRADO, GRADOS, NIVELES, NIVEL_NOMBRE, empleado } from '../dominio/catalogo'
 import { NIVEL, RUBRICAS, nombreObserva, promedio as promedioRubricas, visitaPor } from '../dominio/acompana'
 import { trayectoria } from '../dominio/apertura'
@@ -20,7 +20,8 @@ import {
   periodos, promedio, resumenAsistencia, saludDe, seccionPor, secciones2028, siguienteDe, sumar, situacionDe, vacantes, versionLibreta,
 } from '../dominio/reglas'
 import type { Clase } from '../dominio/reglas'
-import type { Gravedad, Nivel, Reclamo } from '../dominio/tipos'
+import * as R from '../dominio/reportes'
+import type { Gravedad, Nivel, Reclamo, Reporte } from '../dominio/tipos'
 import { Leyenda, Semana } from './Semana'
 import { Hoja, Nota } from './ui'
 
@@ -47,6 +48,7 @@ export type Doc = { archivo?: boolean } & (
   | { tipo: 'golpe-cabeza'; atencion: string }
   | { tipo: 'constancia-trabajo'; dni: string }
   | { tipo: 'ficha-observacion'; id: string }
+  | { tipo: 'informe'; r: Reporte }
   | { tipo: 'contrato-suplencia'; dni: string }
   | { tipo: 'accidente'; id: string }
   | { tipo: 'trayectoria'; alumno: string }
@@ -55,7 +57,7 @@ export type Doc = { archivo?: boolean } & (
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente', 'constancia-trabajo': 'Constancia de trabajo', 'ficha-observacion': 'Ficha de la visita', 'contrato-suplencia': 'Contrato de suplencia',
+  libreta: 'Informe de progreso', informe: 'Informe de gestión', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente', 'constancia-trabajo': 'Constancia de trabajo', 'ficha-observacion': 'Ficha de la visita', 'contrato-suplencia': 'Contrato de suplencia',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="min-w-0 text-muted">{k}</span><span className="max-w-[65%] shrink-0 text-right font-semibold">{v || '—'}</span></p>
 
@@ -134,6 +136,32 @@ function Contenido({ doc }: { doc: Doc }) {
         <Parte t="Servicios de apoyo"><p>{p.servicios}</p></Parte>
         <Parte t="Autorización"><p>{p.resolucion}</p></Parte>
         {privada && <Parte t="Promotor"><p>{p.promotor}</p></Parte>}
+        {firma('99300002')}
+      </>
+    )
+  }
+  if (doc.tipo === 'informe') {
+    const r = doc.r
+    const todo = r.para === 'promotoria'
+    return (
+      <>
+        {cab(`Informe del ${R.esAnio(d, r.per) ? `año ${d.anio}` : `${R.nombreRango(d, r.per)} ${d.anio}`}`)}
+        <Linea k="Código" v={`${r.id === 'borrador' ? 'Borrador' : r.codigo}${r.version > 1 ? `, versión ${r.version}` : ''}`} /><Linea k="Para" v={R.nombrePublico(d, r.para)} /><Linea k="Alcance" v={r.sede === 'todas' ? 'Todo el colegio' : d.config.sedes.find((s) => s.id === r.sede)?.nombre} /><Linea k="Periodo" v={`${fechaDoc(R.rango(d, r.per).desde)} al ${fechaDoc(r.corte)}`} /><Linea k="Fecha" v={fechaDoc(r.fecha)} />
+        {r.preliminar && <p className="mt-2 font-bold">Preliminar: todavía no se cierran todas las notas.</p>}
+        {r.motivo && <p className="mt-2"><b>Qué cambia:</b> {r.motivo}</p>}
+        {r.mensaje && <p className="mt-3 whitespace-pre-line">{r.mensaje}</p>}
+        {r.principal.length > 0 && <><p className="mt-3 font-bold">Lo principal</p><ul className="list-disc pl-5">{r.principal.map((x) => <li key={x.texto}><b>{x.bien ? 'Va bien.' : 'Por mejorar.'}</b> {x.texto}</li>)}</ul></>}
+        {R.COMPROMISOS.map((c) => {
+          const l = r.cifras.filter((x) => R.indicador(x.id).c === c.id)
+          return l.length > 0 && (
+            <section key={c.id} className="mt-3 break-inside-avoid"><p className="font-bold">{c.t}</p>{todo && <p className="text-xs text-muted">Compromiso de gestión escolar {c.id}: {c.oficial.toLowerCase()}</p>}
+              <table className="mt-1 w-full text-xs"><thead><tr className="border-b border-ink text-left"><th className="py-1">Indicador</th><th className="px-1 text-right">Resultado</th><th className="px-1 text-right">Meta</th><th className="pl-1 text-right">Antes</th></tr></thead>
+                <tbody>{l.map((x) => <tr key={x.id} className="border-b border-dashed border-separator align-top"><td className="py-1 pr-2">{R.indicador(x.id).t}<span className="block text-muted">{x.num < 0 ? 'No se detalla para cuidar a los estudiantes' : `${R.ESTADO_META[x.estado]}${todo ? ` · ${miles(Math.round(x.num))} de ${miles(Math.round(x.den))} ${R.indicador(x.id).de}` : ''}`}</span></td><td className="px-1 text-right font-bold tabular">{x.num < 0 ? 'Menos de 5' : R.conPct(x.v)}</td><td className="px-1 text-right tabular">{R.conPct(x.meta)}</td><td className="pl-1 text-right tabular">{x.antes === undefined || x.num < 0 ? '—' : R.conPct(x.antes)}</td></tr>)}</tbody></table>
+            </section>
+          )
+        })}
+        {r.cifras.some((x) => x.contra) && <p className="mt-1 text-xs text-muted">Antes: {r.cifras.find((x) => x.contra)!.contra!.length > 4 ? `el ${r.cifras.find((x) => x.contra)!.contra}` : `resultado de ${r.cifras.find((x) => x.contra)!.contra}`}.{r.cifras.some((x) => R.otraEscala(d, x.id, x.contra)) ? ' En 2026 se calificaba con letras: la comparación de notas solo orienta.' : ''}</p>}
+        {r.mejoras.length > 0 && <section className="mt-3 break-inside-avoid"><p className="font-bold">Qué haremos</p><table className="mt-1 w-full text-xs"><thead><tr className="border-b border-ink text-left"><th className="py-1">Acción</th><th className="px-1">A cargo</th><th className="pl-1 text-right">Hasta</th></tr></thead><tbody>{r.mejoras.map((x) => <tr key={x.que} className="border-b border-dashed border-separator align-top"><td className="py-1 pr-2">{x.que}{x.estado === 'hecha' && <span className="block text-muted">Hecha</span>}</td><td className="px-1">{x.quien}</td><td className="whitespace-nowrap pl-2 text-right">{fechaCorta(x.hasta)}</td></tr>)}</tbody></table></section>}
         {firma('99300002')}
       </>
     )

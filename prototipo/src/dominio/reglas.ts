@@ -159,6 +159,8 @@ const registrados = (d: Datos) => memo(d, 'reg', () => {
   return base.map((a) => (d.cambios[a.id] ? { ...a, ...d.cambios[a.id] } : a)).filter((a) => ok.has(a.seccion))
 })
 export const alumnosDelAnio = (d: Datos) => memo(d, 'alAnio', () => registrados(d).filter((a) => a.estado === 'matriculado' && a.ingreso < `${d.anio + 1}-01-01`))
+/** Todos los que se matricularon este año, también quienes ya se fueron. */
+export const matriculadosDelAnio = (d: Datos) => memo(d, 'alTodos', () => registrados(d).filter((a) => a.ingreso < `${d.anio + 1}-01-01`))
 /** Ya matriculados para el año siguiente. */
 export const alumnosDelProximo = (d: Datos) => memo(d, 'alProx', () => registrados(d).filter((a) => a.ingreso >= `${d.anio + 1}-01-01`))
 export const alumnoActual = (d: Datos, id: string): Alumno | undefined => memo(d, 'alid', () => new Map(registrados(d).map((a) => [a.id, a]))).get(id)

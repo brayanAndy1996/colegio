@@ -17,6 +17,7 @@ import { AvisoSalud } from './Topico'
 import { AvisoRecojo } from './Recojo'
 import { AvisoPersonal } from './Personal'
 import { AvisoAcompana } from './Acompana'
+import { AvisoReportes } from './Reportes'
 import { AccionTarjeta, Anillo, Campo, Datos2, Elegir, Encabezado, Fila, Interruptor, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
 import { Nomina } from './Secretaria'
 
@@ -70,7 +71,7 @@ export function InicioDireccion() {
           <button key={t} type="button" onClick={() => ir(r)} className="rounded-[22px] bg-white p-3.5 text-left shadow-sm"><span className={`flex size-9 items-center justify-center rounded-xl ${c}`}><I className="size-4.5" aria-hidden="true" /></span><p className="mt-2 text-xl font-extrabold tabular">{v}</p><p className="text-xs font-semibold text-muted">{t}</p></button>
         ))}
       </div>
-      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoRecojo /><AvisoPersonal /><AvisoAcompana /><AvisoSalud /><AvisoApertura /><AvisoVisitas /></div>
+      <div className="mt-3 flex flex-col gap-2 empty:hidden"><AvisoRecojo /><AvisoPersonal /><AvisoAcompana /><AvisoSalud /><AvisoApertura /><AvisoVisitas /><AvisoReportes /></div>
       {(rec.length > 0 && esPrivada) || rect > 0 || abierto || plan || solicitudes > 0 || urge > 0 || demuna > 0 ? (
         <><Titulo>Pendientes de dirección</Titulo><div className="flex flex-col gap-2">
           {abierto && <Fila icono={<FileCheck2 className="size-5" />} color="bg-mint-100 text-mint-700" titulo={`Cierre del ${nombrePeriodo(d, enCierre!)}`} detalle={`${cierre!.entregados} de ${cierre!.registros} registros · ${cierre!.listas.length} secciones listas`} onPress={() => ir('cierre')} />}

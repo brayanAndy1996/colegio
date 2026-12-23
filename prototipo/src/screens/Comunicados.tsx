@@ -72,12 +72,14 @@ function Tarjeta({ c, abrir, sinLeer, envia }: { c: Comunicado; abrir: () => voi
 }
 /** Texto, adjunto, fecha de reunión y avisos de corrección, igual para todos. */
 function Cuerpo({ c }: { c: Comunicado }) {
+  const { ir } = useApp()
   return (
     <>
       {c.anulado && <p className="rounded-2xl bg-coral-100 p-3 text-sm text-coral-700"><b>Anulado.</b> {c.anulado.motivo}</p>}
       {c.corregido && !c.anulado && <p className="rounded-2xl bg-peach-100 p-3 text-sm text-peach-700"><b>Corregido el {fechaMedia(c.corregido.fecha)}:</b> {c.corregido.motivo}</p>}
       <p className={`whitespace-pre-line text-[15px] leading-relaxed ${c.anulado ? 'opacity-60' : ''}`}>{c.cuerpo}</p>
       {c.evento && <p className="flex items-center gap-3 rounded-2xl bg-mint-100 p-3.5 text-sm"><CalendarClock className="size-5 shrink-0 text-mint-700" aria-hidden="true" /><span><b>{mayus(fechaMedia(c.evento.fecha))}, {c.evento.hora}</b><span className="block text-mint-700">{c.evento.lugar}</span></span></p>}
+      {c.informe && !c.anulado && <Button variant="secondary" onPress={() => ir('informes', c.informe)}><FileText className="size-4" /> Ver el informe</Button>}
       {c.archivo && <p className="flex items-center gap-2 text-sm font-semibold text-lav-600"><Paperclip className="size-4" /> {c.archivo}</p>}
       {c.acta && <div className="rounded-2xl bg-lav-50 p-3.5 text-sm"><p className="font-semibold">Acuerdos de la reunión</p><p className="mt-1 whitespace-pre-line">{c.acta.acuerdos}</p></div>}
     </>

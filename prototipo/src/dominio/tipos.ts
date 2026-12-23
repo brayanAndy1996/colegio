@@ -138,7 +138,7 @@ export type Audiencia = { tipo: 'colegio' } | { tipo: 'nivel'; id: Nivel } | { t
 /** Si `fecha` es futura, está programado. */
 export interface Comunicado {
   id: string; de: string; cargo: string; para: Audiencia; tipo: 'general' | 'importante' | 'reunion' | 'encuesta' | 'autorizacion'; titulo: string; cuerpo: string; fecha: string; hora: string; limite?: string
-  archivo?: string; opciones?: string[]; evento?: { fecha: string; hora: string; lugar: string }; visita?: string
+  archivo?: string; opciones?: string[]; evento?: { fecha: string; hora: string; lugar: string }; visita?: string; informe?: string
   corregido?: { fecha: string; motivo: string }; anulado?: { fecha: string; motivo: string }; acta?: { fecha: string; asistieron: string[]; acuerdos: string }
 }
 /** Quién firmó un permiso y cuándo. `sin`: actividades en las que no participa. `papel`: quién lo registró. */
@@ -263,6 +263,20 @@ export interface Observacion {
 }
 /** Reunión de docentes para trabajar un tema en común. */
 export interface Colegiado { id: string; tema: RubricaId; que: string; fecha: string; hora: string; sede: string; asisten: string[]; vinieron?: string[]; acuerdos?: string }
+// ---------- Reportes de dirección ----------
+export type IndicadorId = 'logro' | 'inicio' | 'aprobado' | 'interrumpen' | 'ausentismo' | 'asistencia' | 'tardanza' | 'personal' | 'cobrado' | 'morosidad' | 'visitas' | 'compromisos' | 'casos' | 'salud' | 'leidos'
+/** `base`: resultado del año anterior, que el colegio carga al empezar. */
+export interface MetaIndicador { v: number; base?: number; cambios: { fecha: string; de: number; motivo: string }[] }
+/** Lo que el colegio decide hacer para acercarse a una meta. */
+export interface Mejora { id: string; indicador: IndicadorId; que: string; quien: string; hasta: string; creada: string; hecha?: { fecha: string; nota: string } }
+export type Publico = 'promotoria' | 'familias' | 'equipo'
+export type EstadoMeta = 'cumple' | 'cerca' | 'lejos'
+export interface CifraGuardada { id: IndicadorId; v: number; num: number; den: number; meta: number; estado: EstadoMeta; antes?: number; contra?: string }
+/** Un informe enviado guarda sus cifras: no cambia aunque después cambien los datos. */
+export interface Reporte {
+  id: string; codigo: string; para: Publico; per: number; sede: string; fecha: string; corte: string; por: string; version: number; motivo?: string; preliminar?: boolean
+  principal: { bien: boolean; texto: string }[]; mensaje: string; cifras: CifraGuardada[]; mejoras: { que: string; quien: string; hasta: string; estado: string }[]; reemplazado?: boolean
+}
 /** Pedido para completar una marca. La original no se toca. */
 export interface Regularizacion { id: string; dni: string; fecha: string; que: 'entrada' | 'salida'; hora: string; motivo: string; estado: 'pedida' | 'aprobada' | 'rechazada'; por?: string }
 export interface Reserva { id: string; ambiente: string; fecha: string; bloque: string; dni: string; quien: string }
@@ -436,6 +450,11 @@ export interface Datos {
   salud: Record<string, Salud>
   observaciones: Observacion[]
   colegiados: Colegiado[]
+  metas: Partial<Record<IndicadorId, MetaIndicador>>
+  mejoras: Mejora[]
+  reportes: Reporte[]
+  motivosRetiro: Record<string, string> // alumno: lo pide el Censo Educativo
+  censos: Record<string, { fecha: string; por: string }> // matricula o resultado
   licencias: Licencia[]
   coberturas: Record<string, Cobertura> // fecha|seccion|hora
   /** Qué dejó preparado el titular para esa clase. */

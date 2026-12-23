@@ -108,7 +108,7 @@ export function estadisticas(d: Datos, c: Comunicado) {
 // ---------- Enviar ----------
 export interface FormComunicado {
   para: Audiencia; tipo: Comunicado['tipo']; titulo: string; cuerpo: string; fecha?: string; limite?: string; archivo?: string
-  opciones?: string[]; evento?: { fecha: string; hora: string; lugar: string }; visita?: string
+  opciones?: string[]; evento?: { fecha: string; hora: string; lugar: string }; visita?: string; informe?: string
 }
 const cargoDe = (dni: string) => { const e = empleado(dni)!; return e.rol === 'direccion' ? 'Dirección' : e.rol === 'secretaria' ? 'Secretaría académica' : e.rol === 'topico' ? 'Tópico' : `${nombreCorto(e)}, ${e.cargo.toLowerCase()}` }
 export function publicarComunicado(d: Datos, dni: string, f: FormComunicado): [Datos, number] {
@@ -134,7 +134,7 @@ export function publicarComunicado(d: Datos, dni: string, f: FormComunicado): [D
   }
   const c: Comunicado = {
     id: nuevoId('n'), de: dni, cargo: cargoDe(dni), para: p, tipo: f.tipo, titulo: f.titulo.trim(), cuerpo: f.cuerpo.trim(), fecha, hora: fecha > d.hoy ? '7:00 a. m.' : horaActual(),
-    ...(f.archivo ? { archivo: f.archivo } : {}), ...(['autorizacion', 'encuesta'].includes(f.tipo) ? { limite: f.limite } : {}), ...(opciones ? { opciones } : {}), ...(f.tipo === 'reunion' ? { evento: f.evento } : {}), ...(f.visita ? { visita: f.visita } : {}),
+    ...(f.archivo ? { archivo: f.archivo } : {}), ...(['autorizacion', 'encuesta'].includes(f.tipo) ? { limite: f.limite } : {}), ...(opciones ? { opciones } : {}), ...(f.tipo === 'reunion' ? { evento: f.evento } : {}), ...(f.visita ? { visita: f.visita } : {}), ...(f.informe ? { informe: f.informe } : {}),
   }
   return [{ ...d, comunicados: [c, ...d.comunicados] }, p.tipo === 'docentes' ? [...new Set(todasSecciones(d).flatMap((s) => s.tutor))].length : destinatarios(d, c).length]
 }

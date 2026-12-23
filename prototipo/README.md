@@ -120,6 +120,16 @@ La hora también es simulada: siempre cae entre las 7 a. m. y las 5 p. m.
 4. **Carlos → Acompañamiento:** cuenta qué hizo en cada compromiso y, en **Entre colegas**, elige una clase para aprender.
 5. **Patricia → Plan:** toca **Proponer la semana**. En **Mirada** ve el reparto de niveles, sin nombres, y convoca trabajo colegiado.
 
+## Probar los reportes de dirección
+
+1. Entra como Patricia y abre **Reportes**. El tablero compara 15 resultados con su meta, ordenados por los compromisos de gestión escolar.
+2. Toca **Logro esperado o destacado**: está lejos de la meta. Ábrelo por área, grado o sección y agrega una acción a cargo de Carlos.
+3. Entra como Carlos: en **Informes del colegio** ve la acción y la marca como hecha.
+4. Vuelve como Patricia a **Informe**, elige Familias, escribe el mensaje y envíalo. Prueba a nombrar a un alumno: no se puede.
+5. Entra como Rosa y ábrelo desde **Comunicados**. No aparecen cobranza ni datos de pocos alumnos.
+6. **Presentar** muestra el informe en láminas, a pantalla completa. Se avanza con las flechas o deslizando.
+7. En **Metas** se cambian con su motivo, y en **Censo** están las tablas para ESCALE. La de fin de año sale desde diciembre.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -139,6 +149,7 @@ src/dominio/     reglas, sin pantallas
   visitas.ts     visitas de estudio: expediente, permisos, verificación y regreso
   salud.ts       ficha, historia, medicinas, atenciones, accidentes, contagios, campañas y botiquín
   acompana.ts    rúbricas, visitas al aula, conversación, compromisos, colegas y mirada del colegio
+  reportes.ts    indicadores, metas, acciones de mejora, informes por público y Censo Educativo
   personal.ts    licencias, reemplazos, suplencias, legajo, contratos, marcación y asistencia mensual
   recojo.ts      quién recoge, código del día, portería, retiros, restricciones y movilidad
   mensajes.ts    conversaciones entre familia y docente
@@ -177,6 +188,7 @@ npm run test:navegador
 - `tareas.test.ts`: tope por día, plazos, revisión, comunicados, visitas de estudio, mensajes y fotos.
 - `salud.test.ts`: medicinas con receta, fiebre, emergencias, contagios, consentimientos, botiquín y entrega en portería.
 - `acompana.test.ts`: rúbricas, aviso, evidencias, valoración, conversación, compromisos y privacidad.
+- `reportes.test.ts`: cifras contra los registros, metas, comparaciones, público, versiones y censo.
 - `personal.test.ts`: máximos de cada licencia, UGEL, reemplazos, suplente, legajo, marcación y envío del mes.
 - `convivencia.test.ts`: justificaciones, tardanzas, ausencias, faltas, medidas, separación y protocolos.
 - `pagos.test.ts`: interés legal, comprobantes, caja, depósitos, becas, acuerdos, traslado y certificados.

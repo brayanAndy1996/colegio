@@ -339,11 +339,13 @@ export const regularizacionesPedidas = (d: Datos) => d.regularizaciones.filter((
 // ---------- Asistencia del mes ----------
 export interface FilaMes { e: Empleado; dias: number; asistio: number; tardanzas: number; minutos: number; injustificadas: number; conGoce: number; sinGoce: number; horasSin: number; reemplazos: number }
 export const finMes = (mes: string) => `${mes}-${String(ultimoDia(+mes.slice(0, 4), +mes.slice(5))).padStart(2, '0')}`
-export const parteMensual = (d: Datos, mes: string, sede = 'todas'): FilaMes[] => memo(d, `pm${mes}${sede}`, () => {
-  const fin = finMes(mes) < d.hoy ? finMes(mes) : sumarDias(d.hoy, -1)
-  const dias = lectivosEntre(`${mes}-01`, fin)
+export const parteMensual = (d: Datos, mes: string, sede = 'todas'): FilaMes[] => parteEntre(d, `${mes}-01`, finMes(mes), sede)
+/** Asistencia del personal entre dos fechas, hasta ayer. */
+export const parteEntre = (d: Datos, desde: string, hasta: string, sede = 'todas'): FilaMes[] => memo(d, `pm${desde}${hasta}${sede}`, () => {
+  const fin = hasta < d.hoy ? hasta : sumarDias(d.hoy, -1)
+  const dias = lectivosEntre(desde, fin)
   const suyos = new Map<string, Licencia[]>()
-  for (const l of licencias(d)) if (falta(l) && l.desde <= fin && l.hasta >= `${mes}-01`) suyos.set(l.dni, [...(suyos.get(l.dni) ?? []), l])
+  for (const l of licencias(d)) if (falta(l) && l.desde <= fin && l.hasta >= desde) suyos.set(l.dni, [...(suyos.get(l.dni) ?? []), l])
   return equipo(d, sede).map((e) => {
     const r: FilaMes = { e, dias: dias.length, asistio: 0, tardanzas: 0, minutos: 0, injustificadas: 0, conGoce: 0, sinGoce: 0, horasSin: 0, reemplazos: 0 }
     const mias = suyos.get(e.dni) ?? []
@@ -358,7 +360,7 @@ export const parteMensual = (d: Datos, mes: string, sede = 'todas'): FilaMes[] =
       const t = tardanza(d, en)
       if (t) { r.tardanzas++; r.minutos += t }
     }
-    r.reemplazos = Object.entries(d.coberturas).filter(([k, c]) => c.dni === e.dni && k.startsWith(mes) && k.slice(0, 10) < d.hoy).length
+    r.reemplazos = Object.entries(d.coberturas).filter(([k, c]) => c.dni === e.dni && k.slice(0, 10) >= desde && k.slice(0, 10) <= hasta && k.slice(0, 10) < d.hoy).length
     return r
   })
 })

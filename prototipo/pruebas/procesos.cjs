@@ -471,6 +471,40 @@ const casos = {
     await ir('ficha'); await p.getByRole('radio', { name: 'Datos y fotos' }).click(); await ve('Fotos de Mateo'); await p.getByRole('switch', { name: 'Página web del colegio' }).click({ force: true }); await ve('Permiso registrado'); await foto('fotos')
     await entrar('99200001'); await ir('comunicados'); await boton('Nuevo comunicado').click(); await dlg.getByRole('switch', { name: /Lleva fotos/ }).click({ force: true }); await dlg.getByText(/sin permiso para la web/).waitFor(); await foto('sin-permiso-fotos')
   },
+  async 'reportes: el tablero lleva a un indicador, la acción la cumple el docente y dirección se entera'({ entrar, ir, boton, ve, campo, p, foto }) {
+    const dlg = p.getByRole('dialog')
+    await entrar('99300002'); await ir('reportes'); await ve(/^\d+ de 14 metas$/); await foto('tablero'); await boton(/Logro esperado o destacado/).click(); await ve('Lejos de la meta de 68%'); await ve('Dónde mirar'); await p.getByRole('radio', { name: 'Grado' }).click(); await ve('2.° de primaria'); await p.getByRole('radio', { name: 'Sección', exact: true }).click(); await boton(/Ver las/).click(); await foto('indicador')
+    await boton('Agregar acción').click(); await campo('mj-q', 'Refuerzo'); await dlg.getByRole('button', { name: 'Agregar', exact: true }).click(); await ve('Escribe qué se hará'); await campo('mj-q', 'Tutoría de Matemática los miércoles para 2.° de secundaria'); await dlg.locator('button[aria-haspopup=listbox]').click(); await p.getByRole('option', { name: 'Carlos Mendoza' }).click(); await foto('accion'); await dlg.getByRole('button', { name: 'Agregar', exact: true }).click(); await ve('Acción agregada')
+    await entrar('99200001'); await ve('Acción a tu cargo'); await ir('informes'); await ve(/Tutoría de Matemática los miércoles/); await foto('mis-acciones'); await boton('Ya se hizo').click(); await campo('mj-n', 'Van 12 de 15 alumnos y 7 ya subieron su nota.'); await boton('Guardar').click(); await ve('Acción cumplida')
+    await entrar('99300002'); await ir('avisos'); await ve('Acción de mejora cumplida')
+  },
+  async 'reportes: informe a las familias con reunión, sin nombres ni datos de pocos alumnos'({ entrar, ir, boton, ve, noVe, campo, p, foto }) {
+    const dlg = p.getByRole('dialog')
+    await entrar('99300002'); await boton(/Informe del I bimestre por enviar/).click(); await ve('Lo principal'); await boton('Enviar a familias').click(); await ve('Escribe el mensaje de dirección'); await boton('Proponer un texto').click(); await boton('Enviar a familias').click(); await ve(/Agrega una acción de mejora para: logro/)
+    await boton('Agregar acción').click(); await campo('mj-q', 'Revisar en equipo las tres áreas con notas más bajas'); await dlg.getByRole('button', { name: 'Agregar', exact: true }).click(); await ve('Acción agregada')
+    await campo('inf-m', 'Terminó el I bimestre con avances. Felicitamos a Mateo Huamán por su esfuerzo.'); await boton('Enviar a familias').click(); await ve(/El mensaje nombra a Mateo Huamán/); await campo('inf-m', 'Terminó el I bimestre con avances. Gracias por acompañar a los estudiantes.')
+    await p.getByRole('switch', { name: /Presentarlo en una reunión/ }).click({ force: true }); await foto('informe-armar'); await boton('Ver informe').click(); await dlg.getByText('Alumnos con todas las áreas aprobadas').waitFor(); await dlg.getByText('Menos de 5').waitFor(); await foto('informe-doc'); await noVe('Pensiones cobradas'); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('[role=dialog]'))
+    await boton('Enviar a familias').click(); await ve('Informe enviado'); await ve(/Lo leyeron/); await foto('informe-enviado')
+    await entrar('98100001'); await ir('comunicados'); await boton(/Informe del I bimestre/).click(); await foto('informe-comunicado'); await boton('Ver el informe').click(); await ve('Qué haremos'); await ve('No se detalla para cuidar a los estudiantes'); await noVe('Alumnos con cuotas sin pagar'); await noVe('Asistencia del personal'); await foto('informe-familia')
+    await boton('Volver').click(); await boton(/Informe del I bimestre/).click(); await boton('Ver para imprimir').click(); await dlg.getByText('Versión de prueba', { exact: false }).waitFor()
+  },
+  async 'reportes: presentación, entrega a la promotoría y versión nueva tras una rectificación'({ entrar, ir, boton, ve, campo, p, foto }) {
+    const dlg = p.getByRole('dialog')
+    await entrar('99300002'); await ir('reportes'); await p.getByRole('radio', { name: 'Informe' }).click(); await p.getByRole('radio', { name: /^Promotoría/ }).click(); await boton('Agregar acción').click(); await campo('mj-q', 'Revisar en equipo las tres áreas con notas más bajas'); await dlg.getByRole('button', { name: 'Agregar', exact: true }).click(); await ve('Acción agregada')
+    await campo('inf-m', 'Resumen del I bimestre para la reunión de promotoría de este mes.'); await boton('Presentar').click(); await ve(/^1 de 9/); await foto('lamina-portada'); await p.keyboard.press('ArrowRight'); await ve('Lo principal'); await foto('lamina-principal'); await boton('Lámina siguiente').click(); await ve(/^3 de 9/); await foto('lamina-aprendizajes'); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('[role=dialog]'))
+    await boton('Entregar a la Promotoría').click(); await ve('Informe entregado'); await ve('Vigente')
+    // Aprobar rectificaciones cambia una cifra ya informada
+    await p.evaluate(() => { const k = 'colegio-prueba-datos'; const d = JSON.parse(localStorage.getItem(k)); const r = d.reportes[0]; const c = r.cifras.find((x) => x.id === 'logro'); c.v = Math.round((c.v - 0.3) * 10) / 10; localStorage.setItem(k, JSON.stringify(d)) }); await p.reload()
+    await ve('Cambió desde que se envió.'); await p.getByRole('radio', { name: /^Promotoría/ }).click(); await campo('inf-m', 'Resumen del I bimestre para la reunión de promotoría de este mes.'); await boton('Entregar a la Promotoría').click(); await ve('Escribe qué cambia en esta versión'); await campo('inf-v', 'Se corrigieron notas de Matemática de 4.° B'); await boton('Entregar a la Promotoría').click(); await ve('Informe entregado'); await ve('Reemplazado'); await foto('versiones')
+  },
+  async 'reportes: metas con motivo y censo con lo que ya sabe el sistema'({ entrar, ir, boton, ve, campo, p, foto }) {
+    const dlg = p.getByRole('dialog')
+    await entrar('99300002'); await ir('reportes'); await p.getByRole('radio', { name: 'Metas' }).click(); await boton('Cambiar la meta: Asistencia de alumnos').click(); await campo('mt-v', '96'); await dlg.getByRole('button', { name: 'Guardar' }).click(); await ve('Escribe por qué cambia la meta'); await campo('mt-m', 'Lo acordó el equipo directivo'); await foto('meta'); await dlg.getByRole('button', { name: 'Guardar' }).click(); await ve('Meta guardada')
+    await p.getByRole('radio', { name: 'Tablero' }).click(); await boton(/Asistencia de alumnos/).click(); await ve('Cerca de la meta de 96%'); await boton('Ver tabla').click(); await ve('Semana del'); await foto('asistencia-tabla'); await boton('Volver').click()
+    await p.getByRole('radio', { name: 'Censo' }).click(); await ve('Matrícula por grado y sexo'); await ve(/Se envía desde el 20 de julio/); await saltar(p, '2027-07-21'); await p.reload(); await boton('Marcar como enviado').click(); await ve('Censo marcado como enviado'); await foto('censo')
+    await saltar(p, '2028-01-14'); await p.reload(); await p.getByRole('radio', { name: 'Fin de año' }).click(); await ve('Promovidos'); await foto('censo-fin'); await boton('Marcar como enviado').click(); await ve('Censo marcado como enviado')
+    await p.getByRole('radio', { name: 'Tablero' }).click(); await ve('Año 2027'); await foto('tablero-anual')
+  },
 }
 /** Cambia la fecha de la prueba, como lo hace el panel. */
 let listo
