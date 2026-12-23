@@ -215,6 +215,8 @@ src/dominio/     reglas, sin pantallas
   movilidad.ts   rutas, cupos, pedidos, quién sube y quién baja, y retrasos
   puestos.ts     cinco primeros por salón, empates, permisos y qué se puede compartir
   tramites.ts    documentos con código, ficha, exoneraciones, evaluaciones fuera de fecha, datos personales y traslado
+  tutoria.ts     hora de tutoría, conversaciones, casos de psicología y pasos ante un riesgo
+  inclusion.ts   informe pedagógico, apoyos, plan personalizado y equipo de apoyo
   mensajes.ts    conversaciones entre familia y docente
   banco.ts       tareas de los docentes simulados
   horario.ts     generador y validador de horarios
@@ -257,6 +259,9 @@ npm run test:navegador
 - `movilidad.test.ts`: cupos, pedidos, ida, conteo en portería, vuelta, nadie espera y retrasos.
 - `tramites.test.ts`: firma y verificación, certificado, ficha, exoneración, prórrogas, orden de mérito y traslado.
 - `puestos.test.ts`: promedio, empates, permisos de la familia y del estudiante, y qué se comparte.
+- `tutoria.test.ts`: hora y temas, conversaciones, permiso, notas reservadas, quién ve qué y riesgo.
+- `inclusion.test.ts`: informe, firmas, plan, apoyos en tareas y libreta, equipo y paso a 2028.
+- `marca.test.ts`: el ícono y el título usan la misma marca que las pantallas.
 - `personal.test.ts`: máximos de cada licencia, UGEL, reemplazos, suplente, legajo, marcación y envío del mes.
 - `convivencia.test.ts`: justificaciones, tardanzas, ausencias, faltas, medidas, separación y protocolos.
 - `pagos.test.ts`: interés legal, comprobantes, caja, depósitos, becas, acuerdos, traslado y certificados.
