@@ -16,9 +16,9 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 | --- | --- |
 | Familia | Postula, paga, pide becas y acuerdos de pago, confirma la ficha de salud, envía medicinas con receta, decide quién recoge cada día, justifica faltas, firma permisos, responde consultas, escribe a los docentes, ve notas y tareas, decide sobre las fotos, pide constancias, reclama |
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, reporta un hecho a dirección, usa el carné, la biblioteca y el comedor |
-| Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, marca su asistencia, pide licencias, reemplaza a quien falta, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar. Ve qué hacer ante una alerta de salud, no la historia |
+| Docente | Toma asistencia, revisa justificaciones, registra y entrega notas, envía y revisa tareas, manda comunicados, responde mensajes, pide visitas de estudio, marca su asistencia, pide licencias, reemplaza a quien falta, mira su clase con las rúbricas, cumple compromisos y visita a colegas, registra faltas y reconocimientos, deja el informe de cada alumno al terminar el año y toma el diagnóstico al empezar. Ve qué hacer ante una alerta de salud, no la historia |
 | Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, sigue las ausencias, valida a quienes recogen, aprueba retiros antes de hora, lleva los legajos del personal, envía su asistencia mensual, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, cubre a los docentes que faltan, responde licencias, contrata suplentes, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
+| Dirección | Ve indicadores, planifica y abre el año siguiente, aprueba las nóminas y las visitas de estudio, mira la carga de tareas, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, decide medidas y sigue los protocolos de violencia, visita las aulas y retroalimenta, cubre a los docentes que faltan, responde licencias, contrata suplentes, cierra accidentes, comunica contagios, valida órdenes judiciales, aprueba permisos, configura |
 | Tópico | Lleva la historia de enfermería, da medicinas, atiende, deriva emergencias, aísla contagios, organiza campañas y revisa el botiquín |
 | Portería | Registra ingresos tarde, entrega a cada alumno, controla la movilidad y cuida a quien nadie recogió |
 
@@ -265,6 +265,31 @@ El régimen cambia según la gestión: los colegios privados siguen el régimen 
 | En el público, el reporte y el consolidado se envían en los 3 primeros días hábiles del mes siguiente y no se rectifican | Oficial, UGEL 06, enero de 2026 [65] |
 | En el privado se usa el mismo plazo para entregar los datos a quien hace la planilla | Colegio |
 
+### 3.9. Acompañamiento docente
+
+Es formativo. No reemplaza la Evaluación del Desempeño Docente del Minedu ni sirve para sancionar.
+
+| Regla | Origen |
+| --- | --- |
+| Se miran cinco desempeños: involucra, promueve el razonamiento, evalúa y retroalimenta, propicia el respeto y regula el comportamiento | Oficial, manual de rúbricas del Minedu [73] |
+| Cada uno va del nivel I al IV. Se lee del IV al I y deben cumplirse todas las condiciones del nivel | Oficial [73] |
+| Involucra: nivel II con la mitad de los estudiantes, III con más del 75 % y IV con más del 90 %. Si hay estudiantes con discapacidad, 40, 65 y 80 % | Oficial [73] |
+| Se anotan hechos, no conclusiones, y cada rúbrica necesita evidencia. No se valora durante la clase | Oficial [73] |
+| Una falta de respeto o un mecanismo de maltrato pone esa rúbrica en el nivel I y se reporta | Oficial [73]; el sistema lo lleva a Convivencia |
+| El resultado es el promedio simple de los cinco. En la evaluación oficial se aprueba con 2.6; aquí es solo una referencia | Oficial [74] |
+| Se avisa al docente la fecha y la hora con anticipación | Oficial [73]; los dos días hábiles son del Colegio |
+| La observación dura entre 45 y 90 minutos | Oficial [73] y protocolo de Lima Metropolitana [76] |
+| La conversación dura 45 minutos o más | UGEL 06, mayo de 2026 [75]; el protocolo de 2025 pedía 30 [76] |
+| También se revisa la planificación, con cinco criterios | Protocolo de Lima Metropolitana [76]; en el sistema es opcional |
+| Se reconocen fortalezas, se acuerdan compromisos y firman ambos | Protocolo de Lima Metropolitana [76] |
+| En el público, la visita se registra en SIMON | UGEL 06 [75] |
+| El docente mira su clase con las mismas rúbricas antes de conocer la valoración | Colegio |
+| Conversan en dos días hábiles y acuerdan hasta tres compromisos, con plazo y evidencia | Colegio |
+| Cada docente recibe tres visitas: una por momento del año, y hasta dos por día por directivo | Colegio; Lima Metropolitana pidió dos docentes por día en 2025 [76] y uno en 2026 [75] |
+| Los niveles los ven solo el docente y dirección. La mirada del colegio no dice nombres y pide al menos cinco docentes | Colegio |
+| Un docente puede ir a la clase de un colega que muestra bien un aspecto. No hay niveles ni ficha | Colegio |
+| El desempeño con menos logros se propone como tema del trabajo colegiado | Colegio; la norma del año 2027 pide promover el trabajo colegiado [32] |
+
 ## 4. Pagos, cobranza y reclamos (solo gestión privada)
 
 ### 4.1. Cobros y comprobantes
@@ -451,7 +476,8 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 - **Tareas y mensajes:** las familias y docentes sin cuenta entregan, revisan, leen y contestan con el paso de los días. Los porcentajes son inventados. Al saltar varias semanas, lo que venció en medio se da por hecho.
 - **Salud y recojo:** las atenciones de cada día, la salida de las familias sin cuenta, los consentimientos y los documentos de la movilidad son inventados. La hora es simulada: siempre cae entre las 7 a. m. y las 5 p. m. Las alergias se comparan con la medicina por su nombre: es una ayuda, no reemplaza al médico.
 - **Personal:** de vez en cuando un docente sin cuenta avisa que está enfermo. Sus marcas, contratos y legajos son inventados. La resolución de la UGEL llega sola a los cinco días hábiles. Al marcar se elige la hora para probar una tardanza; en el sistema real la pone el servidor.
-- **No incluye** sueldos, planilla, CTS, gratificaciones, vacaciones, lactancia ni evaluación del desempeño: el sistema entrega la asistencia y el contador o la UGEL calculan el pago.
+- **Acompañamiento:** las visitas de los docentes sin cuenta y sus resultados son inventados. En las otras sedes las hace su coordinación con el paso de los días; en la central, quien prueba como dirección. El aviso de «parece una conclusión» busca palabras: es una ayuda, no entiende el texto. El registro en SIMON es simulado.
+- **No incluye** sueldos, planilla, CTS, gratificaciones, vacaciones, lactancia ni la Evaluación del Desempeño oficial: el sistema entrega la asistencia y el contador o la UGEL calculan el pago.
 - **Año 2028:** los alumnos que ya estaban pasan de grado con sus datos. Los ingresantes que faltan para llegar a lo previsto en el plan son simulados, igual que el diagnóstico y los informes de los docentes sin cuenta.
 - **Límites:** la prueba llega hasta el cierre de 2028 y su recuperación, en febrero de 2029; no incluye la matrícula 2029. Guarda un solo año anterior. El generador trabaja una sede a la vez y no cambia tutores.
 
@@ -487,6 +513,8 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 19. RVM 031-2026-MINEDU: no pudimos abrir la norma completa. Usamos sus preguntas frecuentes, el reglamento de 2013 y las guías de 2021; falta contrastar los días.
 20. Con un abogado laboral: tolerancia, descuentos, pago de los reemplazos, valor de la marcación desde el celular y plazo de 20 días de descanso médico a cargo del colegio.
 21. Colegio público: desde cuántos días de licencia la UGEL envía un reemplazo.
+22. Rúbricas: el manual que leímos no dice su fecha y hay un instructivo de 2025 que no pudimos abrir. Comparar antes de construir.
+23. Con la UGEL: cuántas visitas pide en 2027, en qué grados y cómo se registran. Las reglas de SIMON cambian cada año.
 
 ## Fuentes
 
@@ -562,3 +590,7 @@ Pasos: el docente la pide → dirección la aprueba u observa → las familias f
 70. [El Peruano: Ley 32272, título de los docentes](https://busquedas.elperuano.pe/dispositivo/NL/2385184-1)
 71. [El Peruano: RM 307-2026-MINEDU, proyecto de reglamento de colegios privados](https://busquedas.elperuano.pe/dispositivo/NL/2518486-1)
 72. [EsSalud: subsidio por incapacidad temporal](https://www.gob.pe/423-subsidio-para-el-trabajador-por-incapacidad-temporal-solicitar-y-cobrar-el-subsidio-por-incapacidad-temporal)
+73. [Minedu: rúbricas de observación de aula, manual de aplicación](https://evaluaciondocente.perueduca.pe/media/11584035538manual-de-aplicaci%C3%B3n.pdf)
+74. [Minedu: cómo se califican las rúbricas](https://evaluaciondocente.perueduca.pe/extraordinaria2/rubricas-de-observacion-de-aula/)
+75. [UGEL 06: oficio múltiple 98-2026 sobre el monitoreo pedagógico](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00098-2026-mineduvmgi-drelm-ugel06diragebre-1777926549.pdf) (abril de 2026)
+76. [UGEL 06: oficio múltiple 239-2025, con el protocolo y el cuadernillo de Lima Metropolitana](https://ofimult.ugel06.gob.pe/archivos/oficio-multiple-no-00239-2025-mineduvmgi-drelm-ugel06dir-1758170110.pdf) (setiembre de 2025)

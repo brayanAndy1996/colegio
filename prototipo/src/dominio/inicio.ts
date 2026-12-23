@@ -9,7 +9,7 @@ import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, Grad
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 14
+export const VERSION = 15
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string, extra: Partial<Tarea> = {}): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}`, ...extra })
@@ -224,6 +224,40 @@ export function datosIniciales(): Datos {
       ],
     },
     salud: {},
+    observaciones: [
+      { id: 'ob3', docente: '99200001', observa: '99300002', seccion: 'central-P4-A', area: 'Matemática', fecha: '2027-05-17', hora: 3, inicio: '10:35', fin: '12:05', estado: 'programada', avisada: '2027-05-12', foco: 'retro', notas: [], compromisos: [] },
+      {
+        id: 'ob2', docente: '99200002', observa: '99300002', seccion: 'central-I5-A', area: 'Juego libre en sectores', fecha: '2027-05-13', hora: 1, inicio: '8:30', fin: '9:30', estado: 'valorada', avisada: '2027-05-10', sesion: 'plan-juego-libre.pdf',
+        notas: [
+          { id: 'n21', hora: '8:36 a. m.', texto: 'Pregunta a los niños a qué sector quieren ir y qué harán. Todos eligen; 20 de 21 empiezan a jugar.', rubricas: ['involucra', 'respeto'] },
+          { id: 'n22', hora: '8:49 a. m.', texto: 'En construcción pregunta: «¿Qué pasaría si ponemos el bloque grande arriba?». Dos niños prueban y se cae la torre.', rubricas: ['razona'] },
+          { id: 'n23', hora: '9:02 a. m.', texto: 'Recorre los cinco sectores. A una niña le dice «qué bonito» y sigue.', rubricas: ['retro'] },
+          { id: 'n24', hora: '9:14 a. m.', texto: 'Dos niños pelean por un carrito. Se agacha, les recuerda el acuerdo de turnos y ellos deciden quién va primero.', rubricas: ['regula', 'respeto'] },
+        ],
+        minutos: 60, presentes: 21, involucrados: 20, valorada: '2027-05-14',
+        niveles: { involucra: 4, razona: 3, retro: 2, respeto: 4, regula: 4 }, planifica: { anual: 3, unidad: 3, secuencia: 3, activa: 4, recursos: 3 }, compromisos: [],
+      },
+      {
+        id: 'ob1', docente: '99200001', observa: '99300002', seccion: 'central-P4-A', area: 'Matemática', fecha: '2027-04-12', hora: 3, inicio: '10:35', fin: '12:05', estado: 'cerrada', avisada: '2027-04-07', sesion: 'sesion-12-abril.pdf',
+        notas: [
+          { id: 'n11', hora: '10:41 a. m.', texto: 'Presenta un problema de la bodega. 22 de 26 leen y comentan en parejas.', rubricas: ['involucra'] },
+          { id: 'n12', hora: '10:55 a. m.', texto: 'Pregunta «¿por qué se multiplica aquí?». Responde un estudiante y pasa al ejercicio siguiente.', rubricas: ['razona'] },
+          { id: 'n13', hora: '11:10 a. m.', texto: 'Recorre las mesas y dice «bien» o «revisa el cálculo». En tres casos da el resultado.', rubricas: ['retro'] },
+          { id: 'n14', hora: '11:32 a. m.', texto: 'Pide opinión sobre cómo repartir los grupos y cambia su idea por la de los estudiantes.', rubricas: ['respeto'] },
+          { id: 'n15', hora: '11:48 a. m.', texto: 'Recuerda la norma de turnos antes de la puesta en común. Hay dos interrupciones cortas.', rubricas: ['regula'] },
+        ],
+        minutos: 90, presentes: 26, involucrados: 22, valorada: '2027-04-12',
+        niveles: { involucra: 3, razona: 2, retro: 2, respeto: 4, regula: 3 }, planifica: { anual: 3, unidad: 3, secuencia: 2, activa: 3, recursos: 3 },
+        auto: { niveles: { involucra: 3, razona: 3, retro: 3, respeto: 4, regula: 3 }, texto: 'Participaron bastante. Me faltó tiempo para revisar los cuadernos de todos.' },
+        conversa: { fecha: '2027-04-13', minutos: 50, fortaleza: 'Pidió la opinión de la sección y la usó para organizar los grupos.', mejora: 'retro' },
+        compromisos: [
+          { id: 'cp1', rubrica: 'retro', texto: 'Responder a los errores con una pregunta y no con el resultado, en todas las sesiones de fracciones', plazo: '2027-05-14', evidencia: { texto: 'Preparé una lista de preguntas para los errores más comunes. En la última práctica, 19 de 27 corrigieron solos.', archivo: 'lista-de-preguntas.pdf', fecha: '2027-05-13' } },
+          { id: 'cp2', rubrica: 'razona', texto: 'Comparar dos soluciones distintas en la pizarra una vez por semana', plazo: '2027-05-28' },
+        ],
+        firma: { fecha: '2027-04-13', comentario: 'De acuerdo. Me sirvió ver los ejemplos de mi propia clase.' },
+      },
+    ],
+    colegiados: [],
     licencias: [
       { id: 'lc4', dni: '99200009', tipo: 'medico', desde: '2027-05-17', hasta: '2027-05-18', motivo: 'Fiebre alta desde anoche', pedida: '2027-05-17', estado: 'pedida' },
       { id: 'lc1', dni: '99200005', tipo: 'cita', desde: '2027-05-20', hasta: '2027-05-20', horas: [0, 2], motivo: 'Cita en EsSalud', pedida: '2027-05-14', estado: 'pedida' },

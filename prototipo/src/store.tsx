@@ -24,7 +24,7 @@ const PERMISOS = {
   registro: ['docente'], cierre: ['docente', 'secretaria', 'direccion'],
   alumnos: ['docente', 'secretaria', 'direccion'], convivencia: ['apoderado', 'alumno', 'docente', 'direccion'],
   admision: ['secretaria', 'direccion'], cobranza: ['secretaria', 'direccion'],
-  topico: ['topico', 'direccion'], recojo: ['porteria', 'secretaria', 'direccion'], personal: ['secretaria', 'direccion'], 'mi-trabajo': ['docente', 'secretaria', 'topico', 'porteria'], ambientes: ['docente', 'direccion'],
+  topico: ['topico', 'direccion'], recojo: ['porteria', 'secretaria', 'direccion'], acompanamiento: ['docente', 'direccion'], personal: ['secretaria', 'direccion'], 'mi-trabajo': ['docente', 'secretaria', 'topico', 'porteria'], ambientes: ['docente', 'direccion'],
   apertura: ['docente', 'secretaria', 'direccion'], horarios: ['direccion'], plan: ['direccion'], reportes: ['direccion'], configuracion: ['direccion'],
 } satisfies Record<string, Rol[] | null>
 export type Ruta = keyof typeof PERMISOS

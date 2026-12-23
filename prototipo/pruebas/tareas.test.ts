@@ -97,7 +97,9 @@ test('en secundaria entrega el alumno, no su familia', () => {
 })
 
 test('con los días llegan las entregas y se revisan en grupo', () => {
-  const d = T.crearTarea(D, nueva())
+  // Quién entrega depende del código de la tarea: se fija para que la prueba dé siempre lo mismo
+  const c = T.crearTarea(D, nueva())
+  const d = { ...c, tareas: [{ ...c.tareas[0], id: 'nfija1' }, ...c.tareas.slice(1)] }
   const t = d.tareas[0]
   assert.equal(T.alumnosDe(d, t).filter((a) => T.entregaDe(d, t, a)).length, 0)
   const v = hoy('2027-05-24', d)

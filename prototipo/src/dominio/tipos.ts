@@ -240,6 +240,29 @@ export interface Suplencia extends Persona28 { titular: string; licencia: string
 export type TipoContrato = 'indeterminado' | 'parcial' | 'inicio' | 'suplencia' | 'nombrado' | 'contratado'
 export interface Contrato { tipo: TipoContrato; desde: string; hasta?: string }
 export interface Legajo { titulo: 'registrado' | 'en trámite' | 'falta'; antecedentes?: string; regiep?: string; contrato: Contrato; porRevisar?: { que: 'titulo' | 'antecedentes'; archivo: string; fecha: string }[] }
+// ---------- Acompañamiento docente ----------
+export type RubricaId = 'involucra' | 'razona' | 'retro' | 'respeto' | 'regula'
+export type NivelRubrica = 1 | 2 | 3 | 4
+/** Un hecho visto en la clase, con la hora y las rúbricas a las que sirve. */
+export interface Nota { id: string; hora: string; texto: string; rubricas: RubricaId[] }
+export interface Compromiso { id: string; rubrica: RubricaId; texto: string; plazo: string; evidencia?: { texto: string; archivo?: string; fecha: string }; cumplido?: { fecha: string; por: string }; falta?: string }
+/** Visita de dirección a una clase o, con `par`, visita entre colegas para aprender, sin niveles. */
+export interface Observacion {
+  id: string; docente: string; observa: string; par?: boolean
+  seccion: string; area: string; fecha: string; hora: number; inicio: string; fin: string
+  estado: 'programada' | 'en curso' | 'observada' | 'valorada' | 'conversada' | 'cerrada' | 'suspendida'
+  avisada: string; foco?: RubricaId; motivo?: string
+  sesion?: string; notas: Nota[]
+  minutos?: number; presentes?: number; involucrados?: number; apoyos?: boolean
+  /** Maltrato o falta de respeto: el nivel es I y se sigue el protocolo. */
+  marca?: { rubrica: 'respeto' | 'regula'; texto: string }
+  niveles?: Record<RubricaId, NivelRubrica>; planifica?: Record<string, NivelRubrica>; valorada?: string
+  auto?: { niveles: Record<RubricaId, NivelRubrica>; texto: string }
+  conversa?: { fecha: string; minutos: number; fortaleza: string; mejora: RubricaId }
+  compromisos: Compromiso[]; firma?: { fecha: string; comentario?: string }; aprendi?: string; simon?: string
+}
+/** Reunión de docentes para trabajar un tema en común. */
+export interface Colegiado { id: string; tema: RubricaId; que: string; fecha: string; hora: string; sede: string; asisten: string[]; vinieron?: string[]; acuerdos?: string }
 /** Pedido para completar una marca. La original no se toca. */
 export interface Regularizacion { id: string; dni: string; fecha: string; que: 'entrada' | 'salida'; hora: string; motivo: string; estado: 'pedida' | 'aprobada' | 'rechazada'; por?: string }
 export interface Reserva { id: string; ambiente: string; fecha: string; bloque: string; dni: string; quien: string }
@@ -411,6 +434,8 @@ export interface Datos {
   atenciones: Atencion[]
   autorizados: Record<string, Autorizado[]>
   salud: Record<string, Salud>
+  observaciones: Observacion[]
+  colegiados: Colegiado[]
   licencias: Licencia[]
   coberturas: Record<string, Cobertura> // fecha|seccion|hora
   /** Qué dejó preparado el titular para esa clase. */

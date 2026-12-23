@@ -112,6 +112,14 @@ La hora también es simulada: siempre cae entre las 7 a. m. y las 5 p. m.
 6. En diciembre, Patricia decide qué hacer con los contratos de la Sede Sur que vencen.
 7. Cambia a **Pública** en Configuración: las licencias van a la UGEL y vuelven con su resolución a los cinco días hábiles.
 
+## Probar el acompañamiento docente
+
+1. **Patricia → Panel:** hoy visita a Carlos en 4.° A. Anota lo que ve; si escribe una conclusión, el sistema pide el hecho. Al terminar, valora con las rúbricas del Minedu.
+2. **Carlos → Inicio:** mira su clase con las mismas rúbricas, sin ver aún la valoración.
+3. **Patricia → Conversar con Carlos:** compara las dos miradas y registra una fortaleza y hasta tres compromisos. Carlos da su conformidad.
+4. **Carlos → Acompañamiento:** cuenta qué hizo en cada compromiso y, en **Entre colegas**, elige una clase para aprender.
+5. **Patricia → Plan:** toca **Proponer la semana**. En **Mirada** ve el reparto de niveles, sin nombres, y convoca trabajo colegiado.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -130,6 +138,7 @@ src/dominio/     reglas, sin pantallas
   comunicados.ts audiencias, lectura, respuestas, reuniones y permiso de fotos
   visitas.ts     visitas de estudio: expediente, permisos, verificación y regreso
   salud.ts       ficha, historia, medicinas, atenciones, accidentes, contagios, campañas y botiquín
+  acompana.ts    rúbricas, visitas al aula, conversación, compromisos, colegas y mirada del colegio
   personal.ts    licencias, reemplazos, suplencias, legajo, contratos, marcación y asistencia mensual
   recojo.ts      quién recoge, código del día, portería, retiros, restricciones y movilidad
   mensajes.ts    conversaciones entre familia y docente
@@ -167,10 +176,11 @@ npm run test:navegador
 - `apertura.test.ts`: informes, pasos previos, nómina final, archivo de 2027, primeras semanas y el año 2028 hasta su cierre.
 - `tareas.test.ts`: tope por día, plazos, revisión, comunicados, visitas de estudio, mensajes y fotos.
 - `salud.test.ts`: medicinas con receta, fiebre, emergencias, contagios, consentimientos, botiquín y entrega en portería.
+- `acompana.test.ts`: rúbricas, aviso, evidencias, valoración, conversación, compromisos y privacidad.
 - `personal.test.ts`: máximos de cada licencia, UGEL, reemplazos, suplente, legajo, marcación y envío del mes.
 - `convivencia.test.ts`: justificaciones, tardanzas, ausencias, faltas, medidas, separación y protocolos.
 - `pagos.test.ts`: interés legal, comprobantes, caja, depósitos, becas, acuerdos, traslado y certificados.
 - `cierre.test.ts`: fechas, entrega, cierre, rectificación, promoción por grado y recuperación.
 - `recorrido.cjs`: una familia matricula a una alumna y la ven secretaría, docente y dirección.
-- `procesos.cjs`: tareas, comunicados, visitas, mensajes, asistencia, convivencia, pagos, caja y cobranza, planificación y apertura de 2028, horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, salud, recojo, personal y otros, sobre el archivo único.
+- `procesos.cjs`: tareas, comunicados, visitas, mensajes, asistencia, convivencia, pagos, caja y cobranza, planificación y apertura de 2028, horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, salud, recojo, personal, acompañamiento y otros, sobre el archivo único.
 - `pantallas.cjs`: abre todas las pantallas de cada perfil, en cuatro momentos de 2027 y tres de 2028, y busca errores y desbordes. Con `SOLO=2027` o `SOLO=2028` revisa un solo año.

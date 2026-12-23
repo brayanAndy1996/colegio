@@ -37,6 +37,7 @@ import { Biblioteca, Comedor, Movilidad } from './screens/Vida'
 import { Ambientes, Reportes } from './screens/Operacion'
 import { Personal } from './screens/Personal'
 import { MiTrabajo } from './screens/MiTrabajo'
+import { Acompanamiento } from './screens/Acompana'
 
 function Ruteo() {
   const { d, ruta, rol, alumno } = useApp()
@@ -78,6 +79,7 @@ function Ruteo() {
     case 'recojo': return <Recojo />
     case 'personal': return <Personal />
     case 'mi-trabajo': return <MiTrabajo />
+    case 'acompanamiento': return <Acompanamiento />
     case 'ambientes': return <Ambientes />
     case 'horarios': return <Horarios />
     case 'reportes': return <Reportes />

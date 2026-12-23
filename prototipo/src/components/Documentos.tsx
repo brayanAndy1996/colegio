@@ -5,6 +5,7 @@ import { Copy, Printer } from 'lucide-react'
 import { useApp } from '../store'
 import { BLOQUES_LECTIVOS, FERIADOS, PERIODOS, diaSemana, enLetras, enumerar, fechaCorta, fechaDoc, fechaMedia, lectivosEntre, mayus, nombreMes, soles, sumarDias } from '../dominio/base'
 import { CONDUCTA, GRADO, GRADOS, NIVELES, NIVEL_NOMBRE, empleado } from '../dominio/catalogo'
+import { NIVEL, RUBRICAS, nombreObserva, promedio as promedioRubricas, visitaPor } from '../dominio/acompana'
 import { trayectoria } from '../dominio/apertura'
 import { hojaMensual } from '../dominio/asistencia'
 import { sinNombres } from '../dominio/disciplina'
@@ -45,6 +46,7 @@ export type Doc = { archivo?: boolean } & (
   | { tipo: 'relacion-visita'; id: string }
   | { tipo: 'golpe-cabeza'; atencion: string }
   | { tipo: 'constancia-trabajo'; dni: string }
+  | { tipo: 'ficha-observacion'; id: string }
   | { tipo: 'contrato-suplencia'; dni: string }
   | { tipo: 'accidente'; id: string }
   | { tipo: 'trayectoria'; alumno: string }
@@ -53,7 +55,7 @@ export type Doc = { archivo?: boolean } & (
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente', 'constancia-trabajo': 'Constancia de trabajo', 'contrato-suplencia': 'Contrato de suplencia',
+  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', 'acta-caso': 'Registro de convivencia', 'normas-disciplina': 'Normas de disciplina', 'asistencia-mes': 'Registro de asistencia', reclamo: 'Hoja de reclamación', calendario: 'Calendario escolar 2028', trayectoria: 'Trayectoria del estudiante', 'permiso-visita': 'Permiso firmado', 'relacion-visita': 'Relación de participantes', 'golpe-cabeza': 'Qué vigilar en casa', accidente: 'Registro de accidente', 'constancia-trabajo': 'Constancia de trabajo', 'ficha-observacion': 'Ficha de la visita', 'contrato-suplencia': 'Contrato de suplencia',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="min-w-0 text-muted">{k}</span><span className="max-w-[65%] shrink-0 text-right font-semibold">{v || '—'}</span></p>
 
@@ -215,6 +217,23 @@ function Contenido({ doc }: { doc: Doc }) {
         <ul className="mt-1 list-inside list-disc">{['Vomita más de una vez', 'Está muy somnoliento o cuesta que despierte', 'El dolor de cabeza aumenta', 'Está confundido, habla o camina raro', 'Tiene convulsiones o pierde el conocimiento', 'Le sale sangre o líquido claro por la nariz o los oídos'].map((y) => <li key={y}>{y}</li>)}</ul>
         <p className="mt-3">SAMU 106 · Bomberos 116. No le dé medicinas sin consultar a un médico.</p>
         <p className="mt-3 text-muted">Orientación general: no reemplaza la evaluación médica. Atendió {x.por ?? 'tópico'}.</p>
+      </>
+    )
+  }
+  if (doc.tipo === 'ficha-observacion') {
+    const o = visitaPor(d, doc.id)!
+    const e = empleado(o.docente)!
+    return (
+      <>
+        {cab('Acompañamiento docente · confidencial')}
+        <Linea k="Docente" v={`${e.nombres} ${e.apellidos}`} /><Linea k="Clase" v={`${seccionPor(d, o.seccion)?.nombre}, ${o.area}`} /><Linea k="Fecha" v={`${fechaDoc(o.fecha)}, ${o.inicio} a ${o.fin}`} /><Linea k="Estudiantes" v={`${o.involucrados} de ${o.presentes} involucrados`} /><Linea k="Visita" v={nombreObserva(o.observa)} />
+        <p className="mt-3 font-bold">Desempeños</p>{RUBRICAS.map((r) => <Linea key={r.id} k={r.t} v={`Nivel ${NIVEL[o.niveles![r.id]].r}`} />)}<Linea k="Promedio" v={promedioRubricas(o.niveles).toFixed(1)} />
+        <p className="mt-3 font-bold">Hechos observados</p><ul className="list-inside list-disc">{o.notas.map((n) => <li key={n.id}>{n.hora.replace(/ [ap]\. m\./, '')}. {n.texto}</li>)}</ul>
+        <p className="mt-3"><b>Fortaleza:</b> {o.conversa!.fortaleza}</p>
+        <p className="mt-3 font-bold">Compromisos</p><ul className="list-inside list-disc">{o.compromisos.map((c) => <li key={c.id}>{c.texto}, hasta el {fechaDoc(c.plazo)}</li>)}</ul>
+        <p className="mt-3">Conversaron {o.conversa!.minutos} minutos el {fechaDoc(o.conversa!.fecha)}. {o.firma ? `El docente dio su conformidad el ${fechaDoc(o.firma.fecha)}.` : 'Falta la conformidad del docente.'}</p>
+        <p className="mt-3 text-muted">Documento formativo, con las rúbricas del Minedu. No reemplaza la Evaluación del Desempeño Docente.</p>
+        {firma('99300002')}
       </>
     )
   }
