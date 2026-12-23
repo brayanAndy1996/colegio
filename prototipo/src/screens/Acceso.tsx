@@ -7,14 +7,16 @@ import { ROSA, SOFIA } from '../dominio/poblacion'
 import { CLAVE_PRUEBA, ingresar, perfilesDe } from '../dominio/reglas'
 import type { Rol } from '../dominio/tipos'
 import { IlusBienvenida, IlusDireccion, IlusDocente, IlusFamilia, IlusLibros, IlusMochila } from '../components/Ilustraciones'
+import { Logo } from '../components/Logo'
 import { Campo } from '../components/ui'
 
 export function Bienvenida() {
   const { d, ir, nombreColegio, sesion } = useApp()
   return (
     <div className="no-scrollbar flex h-full flex-col overflow-y-auto">
-      <div className="relative flex flex-1 items-end justify-center rounded-b-[40px] bg-lav-100 px-6 pb-6 pt-10">
-        <IlusBienvenida className="w-full max-w-[340px]" />
+      <div className="relative flex flex-1 items-end justify-center rounded-b-[40px] bg-lav-100 px-6 pb-6 pt-[72px]">
+        <span className="absolute left-6 top-5"><Logo /></span>
+        <IlusBienvenida className="w-full max-w-[min(340px,40dvh)]" />
       </div>
       <div className="flex flex-1 flex-col px-7 pb-7 pt-6">
         <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-peach-700"><Sparkles className="size-4" aria-hidden="true" /> Año escolar {d.anio}</p>
@@ -98,6 +100,7 @@ export function Ingreso() {
           ))}
         </div>
       </div>
+      <p className="mt-6 flex justify-center"><Logo antes="Hecho con" /></p>
     </div>
   )
 }

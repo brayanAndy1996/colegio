@@ -1,4 +1,4 @@
-# Colegio app · versión de prueba
+# Veinte · versión de prueba
 
 Sistema escolar que se usa como si fuera el real, sin servidor ni base de datos: todo es HTML, CSS y JavaScript en el navegador.
 Lo que hace un perfil se ve en los demás. Las reglas están en [`docs/requerimientos.md`](../docs/requerimientos.md).
@@ -172,7 +172,7 @@ La hora también es simulada: siempre cae entre las 7 a. m. y las 5 p. m.
 5. **Carlos → Primeros puestos** ve a todos y quién no quiere aparecer.
 6. **Patricia → Configuración:** sube el logo del colegio y elige qué se muestra.
 
-El nombre y el logo del software están en `src/marca.ts`.
+El nombre y el logo del software, **Veinte**, están en `src/marca.ts` y `public/favicon.svg`.
 
 ## Cómo está hecho
 

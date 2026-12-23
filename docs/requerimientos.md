@@ -24,6 +24,17 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 | Comedor | En el privado sirve almuerzos, vende en el kiosko y responde a la supervisión. En el público recibe y reparte las raciones con el comité |
 | Movilidad | El acompañante de la ruta marca quién sube y quién baja, avisa retrasos y responde los pedidos de las familias |
 
+### 1.1 Nombre y logo
+
+El software se llama **Veinte**, por la nota más alta. El logo es un «20» de un solo trazo sobre lavanda. El colegio que lo alquila va primero.
+
+| Regla | Origen |
+| --- | --- |
+| Dentro del sistema se ven el nombre y el logo del colegio. Veinte aparece en el acceso, en el ícono y en las imágenes que se comparten | Decisión del equipo |
+| Las constancias, libretas y boletas no llevan la marca Veinte | Colegio: son documentos suyos |
+| Nombre, color y dibujo están en un solo archivo, por si cambian | Decisión del equipo |
+| Una marca se protege al registrarla en Indecopi, por clase de producto o servicio | Prensa o guía [110]; falta hacerlo |
+
 ## 2. Matrícula de un alumno nuevo
 
 Pasos: postulación → revisión de documentos → cita → admisión (separa vacante) → pago → matrícula en una sección → registro en SIAGIE.
@@ -645,7 +656,7 @@ Pasos de un documento: la familia lo pide → secretaría lo prepara u observa �
 - **Tareas y mensajes:** las familias y docentes sin cuenta entregan, revisan, leen y contestan con el paso de los días. Los porcentajes son inventados. Al saltar varias semanas, lo que venció en medio se da por hecho.
 - **Salud y recojo:** las atenciones de cada día, la salida de las familias sin cuenta, los consentimientos y los documentos de la movilidad son inventados. La hora es simulada: siempre cae entre las 7 a. m. y las 5 p. m. Las alergias se comparan con la medicina por su nombre: es una ayuda, no reemplaza al médico.
 - **Trámites:** las notas de 2026 hacia atrás son inventadas. La firma digital, SIAGIE y la plataforma «Mi Certificado» se simulan: en el sistema real, el certificado y la constancia de matrícula salen de ahí. El QR es un dibujo; se comprueba con el código. La tarifa de S/ 20 es un ejemplo.
-- **Primeros puestos:** el permiso de las familias sin cuenta es inventado. La marca del software es provisional: se cambia en `prototipo/src/marca.ts`. La imagen dice que es un ejemplo de la versión de prueba.
+- **Primeros puestos:** el permiso de las familias sin cuenta es inventado. La imagen dice que es un ejemplo de la versión de prueba.
 - **Personal:** de vez en cuando un docente sin cuenta avisa que está enfermo. Sus marcas, contratos y legajos son inventados. La resolución de la UGEL llega sola a los cinco días hábiles. Al marcar se elige la hora para probar una tardanza; en el sistema real la pone el servidor.
 - **Acompañamiento:** las visitas de los docentes sin cuenta y sus resultados son inventados. En las otras sedes las hace su coordinación con el paso de los días; en la central, quien prueba como dirección. El aviso de «parece una conclusión» busca palabras: es una ayuda, no entiende el texto. El registro en SIMON es simulado.
 - **Reportes:** las cifras se suman de los mismos registros que usan los demás módulos. Los resultados de 2026 son inventados y se pueden cambiar en Metas. Lo que queda a cargo de la coordinación académica se cumple solo. El censo no se conecta con ESCALE y no incluye materiales, servicios del local ni capacitación. Faltan los resultados de las evaluaciones nacionales.
@@ -703,7 +714,8 @@ Pasos de un documento: la familia lo pide → secretaría lo prepara u observa �
 37. Exoneración de Educación Física a mitad de año: la norma solo habla del momento de la matrícula.
 38. Libro de Reclamaciones: si un colegio público lleva el suyo o usa el de la UGEL, y si se aprobó el cambio de reglamento que se publicó en julio de 2026 [107].
 39. Convalidación y revalidación de estudios en el extranjero: la norma permite que las haga el colegio. No están en la prueba.
-40. Primeros puestos: con el área legal, el texto del permiso y si desde los 14 años basta el del estudiante. Con el equipo, el nombre y el logo definitivos del software.
+40. Primeros puestos: con el área legal, el texto del permiso y si desde los 14 años basta el del estudiante.
+41. Marca Veinte: buscarla en Indecopi (clases 9 y 42) antes de registrarla o imprimirla, y confirmar que `veinte.pe` esté libre. Es una palabra común: un especialista debe decir qué tanto se puede proteger.
 
 ## Fuentes
 
@@ -816,3 +828,4 @@ Pasos de un documento: la familia lo pide → secretaría lo prepara u observa �
 107. [El Peruano: proyecto para modificar el reglamento del Libro de Reclamaciones](https://elperuano.pe/noticia/300583-pcm-publica-proyecto-para-modificar-el-reglamento-del-libro-de-reclamaciones) (julio de 2026)
 108. [ANPD: Opinión Consultiva 39-2021-JUS/DGTAIPD, las notas como dato personal](https://www.gob.pe/institucion/anpd/informes-publicaciones/2196151-oc-n-39-2021-jus-dgtaipd-sobre-la-naturaleza-de-las-notas-como-dato-personal-y-las-condiciones-de-su-entrega)
 109. [web.dev: compartir archivos con el menú del teléfono](https://web.dev/articles/web-share)
+110. [El Peruano: registro de marca ante Indecopi](https://elperuano.pe/noticia/177417-registro-de-marca-guia-para-efectuar-el-tramite-ante-indecopi)

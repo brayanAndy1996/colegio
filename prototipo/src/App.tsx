@@ -35,6 +35,7 @@ import { AsistenciaColegio } from './screens/Asistencia'
 import { Carne, InicioAlumno } from './screens/Alumno'
 import { Comedor } from './screens/Comedor'
 import { Movilidad } from './screens/Movilidad'
+import { Logo } from './components/Logo'
 import { Puestos } from './screens/Puestos'
 import { Biblioteca } from './screens/Biblioteca'
 import { Inventario } from './screens/Inventario'
@@ -180,8 +181,8 @@ export default function App() {
   return (
     <div className="h-full lg:flex lg:items-center lg:justify-center lg:gap-14 lg:bg-lav-50 lg:p-6">
       <aside className="no-scrollbar hidden max-h-[calc(100dvh-48px)] w-[360px] shrink-0 overflow-y-auto lg:block">
-        <h1 className="text-[32px] font-extrabold leading-[1.05] tracking-tight">Colegio app</h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-muted">Versión de prueba. Lo que hace un perfil se ve en los demás: matricula a un alumno, toma asistencia o publica notas y entra con la otra cuenta.</p>
+        <h1><Logo grande /></h1>
+        <p className="mt-4 text-[15px] leading-relaxed text-muted">Versión de prueba. Lo que hace un perfil se ve en los demás: matricula a un alumno, toma asistencia o publica notas y entra con la otra cuenta.</p>
         <div className="mt-5 rounded-[28px] bg-lav-100 p-5"><PanelPrueba /></div>
       </aside>
       <div className="h-full lg:h-[min(844px,calc(100dvh-48px))] lg:w-[390px] lg:shrink-0 lg:rounded-[52px] lg:bg-ink lg:p-2.5 lg:shadow-[0_30px_80px_rgba(30,27,57,0.25)]">

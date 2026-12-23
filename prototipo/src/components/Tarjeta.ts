@@ -12,10 +12,11 @@ const PAPEL = ['#6c5ce7', '#ffb36b', '#45c992', '#5aa9f5', '#ff7a6b']
 
 const redondo = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => { c.beginPath(); c.roundRect(x, y, w, h, r) }
 /** Logo de nuestro software en cualquier tamaño. */
-export function logoSoftware(c: CanvasRenderingContext2D, x: number, y: number, t: number) {
+/** Con `solo`, el trazo sin el fondo: en la marca de agua, tan suave, el cuadro lo taparía. */
+function logoSoftware(c: CanvasRenderingContext2D, x: number, y: number, t: number, solo = false) {
   c.save(); c.translate(x, y); c.scale(t / 32, t / 32)
-  c.fillStyle = MARCA.color; redondo(c, 0, 0, 32, 32, MARCA.radio); c.fill()
-  for (const p of MARCA.trazos) { c.globalAlpha *= p.opacidad; c.fillStyle = p.color; c.fill(new Path2D(p.d)); c.globalAlpha /= p.opacidad }
+  if (!solo) { c.fillStyle = MARCA.color; redondo(c, 0, 0, 32, 32, MARCA.radio); c.fill() }
+  c.strokeStyle = solo ? MARCA.color : '#ffffff'; c.lineWidth = MARCA.grosor; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D(MARCA.trazo))
   c.restore()
 }
 const cargar = (src: string) => new Promise<HTMLImageElement | null>((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })
@@ -48,7 +49,7 @@ export async function dibujar(e: DatosTarjeta, formato: Formato): Promise<HTMLCa
   // Marca de agua: el logo y el nombre del software, repetidos y muy suaves
   const agua = (fuerza: number) => {
     c.save(); c.globalAlpha = fuerza; c.translate(w / 2, h / 2); c.rotate(-0.42); c.textBaseline = 'middle'
-    for (let f = -9; f <= 9; f++) for (let k = -4; k <= 4; k++) { const [x, y] = [k * 420 + (f % 2 ? 210 : 0), f * 150]; logoSoftware(c, x - 150, y - 24, 48); linea(c, MARCA.nombre, x - 88, y, 300, 40, 700, MARCA.color, 'left') }
+    for (let f = -9; f <= 9; f++) for (let k = -4; k <= 4; k++) { const [x, y] = [k * 420 + (f % 2 ? 210 : 0), f * 150]; logoSoftware(c, x - 164, y - 45, 64, true); linea(c, MARCA.nombre, x - 88, y, 300, 40, 700, MARCA.color, 'left') }
     c.restore()
   }
   agua(0.1)

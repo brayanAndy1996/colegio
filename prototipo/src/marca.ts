@@ -1,12 +1,11 @@
-// La marca de nuestro software. Aparece como marca de agua en lo que las familias comparten.
-// Para cambiarla: el nombre, y el dibujo en un cuadro de 32 por 32 (cada trazo con su color).
+// La marca de nuestro software. El colegio va primero: aquí solo se ve en el acceso, en el ícono y en lo que las familias comparten.
+// Para cambiarla: el nombre, y el dibujo en un cuadro de 32 por 32. public/favicon.svg lleva el mismo dibujo y una prueba revisa que coincidan.
 export const MARCA = {
-  nombre: 'Colegio app',
+  nombre: 'Veinte',
   color: '#6C5CE7',
-  /** Fondo redondeado y trazos del logo. Es el mismo dibujo de public/favicon.svg. */
+  /** Esquinas del fondo. */
   radio: 9,
-  trazos: [
-    { d: 'M16 7 6 12l10 5 10-5-10-5Z', color: '#ffffff', opacidad: 1 },
-    { d: 'M10 15v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5l-6 3-6-3Z', color: '#ffffff', opacidad: 0.85 },
-  ],
+  /** Un "20" de un solo trazo: la nota más alta. */
+  trazo: 'M6.3 12.2c0-2.7 1.5-4.5 3.7-4.5s3.7 1.6 3.7 3.9c0 2.9-2.2 5.3-7.3 11.8h15.3c2.7 0 4.3-3.3 4.3-7.85s-1.6-7.85-4.3-7.85-4.3 3.3-4.3 7.85 1.6 7.85 4.3 7.85',
+  grosor: 2.9,
 }
