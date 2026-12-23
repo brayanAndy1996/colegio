@@ -39,7 +39,7 @@ const casos = {
     await entrar('98100001'); await ir('tramites'); await boton(/Constancia de estudios/).click(); await campo('tr-m', 'Trámite de beca'); await boton('Solicitar').click(); await ve(/TR-2027-0415/)
     await boton('Registrar reclamo o queja').click(); await campo('lr-d', 'Me cobraron dos veces la movilidad.'); await campo('lr-p', 'Devolución'); await p.getByRole('dialog').getByRole('button', { name: 'Registrar', exact: true }).click(); await ve(/LR-2027-0016/)
     await entrar('99300001'); await ir('tramites'); await p.locator('div').filter({ hasText: /Mateo Huamán/ }).last().waitFor(); const tarjeta = p.locator('.rounded-\\[22px\\]').filter({ hasText: 'Mateo' }); await tarjeta.getByRole('button', { name: 'Emitir' }).click(); await ve('Documento emitido')
-    await entrar('99300002'); await ir('cobranza'); await boton(/LR-2027-0016/).click(); await boton('Enviar respuesta').click(); await ve('Escribe una respuesta completa'); await campo('lr-r', 'Revisamos su caso y devolveremos el cobro duplicado.'); await boton('Enviar respuesta').click(); await ve('Respuesta enviada')
+    await entrar('99300002'); await ir('cobranza'); await p.getByRole('radio', { name: /Reclamos/ }).click(); await boton(/LR-2027-0016/).click(); await boton('Enviar respuesta').click(); await ve('Escribe una respuesta completa'); await campo('lr-r', 'Revisamos su caso y devolveremos el cobro duplicado.'); await boton('Enviar respuesta').click(); await ve('Respuesta enviada')
     await entrar('98100001'); await ir('tramites'); await p.getByText('Constancia de estudios').nth(1).waitFor(); await ve(/respondido/)
   },
   async 'convivencia, SíseVe y tópico'({ entrar, ir, boton, ve, campo, p }) {
@@ -120,7 +120,7 @@ const casos = {
     await entrar('99300001'); await ir('admision'); await boton(/Abrir postulación de Amaru/).click(); await boton('Conforme').click(); await boton('Conforme').click(); await boton('Admitir sin cita').click(); await ve(/30 días después de que el colegio entregue/); if (await boton('Registrar pago en caja').isEnabled()) throw new Error('no debía cobrar'); await foto('espera-matricula')
     let d = { ...datosIniciales(), hoy: '2027-11-08' }; d = Q.confirmarSecciones(Q.medirGrado(d, 'norte', 'S1', { n: 2 })); for (const s of d.config.sedes) { d = Q.prepararHorario2028(d, s.id); const k = Q.clave2028(s.id); d = Q.guardarHorario2028(A.editarBorrador(d, k, { celdas: H.generar(Q.problema2028(d, s.id, d.borradores[k]), 400000) }), s.id, '99300002') }
     const costos = structuredClone(d.plan.costos); costos.pension.primaria = 510; costos.matricula.primaria = 500; d = Q.informarTodo(Q.editarPlan(Q.informarCostos(d, costos), { reglamento: 'r.pdf' })); const c = 'ADM-2028-0003'; for (const x of d.postulaciones.find((y) => y.codigo === c).docs) d = A.documento(d, c, x.id, 'validado', 'Nelly'); d = A.admitir(d, c, 'Nelly')
-    await p.evaluate((x) => localStorage.setItem('colegio-prueba-datos', x), JSON.stringify({ ...d, hoy: '2028-01-10' })); await entrar('99300001'); await ir('admision'); await p.getByRole('radio', { name: /En espera/ }).click(); await boton(/Abrir postulación de Amaru/).click(); await boton('Registrar pago en caja').click(); await ve(/1,500.00 \+ matrícula S\/ 500.00/); await p.getByRole('dialog').getByRole('button', { name: /^Registrar/ }).click(); await boton('Registrar matrícula').click(); await foto('matricula-2028'); await p.getByRole('button', { name: 'Matricular', exact: true }).click(); await ve(/MAT-2028-1700/)
+    await p.evaluate((x) => localStorage.setItem('colegio-prueba-datos', x), JSON.stringify(A.irADia(d, '2028-01-10'))); await entrar('99300001'); await ir('admision'); await p.getByRole('radio', { name: /En espera/ }).click(); await boton(/Abrir postulación de Amaru/).click(); await boton('Registrar pago en caja').click(); await ve(/1,500.00 \+ matrícula S\/ 500.00/); await boton('Abrir con S/ 200.00').click(); await p.getByRole('dialog').getByRole('button', { name: /^Registrar/ }).click(); await boton('Registrar matrícula').click(); await foto('matricula-2028'); await p.getByRole('button', { name: 'Matricular', exact: true }).click(); await ve(/MAT-2028-1700/)
   },
   async 'horario: reasignar una sección y detectar lo imposible'({ entrar, ir, boton, ve, p, foto }) {
     await entrar('99300002'); await ir('horarios'); await boton('Preparar un cambio').click(); await boton(/^22h Carlos Mendoza/).click()
@@ -141,12 +141,63 @@ const casos = {
     await entrar('99300002'); await ir('cierre'); await p.getByRole('radio', { name: /^IV/ }).click(); await ve('Situación final'); await foto('fin-de-anio'); await ve(/Los resultados se registran al terminar/)
     await saltar(p, '2028-02-14'); await entrar('99300002'); await ir('cierre'); await boton('Resultado').click(); for (const c of await p.getByRole('dialog').getByRole('textbox').all()) await c.fill('14'); await foto('recuperacion'); await boton('Registrar').click(); await ve('Resultado registrado'); await ve('Promovido')
   },
+  async 'pagos: factura, depósito con voucher y confirmación con el extracto'({ entrar, ir, boton, ve, campo, p, foto }) {
+    const dlg = p.getByRole('dialog')
+    await entrar('98100001'); await ir('pagos'); await boton('Pagar ahora').click(); await p.getByRole('radio', { name: 'Factura', exact: true }).click(); await campo('pg-ruc', '20000000002'); await ve(/último dígito no coincide/); await campo('pg-ruc', '20000000001'); await campo('pg-razon', 'Empresa de Prueba S.A.C.'); await foto('factura-hoja')
+    await dlg.getByRole('button', { name: /^Pagar/ }).click(); await ve('Factura F001-000121'); await boton('Ver boleta de Pensión de mayo').click(); await ve('CUATROCIENTOS OCHENTA CON 00/100 SOLES'); await foto('factura')
+    await p.keyboard.press('Escape'); await boton('Ya deposité').click(); await dlg.getByRole('button', { name: /Banco/ }).click(); await p.getByRole('option', { name: 'BBVA' }).click(); await campo('dp-op', '77001122'); await boton('Enviar').click(); await ve('Adjunta la foto del voucher')
+    await dlg.locator('input[type=file]').setInputFiles({ name: 'voucher.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('x') }); await foto('deposito'); await boton('Enviar').click(); await ve('Depósito en revisión'); await ve('Secretaría está revisando tu depósito.')
+    await entrar('99300001'); await ve('Depósitos por confirmar'); await ir('cobranza'); await p.getByRole('radio', { name: /Depósitos \(3\)/ }).click(); await ve('Llega al día siguiente')
+    await saltar(p, '2027-05-18'); await entrar('99300001'); await ve('Falta cerrar la caja del lun 17 may'); await ir('cobranza'); await p.getByRole('radio', { name: /Depósitos/ }).click()
+    const mio = p.locator('div.shadow-sm').filter({ hasText: 'Mateo Huamán' }); await mio.getByRole('button', { name: 'Confirmar' }).click(); await ve('Depósito confirmado')
+    await p.locator('div.shadow-sm').filter({ hasText: 'No figura' }).getByRole('button', { name: 'Observar' }).click(); await campo('dp-r', 'El número de operación no figura en el banco'); await boton('Enviar a la familia').click(); await ve('Observación enviada')
+    await entrar('98100001'); await ir('pagos'); await boton('Ver boleta de Pensión de junio').click(); await ve(/Depósito BBVA · op\. 77001122/)
+  },
+  async 'caja: cobrar, anular, devolver y cerrar con una diferencia'({ entrar, ir, boton, ve, campo, p, foto }) {
+    const dlg = p.getByRole('dialog'); const esperado = (t) => p.locator('#pantalla').getByText(t, { exact: true }).first().waitFor()
+    await entrar('99300001'); await ir('cobranza'); await esperado('S/ 620.00'); await p.getByPlaceholder(/Nombre, apellido/).fill('mateo huaman'); await p.getByRole('button', { name: /Mateo Huamán/ }).click()
+    await boton('Cobrar S/ 480.00').click(); await dlg.getByRole('button', { name: /^Registrar/ }).click(); await ve('Boleta B001-009001'); await ve(/Emisión simulada/); await foto('boleta'); await p.keyboard.press('Escape')
+    await boton('Ver boleta de Pensión de mayo').click(); await dlg.getByRole('button', { name: /Motivo/ }).click(); await p.getByRole('option', { name: 'Se cobró a otro alumno' }).click(); await foto('anular'); await boton('Anular cobro').click(); await ve('Nota de crédito BC01-000032')
+    await boton('Volver').click(); await ir('cobranza'); await esperado('S/ 620.00'); await ve(/Anulación: pensión de mayo/)
+    await boton('En efectivo').click(); await ve('Salió de la caja de hoy.'); await esperado('S/ 100.00')
+    await boton('Cerrar caja').click(); await campo('cj-c', '95.50'); await ve('S/ 4.50'); await dlg.getByRole('button', { name: 'Cerrar', exact: true }).click(); await ve(/Faltan S\/ 4\.50/); await campo('cj-m', 'Vuelto mal contado'); await foto('arqueo'); await dlg.getByRole('button', { name: 'Cerrar', exact: true }).click(); await ve('La caja está cerrada')
+    await p.getByPlaceholder(/Nombre, apellido/).fill('mateo huaman'); await p.getByRole('button', { name: /Mateo Huamán/ }).click(); await boton('Cobrar S/ 480.00').click(); await dlg.getByText('La caja está cerrada').waitFor(); await boton('Abrir con S/ 200.00').click(); await dlg.getByRole('button', { name: /^Registrar/ }).click(); await ve('Boleta B001-009002')
+    await entrar('99300002'); await ir('avisos'); await ve(/Caja con faltante de S\/ 4\.50/)
+  },
+  async 'acuerdo de pago: la familia lo pide, dirección aprueba y puede reservar 2028'({ entrar, ir, boton, ve, campo, p, foto }) {
+    await saltar(p, '2027-08-02'); await entrar('98100001'); await ir('pagos'); await ve('Tienes 3 pagos vencidos'); await boton(/Pedir un acuerdo de pago/).click(); await p.getByRole('dialog').getByRole('radio', { name: '4', exact: true }).click(); await boton('Enviar a dirección').click(); await ve('Cuéntanos por qué lo necesitas'); await campo('ac-m', 'Me redujeron las horas de trabajo'); await foto('acuerdo-pedir'); await boton('Enviar a dirección').click(); await ve('ACU-2027-0004. Dirección te responderá.')
+    await entrar('99300002'); await ve('Becas y acuerdos por responder'); await ir('cobranza'); await p.getByRole('radio', { name: /Solicitudes/ }).click(); await p.locator('div.shadow-sm').filter({ hasText: 'Mateo Huamán' }).getByRole('button', { name: 'Aprobar', exact: true }).click(); await ve('Acuerdo aprobado')
+    await entrar('98100001'); await ir('pagos'); await ve('Al día'); await ve('Acuerdo, cuota 1 de 4'); await boton(/Acuerdo de pago/).click(); await ve('ACU-2027-0004'); await foto('acuerdo-doc'); await p.keyboard.press('Escape'); await boton('Pagar ahora').click(); await p.getByRole('dialog').getByRole('button', { name: /^Pagar/ }).click(); await ve('Pago realizado')
+    // Mateo ya puede reservar 2028; sus hermanas todavía deben
+    await ir('matricula'); await boton('Continuar').click(); await ve(/Valentina y Sofía tienen pensiones vencidas/); await boton('Ir a Pagos').click(); await ve('Tienes 3 pagos vencidos')
+  },
+  async 'beca por orfandad: dirección pide un documento, aprueba y se devuelve lo pagado'({ entrar, ir, boton, ve, campo, p, foto }) {
+    const dlg = p.getByRole('dialog'); const archivo = (n) => ({ name: n, mimeType: 'application/pdf', buffer: Buffer.from('x') })
+    await entrar('98100001'); await ir('pagos'); await boton(/Pedir una beca/).click(); await campo('bc-f', '2027-04-10'); await campo('bc-m', 'Falleció el papá, que pagaba los estudios'); await dlg.locator('input[type=file]').setInputFiles(archivo('acta.pdf')); await boton('Enviar solicitud').click(); await ve('Falta la declaración jurada'); await dlg.getByText('Declaración jurada').click(); await foto('beca-pedir'); await boton('Enviar solicitud').click(); await ve(/BEC-2027-0005/)
+    await entrar('99300002'); await ir('cobranza'); await p.getByRole('radio', { name: /Solicitudes/ }).click(); await boton(/Mateo Huamán/).click(); await foto('beca-revisar'); await boton('Pedir documento').click(); await campo('so-r', 'El acta no se lee: envía una copia clara'); await boton('Enviar a la familia').click(); await ve('Pedido enviado')
+    await entrar('98100001'); await ir('pagos'); await ve('El acta no se lee: envía una copia clara'); await p.locator('#pantalla input[type=file]').setInputFiles(archivo('acta-clara.pdf')); await ve('Documento enviado')
+    await entrar('99300002'); await ir('cobranza'); await p.getByRole('radio', { name: /Solicitudes/ }).click(); await boton(/Mateo Huamán/).click(); await dlg.getByRole('button', { name: 'Aprobar', exact: true }).click(); await ve(/Resolución directoral RD-2027-042/); await foto('beca-resolucion')
+    await entrar('98100001'); await ir('pagos'); await ve('La beca cubre todo el año.'); await ve('Te devolveremos S/ 480.00'); await foto('beca-familia')
+    await entrar('99300001'); await ir('cobranza'); await p.locator('div.shadow-sm').filter({ hasText: 'Mateo Huamán' }).getByRole('button', { name: 'Por transferencia' }).click(); await ve('Devolución pagada'); await entrar('98100001'); await ir('pagos'); await ve('Te devolvimos S/ 480.00')
+  },
+  async 'seguimiento de la deuda, certificado retenido y traslado con liquidación'({ entrar, ir, boton, ve, campo, p, foto }) {
+    const tarjeta = p.locator('.rounded-\\[22px\\]').filter({ hasText: 'Mateo' })
+    await saltar(p, '2027-07-19'); await entrar('98100001'); await ir('tramites'); await boton(/Certificado de estudios/).click(); await ve(/se emite cuando pagues/); await campo('tr-m', 'Postulación a otro colegio'); await boton('Solicitar').click(); await ve(/TR-2027-0415/)
+    await entrar('99300001'); await ir('tramites'); await ve(/se puede retener este certificado/); await tarjeta.getByRole('button', { name: 'Emitir' }).click(); await ve(/retiene el certificado de los periodos no pagados/)
+    await ir('alumnos'); await p.getByPlaceholder(/Nombre, apellido/).fill('mateo huaman'); await boton(/Huamán Quispe, Mateo/).click(); await p.getByRole('tab', { name: 'Matrícula' }).click(); await boton('Ver cuenta y pagos').click(); await ve('Vencido hace 49 días'); await boton('Enviar carta').click(); await boton('Ver carta').click(); await ve(/no dependen de este pago/); await foto('carta'); await p.keyboard.press('Escape')
+    await boton('Enviar carta').click(); await p.getByRole('dialog').getByRole('button', { name: 'Enviar', exact: true }).click(); await ve('Carta enviada'); await boton('Anotar llamada').click(); await campo('ge-t', 'Pagará el viernes 23'); await boton('Guardar').click(); await ve('Pagará el viernes 23'); await foto('cuenta')
+    await entrar('98100001'); await ir('tramites'); await boton(/Traslado a otro colegio/).click(); await ve('Liquidación si sale hoy'); await campo('tr-m', 'I.E. Los Cedros'); await foto('traslado'); await boton('Solicitar').click(); await ve(/TR-2027-0416/)
+    await entrar('99300001'); await ir('tramites'); await tarjeta.getByRole('button', { name: 'Registrar salida' }).click(); await ve('Queda por pagar'); await foto('liquidacion'); await p.getByRole('dialog').getByRole('button', { name: 'Registrar salida' }).click(); await ve('Traslado registrado')
+    await entrar('98100001'); await ir('pagos'); await ve('Liquidación por traslado'); await boton(/Liquidación por traslado/).click(); await ve(/No impide el traslado/); await foto('liquidacion-familia')
+  },
 }
 /** Cambia la fecha de la prueba, como lo hace el panel. */
 async function saltar(p, hoy) {
   const { datosIniciales } = await import('../src/dominio/inicio.ts')
   if (p.url() === 'about:blank') await p.goto(URL)
-  await p.evaluate(([x, h]) => { const k = 'colegio-prueba-datos'; const d = JSON.parse(localStorage.getItem(k) ?? x); d.hoy = h; localStorage.setItem(k, JSON.stringify(d)) }, [JSON.stringify(datosIniciales()), hoy])
+  const { irADia } = await import('../src/dominio/acciones.ts')
+  const antes = await p.evaluate(() => localStorage.getItem('colegio-prueba-datos'))
+  await p.evaluate((x) => localStorage.setItem('colegio-prueba-datos', x), JSON.stringify(irADia(antes ? JSON.parse(antes) : datosIniciales(), hoy)))
 }
 ;(async () => {
   const b = await chromium.launch()

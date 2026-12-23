@@ -5,10 +5,11 @@ import { useApp, type Ruta } from '../store'
 import { diaSemana, esLectivo, fechaCorta, fechaLarga, fechaMedia, mayus, miles, sumarDias } from '../dominio/base'
 import { NIVELES, NIVEL_NOMBRE } from '../dominio/catalogo'
 import { tablero } from '../dominio/cierre'
+import { pendientes } from '../dominio/pagos'
 import { FECHAS_2028, alertas, alumnosDe2027, asistenciaGrupo, cobranza, dondeEstudia, gradoDe, nombreCorto, nombrePeriodo, periodoEnCierre, plazo, seccionPor } from '../dominio/reglas'
 import type { Sede } from '../dominio/tipos'
 import { IlusSede } from '../components/Ilustraciones'
-import { AccionTarjeta, Anillo, Campo, Elegir, Encabezado, Fila, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
+import { AccionTarjeta, Anillo, Campo, Elegir, Encabezado, Fila, Interruptor, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
 import { Nomina } from './Secretaria'
 
 export function InicioDireccion() {
@@ -31,6 +32,8 @@ export function InicioDireccion() {
   const rec = d.reclamos.filter((r) => r.estado === 'pendiente').sort((a, b) => a.limite.localeCompare(b.limite))
   const perm = d.permisos.filter((p) => p.estado === 'pendiente').length
   const rect = d.rectificaciones.filter((r) => r.estado === 'pendiente').length
+  const pagos = pendientes(d)
+  const solicitudes = esPrivada ? pagos.becas.length + pagos.acuerdos.length : 0
   const enCierre = periodoEnCierre(d)
   const cierre = useMemo(() => (enCierre === null ? null : tablero(d, enCierre, sede)), [d, enCierre, sede])
   // Desde octubre recuerda el plazo de la Ley 32562
@@ -56,10 +59,11 @@ export function InicioDireccion() {
           <button key={t} type="button" onClick={() => ir(r)} className="rounded-[22px] bg-white p-3.5 text-left shadow-sm"><span className={`flex size-9 items-center justify-center rounded-xl ${c}`}><I className="size-4.5" aria-hidden="true" /></span><p className="mt-2 text-xl font-extrabold tabular">{v}</p><p className="text-xs font-semibold text-muted">{t}</p></button>
         ))}
       </div>
-      {(rec.length > 0 && esPrivada) || perm > 0 || rect > 0 || abierto || plan ? (
+      {(rec.length > 0 && esPrivada) || perm > 0 || rect > 0 || abierto || plan || solicitudes > 0 ? (
         <><Titulo>Pendientes de dirección</Titulo><div className="flex flex-col gap-2">
           {abierto && <Fila icono={<FileCheck2 className="size-5" />} color="bg-mint-100 text-mint-700" titulo={`Cierre del ${nombrePeriodo(d, enCierre!)}`} detalle={`${cierre!.entregados} de ${cierre!.registros} registros · ${cierre!.listas.length} secciones listas`} onPress={() => ir('cierre')} />}
           {plan && <Fila icono={<CalendarRange className="size-5" />} color="bg-peach-100 text-peach-700" titulo="Costos 2028 por informar" detalle={d.hoy > FECHAS_2028.costos ? 'El plazo ya venció' : `Hasta el ${fechaMedia(FECHAS_2028.costos)}`} onPress={() => ir('plan', 'informacion')} />}
+          {solicitudes > 0 && <Fila icono={solicitudes} color="bg-rose-100 text-rose-700" titulo="Becas y acuerdos por responder" onPress={() => ir('cobranza', 'solicitudes')} />}
           {rect > 0 && <Fila icono={rect} titulo="Rectificaciones de notas por aprobar" onPress={() => ir('cierre')} />}
           {esPrivada && rec.slice(0, 2).map((r) => <Fila key={r.codigo} icono={<ShieldAlert className="size-5" />} color="bg-peach-100 text-peach-700" titulo={mayus(`${r.tipo} ${r.codigo}`)} detalle={`Responder: ${plazo(d.hoy, r.limite)}`} onPress={() => ir('cobranza', r.codigo)} />)}
           {perm > 0 && <Fila icono={perm} titulo="Permisos del personal por aprobar" onPress={() => ir('personal')} />}
@@ -117,12 +121,18 @@ export function Configuracion() {
       </section>
       {esPrivada && (
         <section className={caja}>
-          <p className="text-base font-bold">Costos</p><p className="text-sm text-muted">La matrícula cuesta lo mismo que una pensión: por ley no puede superarla.</p>
+          <p className="text-base font-bold">Costos 2027</p><p className="text-sm text-muted">Cámbialos para simular tu colegio. En uno real ya no se mueven durante el año: se informan antes de la matrícula. La matrícula cuesta igual que una pensión, el máximo legal.</p>
           <div className="mt-3 grid grid-cols-2 gap-3">
             {NIVELES.map((n) => <Campo key={n} id={`pen-${n}`} label={`Pensión ${NIVEL_NOMBRE[n].toLowerCase()}`} modo="numeric" valor={pen[n]} onChange={(v) => setPen({ ...pen, [n]: num(v) })} error={mal(pen[n])} />)}
             <Campo id="pen-i" label="Cuota de ingreso" modo="numeric" valor={pen.ingreso} onChange={(v) => setPen({ ...pen, ingreso: num(v) })} />
           </div>
           <Button className="mt-3" variant="secondary" fullWidth isDisabled={NIVELES.some((n) => mal(pen[n]))} onPress={() => { configurar({ pension: { inicial: +pen.inicial, primaria: +pen.primaria, secundaria: +pen.secundaria }, cuotaIngreso: +pen.ingreso }); toast.success('Costos actualizados', { description: 'Se aplican a las cuotas que aún no se pagan.' }) }}>Guardar costos</Button>
+          <p className="mt-6 text-base font-bold">Cobranza</p><p className="text-sm text-muted">Solo vale lo que se informó por escrito antes de la matrícula.</p>
+          <div className="mt-3 flex flex-col gap-4">
+            <Interruptor titulo="Interés legal por atraso" descripcion="1.99% al año: S/ 0.79 al mes por una pensión de S/ 480. No se cobran moras fijas" isSelected={c.cobranza.interes} onChange={(v) => configurar({ cobranza: { ...c.cobranza, interes: v } })} />
+            <Interruptor titulo="Retener certificados" descripcion="Solo los de periodos no pagados. Nunca libretas ni constancias" isSelected={c.cobranza.retiene} onChange={(v) => configurar({ cobranza: { ...c.cobranza, retiene: v } })} />
+            <Elegir label="Cuotas máximas en un acuerdo" valor={String(c.cobranza.partes)} onChange={(v) => configurar({ cobranza: { ...c.cobranza, partes: +v } })} opciones={[2, 3, 4, 5, 6].map((n) => ({ id: String(n), t: String(n) }))} />
+          </div>
         </section>
       )}
       <section className={caja}>

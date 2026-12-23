@@ -13,6 +13,7 @@ import {
   nombrePeriodo, notaArea, notaDe, periodos, promedio, racha, resumenAsistencia, siguienteDe, situacionDe, tareasDe, ultimoCerrado, versionLibreta,
 } from '../dominio/reglas'
 import type { EstadoAsistencia } from '../dominio/tipos'
+import { CuentaCerrada } from './Pagos'
 import { Documento, type Doc } from '../components/Documentos'
 import { IlusDiana, IlusFamilia } from '../components/Ilustraciones'
 import { Anillo, Archivo, Campo, Encabezado, EtiquetaEstado, Fila, Hoja, LITERAL, Nota, Pantalla, Pastillas, SelectorHijo, TONO, Titulo, Vacio } from '../components/ui'
@@ -42,7 +43,8 @@ export function InicioFamilia() {
     return (
       <Pantalla encabezado={<Encabezado />}>
         {saludo}
-        <div className="mb-3 flex items-center gap-3 rounded-[28px] bg-lav-100 p-5"><div className="flex-1"><p className="text-xl font-extrabold leading-tight">Te damos la bienvenida</p><p className="mt-1 text-sm text-muted">Cuando se complete la matrícula verás aquí la asistencia, las notas y los pagos.</p></div><IlusFamilia className="h-24 w-24 shrink-0" /></div>
+        <CuentaCerrada />
+        {post.length > 0 && <div className="mb-3 flex items-center gap-3 rounded-[28px] bg-lav-100 p-5"><div className="flex-1"><p className="text-xl font-extrabold leading-tight">Te damos la bienvenida</p><p className="mt-1 text-sm text-muted">Cuando se complete la matrícula verás aquí la asistencia, las notas y los pagos.</p></div><IlusFamilia className="h-24 w-24 shrink-0" /></div>}
         <div className="flex flex-col gap-2">{postulaciones}</div>
       </Pantalla>
     )

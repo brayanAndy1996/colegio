@@ -299,6 +299,7 @@ function Informacion() {
           <Campo id="i-r" label="Resolución de autorización" valor={p.resolucion} onChange={(v) => hacer((x) => P.editarPlan(x, { resolucion: v }))} />
           {esPrivada && <Campo id="i-p" label="Promotor" valor={p.promotor} onChange={(v) => hacer((x) => P.editarPlan(x, { promotor: v }))} />}
           {esPrivada && <Interruptor titulo="Retiene certificados por deuda" descripcion="Solo de los periodos no pagados. Hay que avisarlo antes" isSelected={p.retiene} onChange={(v) => hacer((x) => P.editarPlan(x, { retiene: v }))} />}
+          {esPrivada && <Interruptor titulo="Cobra interés legal por atraso" descripcion="Si no se informa, no se puede cobrar" isSelected={p.interes} onChange={(v) => hacer((x) => P.editarPlan(x, { interes: v }))} />}
         </fieldset>
       </div>
       <Titulo>{esPrivada ? 'Lo que pide la Ley 32562' : 'Lista de control'}</Titulo>

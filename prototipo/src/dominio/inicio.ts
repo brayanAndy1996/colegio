@@ -2,14 +2,14 @@
 import { sumarHabiles } from './base.ts'
 import { CONFIG_BASE } from './catalogo.ts'
 import { EJEMPLO, MATEO, ROSA, SOFIA, VALENTINA } from './poblacion.ts'
-import { documentosPara, notaDe } from './reglas.ts'
-import type { Apoderado, Datos, GradoId, Postulacion, Tarea } from './tipos.ts'
+import { alumnosDe2027, cobranza, cuotas, documentosPara, gradoDe, nombreCorto, notaDe, vencidas, type Moroso } from './reglas.ts'
+import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, GradoId, Postulacion, Tarea } from './tipos.ts'
 
 /** Un alumno de ejemplo de esa sección. */
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 8
+export const VERSION = 9
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}` })
@@ -31,7 +31,7 @@ export function datosIniciales(): Datos {
     version: VERSION,
     hoy: HOY_INICIAL,
     config: structuredClone(CONFIG_BASE),
-    corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1 },
+    corr: { adm: 7, mat: 1700, bol: 9001, tra: 415, rec: 16, rat: 1, fac: 121, nc: 32, bec: 5, acu: 4, dev: 8, res: 42 },
     alumnos: [],
     cambios: {},
     apoderados: {},
@@ -70,7 +70,7 @@ export function datosIniciales(): Datos {
     plan: {
       secciones: {}, nuevos: {}, modo: 'mantener', mover: {}, bajas: [], contratados: [],
       costos: { pension: { ...CONFIG_BASE.pension }, matricula: { ...CONFIG_BASE.pension }, ingreso: CONFIG_BASE.cuotaIngreso },
-      retiene: false, reglamento: '', servicios: 'Tutoría, tópico y biblioteca', resolucion: 'R.D. N.° 0000-0000 (ejemplo)', promotor: 'Promotora Amanecer S.A.C. (ejemplo)', matricula: '2028-01-10',
+      retiene: true, interes: true, reglamento: '', servicios: 'Tutoría, tópico y biblioteca', resolucion: 'R.D. N.° 0000-0000 (ejemplo)', promotor: 'Promotora Amanecer S.A.C. (ejemplo)', matricula: '2028-01-10',
     },
     tareas: [
       t('t1', 'P4-A', 'Matemática', '99200001', 'Fracciones homogéneas', 'Resolver los ejercicios 1 al 12 de la página 48 del cuaderno de trabajo y explicar el ejercicio 12 con un dibujo.', '14', '18'),
@@ -93,6 +93,15 @@ export function datosIniciales(): Datos {
       [`t11|${SOFIA}`]: { fecha: '2027-05-13', archivo: 'podcast.mp3' },
     },
     pagos: {},
+    anulados: {},
+    becas: [],
+    acuerdos: [],
+    depositos: [],
+    notasCredito: [],
+    devoluciones: [],
+    cajas: [],
+    cobros: [],
+    gestiones: [],
     recordatorios: {},
     comunicados: [
       { id: 'c1', de: '99200001', cargo: 'Carlos Mendoza, tutor de 4.° A', para: { tipo: 'seccion', id: 'central-P4-A' }, tipo: 'autorizacion', titulo: 'Visita al museo de sitio', cuerpo: 'El viernes 28 de mayo visitaremos un museo de sitio, de 8:30 a. m. a 12:30 p. m. El traslado es en bus contratado por el colegio. Necesitamos su autorización firmada para que su hijo participe.', fecha: '2027-05-17', hora: '7:12 a. m.', limite: '2027-05-26' },
@@ -153,5 +162,58 @@ export function datosIniciales(): Datos {
   const al = de('central-P4-B', 5)
   const nota = notaDe(d, al, 0, 'Matemática', 1)!.v as number
   d.rectificaciones = [{ id: 'rc1', alumno: al.id, per: 0, area: 'Matemática', comp: 1, de: nota, a: Math.min(20, nota + 2), motivo: 'Faltó sumar la práctica calificada del 28 de abril, que rindió después por salud.', sustento: 'practica-28-abril.pdf', pide: '99200001', fecha: '2027-05-14', estado: 'pendiente' }]
-  return d
+  return conPagos(d)
+}
+
+/** Casos de pagos y cobranza para que cada pantalla tenga algo que atender. */
+function conPagos(d: Datos): Datos {
+  const deben = cobranza(d, alumnosDe2027(d)).morosos.filter((x) => x.a.apoderado !== ROSA.dni)
+  const con = (ids: string) => deben.filter((x) => vencidas(d, x.a).map((c) => c.id).join() === ids)
+  const [dos, uno] = [con('p03,p04'), con('p04')]
+  const [a1, a2] = dos
+  const [d1, d2] = uno
+  const total = (x: Moroso) => Math.round((x.monto + x.interes) * 100) / 100
+  const conceptos = (x: Moroso) => vencidas(d, x.a).map((c) => c.concepto)
+  const acuerdo = (id: string, x: Moroso, vence: string[], extra: Partial<Acuerdo>): Acuerdo => {
+    const parte = Math.floor((total(x) / vence.length) * 100) / 100
+    return {
+      id, alumno: x.a.id, cuotas: ['p03', 'p04'], conceptos: conceptos(x), capital: x.monto, interes: x.interes, motivo: '', pide: x.a.apoderado, fecha: '2027-05-14', estado: 'pendiente',
+      partes: vence.map((v, i) => ({ vence: v, monto: i < vence.length - 1 ? parte : Math.round((total(x) - parte * (vence.length - 1)) * 100) / 100 })), ...extra,
+    }
+  }
+  const beca = (id: string, a: Alumno, extra: Partial<Beca>): Beca => ({ id, alumno: a.id, tipo: 'economica', pct: 50, desde: '2027-05-01', estado: 'pendiente', motivo: '', sustento: '', pide: a.apoderado, fecha: '2027-05-13', limite: sumarHabiles('2027-05-13', 10), ...extra })
+  const acuerdos = [
+    acuerdo('ACU-2027-0003', a2, ['2027-05-24', '2027-06-24'], { motivo: 'Me redujeron las horas de trabajo en abril.' }),
+    acuerdo('ACU-2027-0002', a1, ['2027-05-10', '2027-06-10', '2027-07-12'], { estado: 'aprobado', fecha: '2027-05-04', resuelto: '2027-05-05', motivo: 'Tuve un gasto de salud en marzo.' }),
+  ]
+  const dobl = de('central-S3-B', 6)
+  const [c1, c2] = alumnosDe2027(d).filter((a) => a.apoderado !== ROSA.dni && cuotas(d, a).find((c) => c.id === 'p05')?.estado === 'pendiente' && !vencidas(d, a).length)
+  const cobro = (n: number, a: Alumno, hora: string, medio: string): Cobro => ({ id: `cb${n}`, fecha: HOY_INICIAL, hora, quien: nombreCorto(a), alumno: a.id, cuota: 'p05', detalle: 'Pensión de mayo', medio, comprobante: `B001-00${8998 + n}`, monto: d.config.pension[gradoDe(d, a).nivel], caja: 'cj2' })
+  const cobros = [cobro(2, c2, '8:40 a. m.', 'Yape'), cobro(1, c1, '8:15 a. m.', 'Efectivo')]
+  return {
+    ...d, acuerdos, cobros,
+    pagos: {
+      [`${a1.a.id}|ACU-2027-0002-1`]: { fecha: '2027-05-10', medio: 'Yape', boleta: 'B001-008997', monto: acuerdos[1].partes[0].monto },
+      ...Object.fromEntries(cobros.map((c) => [`${c.alumno}|p05`, { fecha: c.fecha, medio: c.medio, boleta: c.comprobante, monto: c.monto }])),
+    },
+    becas: [
+      beca('BEC-2027-0004', de('central-S4-A', 6), { tipo: 'orfandad', pct: 100, desde: '2027-04-18', jurada: true, sustento: 'acta-de-defuncion.pdf', motivo: 'Falleció el padre, que pagaba los estudios.' }),
+      beca('BEC-2027-0003', de('norte-P4-A', 3), { fecha: '2027-05-12', sustento: 'carta-de-cese.pdf', motivo: 'La mamá perdió su trabajo en abril.' }),
+      beca('BEC-2027-0001', de('central-P3-A', 4), { estado: 'aprobada', desde: '2027-03-01', hasta: '2027-12-31', fecha: '2027-02-10', resuelta: '2027-02-18', resolucion: 'RD-2027-018', sustento: 'informe-social.pdf', motivo: 'Situación económica evaluada por el colegio.' }),
+    ],
+    depositos: [
+      { id: 'dp1', alumno: d1.a.id, cuotas: ['p04'], conceptos: conceptos(d1), monto: d1.monto, banco: 'BCP', op: '004512887', fecha: '2027-05-14', archivo: 'voucher-bcp.jpg', enviado: '2027-05-14', estado: 'por confirmar' },
+      { id: 'dp2', alumno: d2.a.id, cuotas: ['p04'], conceptos: conceptos(d2), monto: d2.monto, banco: 'Interbank', op: '881204', fecha: '2027-05-13', archivo: 'captura.jpg', enviado: '2027-05-15', estado: 'por confirmar', noFigura: true },
+    ],
+    notasCredito: [{ numero: 'BC01-000031', boleta: 'B001-007742', alumno: dobl.id, concepto: 'Pensión de abril', monto: 520, motivo: 'Se cobró dos veces', fecha: '2027-05-12', por: 'Nelly Cáceres' }],
+    devoluciones: [{ id: 'DEV-2027-0007', alumno: dobl.id, para: dobl.apoderado, concepto: 'Devolución por pago anulado', filas: [['Pensión de abril, B001-007742', 520]], monto: 520, fecha: '2027-05-12', limite: '2027-05-19', estado: 'por pagar' }],
+    cajas: [
+      { id: 'cj2', fecha: HOY_INICIAL, por: 'Nelly Cáceres', abre: '7:45 a. m.', inicial: 200 },
+      { id: 'cj1', fecha: '2027-05-14', por: 'Nelly Cáceres', abre: '7:50 a. m.', inicial: 200, cierra: '4:35 p. m.', esperado: 1640, contado: 1640 },
+    ],
+    gestiones: deben.filter((x) => x.dias > 40 && ![a1, a2, d1, d2].includes(x)).slice(0, 6).flatMap((x, i): GestionCobro[] => [
+      ...(i % 2 ? [] : [{ id: `ge${i}b`, alumno: x.a.id, tipo: 'llamada' as const, fecha: '2027-05-11', texto: 'Pagará a fin de mes, cuando cobre.', por: 'Nelly Cáceres' }]),
+      { id: `ge${i}a`, alumno: x.a.id, tipo: 'recordatorio', fecha: '2027-05-05', texto: 'Por la app', por: 'Nelly Cáceres' },
+    ]),
+  }
 }

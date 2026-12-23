@@ -1,14 +1,15 @@
 // Acciones: reciben los datos, aplican la regla y devuelven los datos nuevos.
 // Ninguna modifica lo recibido. Si algo no se puede hacer, lanzan un Error con el motivo.
-import { diaSemana, esLectivo, fechaMedia, relativa, sumarDias, sumarHabiles, titulo } from './base.ts'
+import { centavos, diaSemana, diasEntre, enumerar, esLectivo, fechaMedia, relativa, soles, sumarDias, sumarHabiles, titulo, validar as formato } from './base.ts'
 import { AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, LIBRE_BASE, empleado } from './catalogo.ts'
 import { REGLAS_BASE, conHorario, revisarCuadro, validar } from './horario.ts'
+import { ROSA } from './poblacion.ts'
 import {
-  NE, alumnoPor, apoderadoPor, cierreDe, cuotas, destinatarios, dniOcupado, documentosPara, dondeEstudia, entregaDe, esBaja, escalaDe, hayVacante, lista, marcaDe, matriculaAbierta, nombrePeriodo, periodos, registroDe,
-  nombreCorto, perfilesDe, problemaDe, puedeEvaluarse, revisarGrado, seccionPor, secciones2028, tarifa, vacantesSeccion, versionHorario,
+  NE, aPagar, alumnoPor, apoderadoPor, certificadoRetenido, cierreDe, cuotas, depositosDe, destinatarios, dniOcupado, documentosPara, dondeEstudia, entregaDe, esBaja, escalaDe, hayVacante, lista, marcaDe, matriculaAbierta, nombrePeriodo, periodos, registroDe,
+  hijosDe, interesAl, liquidacionDe, nombreCorto, pausaCobro, perfilesDe, porPagar, problemaDe, puedeEvaluarse, revisarGrado, seccionPor, secciones2028, tarifa, vacantesSeccion, versionHorario,
 } from './reglas.ts'
 import type {
-  Alumno, Apoderado, Atencion, Audiencia, BorradorHorario, Comunicado, Datos, EstadoDoc, Incidencia, Marca, NotaReg, Postulacion, Reclamo, Tarea, Tramite, VersionHorario,
+  Alumno, Apoderado, Atencion, Audiencia, BorradorHorario, Caja, Cobro, Comunicado, Cuota, Datos, Devolucion, NotaCredito, EstadoDoc, Incidencia, Marca, NotaReg, Postulacion, Reclamo, Tarea, Tramite, VersionHorario,
 } from './tipos.ts'
 
 export function horaActual() {
@@ -107,15 +108,19 @@ export function cerrarPost(d: Datos, codigo: string, etapa: 'espera' | 'no-admit
   const r = cambiarPost(d, codigo, { etapa, motivo }, quien, `${etapa === 'espera' ? 'Pasó a lista de espera' : etapa === 'desistida' ? 'La familia desistió' : 'No admitido'}: ${motivo}`)
   return avisar(r, p.apoderado.dni, etapa === 'espera' ? 'Estás en lista de espera' : 'Tu postulación se cerró', `${nombreCorto(p.alumno)} · ${motivo}`, { ruta: 'seguimiento', canal: 'correo' })
 }
-export function pagarAdmision(d: Datos, codigo: string, medio: string): [Datos, string[]] {
+export function pagarAdmision(d: Datos, codigo: string, medio: string, enCaja = false): [Datos, string[]] {
   const p = post(d, codigo)
   if (p.etapa !== 'admitida') falla('Esta postulación no tiene un pago pendiente')
   const m = matriculaAbierta(d, p.anio)
   if (!m.abierta) falla(m.motivo)
   const t = tarifa(d, GRADO[p.grado].nivel, p.anio)
   const boletas = [0, 1].map((k) => `B001-${String(d.corr.bol + k).padStart(6, '0')}`)
-  let r = cambiarPost({ ...d, corr: { ...d.corr, bol: d.corr.bol + 2 } }, codigo,
-    { etapa: 'pagada', pago: { medio, fecha: d.hoy, boletas, total: t.ingreso + t.matricula } }, 'Familia', `Pagó cuota de ingreso y matrícula con ${medio}`)
+  const caja = enCaja || medio === 'Efectivo' ? cajaPara(d, medio, [t.ingreso, t.matricula]) : undefined
+  const quienPaga = nombreCorto(p.alumno)
+  let r = [['Cuota de ingreso', t.ingreso], [`Matrícula ${p.anio}`, t.matricula]].reduce((x, [detalle, monto], k) =>
+    anotarCobro(x, { quien: quienPaga, alumno: p.alumno.dni, cuota: k ? 'mat' : 'ing', detalle: String(detalle), medio, comprobante: boletas[k], monto: Number(monto), caja: caja?.id }), { ...d, corr: { ...d.corr, bol: d.corr.bol + 2 } } as Datos)
+  r = cambiarPost(r, codigo,
+    { etapa: 'pagada', pago: { medio, fecha: d.hoy, boletas, total: t.ingreso + t.matricula } }, enCaja ? 'Caja' : 'Familia', `Pagó cuota de ingreso y matrícula con ${medio}`)
   r = avisar(r, SECRETARIA, 'Matrícula por registrar', `${nombreCorto(p.alumno)} · ${GRADO[p.grado].nombre} ya pagó`, { ruta: 'admision' })
   return [r, boletas]
 }
@@ -285,29 +290,114 @@ export function calificarTarea(d: Datos, tarea: string, alumno: string, nota: nu
 }
 
 // ---------- Pagos ----------
-export function pagarCuotas(d: Datos, alumno: string, ids: string[], medio: string): [Datos, string[]] {
-  const a = alumnoPor(d, alumno)!
+/** Desde este monto, un concepto no se puede cobrar en efectivo (Ley 28194). */
+export const TOPE_EFECTIVO = 2000
+export const cajaAbierta = (d: Datos): Caja | undefined => d.cajas.find((c) => !c.cierra)
+/** Efectivo que debería haber en la caja. */
+export const efectivoEn = (d: Datos, c: Caja) => centavos(d.cobros.filter((x) => x.caja === c.id && x.medio === 'Efectivo').reduce((n, x) => n + x.monto, c.inicial))
+/** Caja en la que entra o sale dinero. El efectivo exige que esté abierta hoy. */
+function cajaPara(d: Datos, medio: string, montos: number[]): Caja {
+  const c = cajaAbierta(d)
+  if (!c) return falla('Primero abre la caja del día')
+  if (c.fecha < d.hoy) return falla(`Primero cierra la caja del ${fechaMedia(c.fecha)}`)
+  if (medio === 'Efectivo' && montos.some((m) => m >= TOPE_EFECTIVO)) return falla(`Desde ${soles(TOPE_EFECTIVO)} no se cobra en efectivo: usa tarjeta, Yape o depósito`)
+  return c
+}
+export const anotarCobro = (d: Datos, c: Omit<Cobro, 'id' | 'fecha' | 'hora'>): Datos => ({ ...d, cobros: [{ ...c, id: nuevoId('cb'), fecha: d.hoy, hora: horaActual() }, ...d.cobros] })
+export { cajaPara }
+
+/** Se paga en orden de vencimiento: para adelantar un mes hay que incluir los anteriores. */
+export function revisarPago(d: Datos, a: Alumno, ids: string[], sinDeposito = false): Cuota[] {
+  if (!ids.length) falla('Elige qué pagar')
   const cs = cuotas(d, a)
-  const primera = cs.find((c) => !c.pago)
-  if (primera && !ids.includes(primera.id)) falla(`Primero paga ${primera.concepto.toLowerCase()}`)
-  const pagos = { ...d.pagos }
-  const boletas = ids.map((id, k) => {
-    const c = cs.find((x) => x.id === id)!
+  const elegidas = ids.map((id) => {
+    const c = cs.find((x) => x.id === id) ?? falla('Esa cuota ya no existe')
     if (c.pago) falla(`${c.concepto} ya está pagada`)
-    const boleta = `B001-${String(d.corr.bol + k).padStart(6, '0')}`
-    pagos[`${alumno}|${id}`] = { fecha: d.hoy, medio, boleta, monto: c.monto }
+    if (c.estado === 'cubierto') falla(`${c.concepto} está cubierta por la beca`)
+    if (c.estado === 'acuerdo') falla(`${c.concepto} se paga dentro del acuerdo`)
+    return c
+  })
+  const antes = porPagar(cs).slice(0, ids.length).find((c) => !ids.includes(c.id))
+  if (antes) falla(`Primero paga ${antes.concepto.toLowerCase()}`)
+  if (!sinDeposito && depositosDe(d, a.id).some((x) => x.estado === 'por confirmar' && x.cuotas.some((c) => ids.includes(c)))) falla('Hay un depósito por confirmar para esa cuota')
+  return elegidas
+}
+/** `al`: día en que se depositó, para no cobrar interés por lo que tarda la confirmación. */
+export interface OpcionesPago { caja?: boolean; ruc?: string; razon?: string; op?: string; al?: string; deposito?: boolean }
+export function pagarCuotas(d: Datos, alumno: string, ids: string[], medio: string, o: OpcionesPago = {}): [Datos, string[]] {
+  const a = alumnoPor(d, alumno)!
+  const cs = revisarPago(d, a, ids, o.deposito)
+  const factura = o.ruc !== undefined
+  if (factura) { const e = formato.ruc(o.ruc!); if (e) falla(e); if ((o.razon ?? '').trim().length < 3) falla('Escribe la razón social') }
+  const caja = o.caja || medio === 'Efectivo' ? cajaPara(d, medio, cs.map(aPagar)) : undefined
+  let r: Datos = { ...d, pagos: { ...d.pagos } }
+  const comprobantes = cs.map((c, k) => {
+    const boleta = factura ? `F001-${String(d.corr.fac + k).padStart(6, '0')}` : `B001-${String(d.corr.bol + k).padStart(6, '0')}`
+    const interes = o.al ? interesAl(d, c, o.al) : c.interes
+    r.pagos[`${alumno}|${c.id}`] = { fecha: d.hoy, medio, boleta, monto: c.monto, ...(interes ? { interes } : {}), ...(o.op ? { op: o.op } : {}), ...(factura ? { ruc: o.ruc, razon: o.razon!.trim() } : {}) }
+    r = anotarCobro(r, { quien: nombreCorto(a), alumno, cuota: c.id, detalle: c.concepto, medio, comprobante: boleta, monto: centavos(c.monto + interes), caja: caja?.id })
     return boleta
   })
-  return [avisar({ ...d, pagos, corr: { ...d.corr, bol: d.corr.bol + ids.length } }, a.apoderado, 'Pago recibido', `${a.nombres} · boleta ${boletas.join(', ')}`, { ruta: 'pagos', alumno, canal: 'correo' }), boletas]
+  r = { ...r, corr: { ...r.corr, [factura ? 'fac' : 'bol']: d.corr[factura ? 'fac' : 'bol'] + ids.length } }
+  r = avisar(r, a.apoderado, 'Pago recibido', `${a.nombres} · ${factura ? 'factura' : 'boleta'} ${comprobantes.join(', ')}`, { ruta: 'pagos', alumno, canal: 'correo' })
+  const quedan = cuotas(r, a)
+  if (cs.some((c) => c.id.startsWith('ACU')) && !quedan.some((c) => c.id.startsWith('ACU') && !c.pago)) r = avisar(r, a.apoderado, 'Acuerdo cumplido', `Terminaste de pagar el acuerdo de ${a.nombres}.`, { ruta: 'pagos', alumno })
+  if (ids.includes('m28')) r = avisar(r, SECRETARIA, 'Matrícula 2028 pagada', `${nombreCorto(a)} ya tiene su lugar`, { ruta: 'alumnos' })
+  return [r, comprobantes]
 }
-export function recordar(d: Datos, casos: { a: Alumno; monto: number; cuotas: string[] }[]): Datos {
+/** Recuerda la deuda solo al apoderado, una vez al día. No escribe a quien espera una respuesta del colegio. */
+export function recordar(d: Datos, casos: { a: Alumno; monto: number; cuotas: string[] }[], por = 'Secretaría'): Datos {
   let r: Datos = { ...d, recordatorios: { ...d.recordatorios } }
   for (const c of casos) {
-    if (r.recordatorios[c.a.id] === d.hoy) continue
+    if (r.recordatorios[c.a.id] === d.hoy || pausaCobro(d, c.a)) continue
     r.recordatorios[c.a.id] = d.hoy
-    r = avisar(r, c.a.apoderado, 'Recordatorio de pago', `${c.a.nombres}: pensión de ${c.cuotas.join(' y ')} por S/ ${c.monto}. Si ya pagaste, ignora este mensaje.`, { ruta: 'pagos', alumno: c.a.id })
+    r = { ...r, gestiones: [{ id: nuevoId('ge'), alumno: c.a.id, tipo: 'recordatorio', fecha: d.hoy, texto: `Por la app: ${enumerar(c.cuotas)}, ${soles(c.monto)}`, por }, ...r.gestiones] }
+    r = avisar(r, c.a.apoderado, 'Recordatorio de pago', `${c.a.nombres}: ${enumerar(c.cuotas)} por ${soles(c.monto)}. Si ya pagaste, ignora este mensaje. También puedes pedir un acuerdo de pago.`, { ruta: 'pagos', alumno: c.a.id })
   }
   return r
+}
+/** Avisa a las familias con cuenta propia que un pago vence en 3 días o que ya venció. */
+function avisosDePago(antes: Datos, d: Datos): Datos {
+  let r = d
+  const mios = [...hijosDe(d, ROSA.dni), ...d.alumnos.map((x) => alumnoPor(d, x.id)).filter((x) => x?.estado === 'matriculado')] as Alumno[]
+  for (const a of mios) {
+    const cs = porPagar(cuotas(d, a))
+    const ya = new Set(cuotas(antes, a).filter((c) => c.estado === 'vencido').map((c) => c.id))
+    const nuevas = cs.filter((c) => c.estado === 'vencido' && !ya.has(c.id))
+    const cerca = cs.find((c) => c.vence >= d.hoy && diasEntre(d.hoy, c.vence) <= 3 && diasEntre(antes.hoy, c.vence) > 3)
+    if (nuevas.length) r = avisar(r, a.apoderado, nuevas.length > 1 ? 'Tienes pagos vencidos' : 'Venció un pago', `${a.nombres}: ${enumerar(nuevas.map((c) => c.concepto.toLowerCase()))}`, { ruta: 'pagos', alumno: a.id })
+    else if (cerca) r = avisar(r, a.apoderado, 'Tu pago vence pronto', `${a.nombres}: ${cerca.concepto.toLowerCase()}, ${soles(cerca.monto)}, vence el ${fechaMedia(cerca.vence)}`, { ruta: 'pagos', alumno: a.id })
+  }
+  return r
+}
+/** Anula un comprobante. La cuota vuelve a quedar por pagar, salvo que la cubra una beca. */
+export function emitirNota(d: Datos, a: Alumno, c: Cuota, motivo: string, por: string): Datos {
+  const numero = `${c.pago!.boleta[0]}C01-${String(d.corr.nc).padStart(6, '0')}`
+  const x: NotaCredito = { numero, boleta: c.pago!.boleta, alumno: a.id, concepto: c.concepto, monto: aPagar(c), motivo, fecha: d.hoy, por }
+  const pagos = { ...d.pagos }
+  delete pagos[`${a.id}|${c.id}`]
+  return { ...d, pagos, anulados: { ...d.anulados, [`${a.id}|${c.id}`]: numero }, notasCredito: [x, ...d.notasCredito], corr: { ...d.corr, nc: d.corr.nc + 1 } }
+}
+/** Registra lo que el colegio debe devolver a una familia. */
+export function crearDevolucion(d: Datos, a: Alumno, concepto: string, filas: [string, number][], limite: string): Datos {
+  const monto = centavos(filas.reduce((n, [, x]) => n + x, 0))
+  const x: Devolucion = { id: cod('DEV', 2027, d.corr.dev), alumno: a.id, para: a.apoderado, concepto, filas, monto, fecha: d.hoy, limite, estado: monto > 0 ? 'por pagar' : 'sin saldo' }
+  const r = { ...d, corr: { ...d.corr, dev: d.corr.dev + 1 }, devoluciones: [x, ...d.devoluciones] }
+  return avisar(r, a.apoderado, concepto, monto > 0 ? `Te devolveremos ${soles(monto)} hasta el ${fechaMedia(limite)}.` : monto < 0 ? `Queda un saldo por pagar de ${soles(-monto)}. No impide el traslado.` : 'No queda saldo.', { ruta: 'pagos', alumno: a.id, canal: 'correo' })
+}
+/** Cierra las cuentas de quien se traslada: compensa la deuda y deja la devolución por pagar. */
+function salir(d: Datos, id: string): Datos {
+  const a = alumnoPor(d, id)!
+  const l = liquidacionDe(d, a)
+  let r = cambiarAlumno(d, id, { estado: 'trasladado', baja: d.hoy })
+  if (d.config.gestion === 'publica' || !l.filas.length) return r
+  if (l.neto >= 0 && l.debe.length) {
+    const pagos = { ...r.pagos }
+    l.debe.forEach((c, k) => { pagos[`${id}|${c.id}`] = { fecha: d.hoy, medio: 'Compensación', boleta: `B001-${String(d.corr.bol + k).padStart(6, '0')}`, monto: c.monto, ...(c.interes ? { interes: c.interes } : {}) } })
+    r = { ...r, pagos, corr: { ...r.corr, bol: r.corr.bol + l.debe.length } }
+  }
+  for (const c of l.adelantadas) r = emitirNota(r, a, c, 'Traslado a otro colegio', 'Secretaría')
+  return crearDevolucion(r, a, 'Liquidación por traslado', l.filas, sumarDias(d.hoy, 30))
 }
 
 // ---------- Comunicados ----------
@@ -343,8 +433,10 @@ export function solicitarTramite(d: Datos, dni: string, alumno: string, tipo: st
 }
 export function moverTramite(d: Datos, codigo: string, estado: Tramite['estado'], respuesta?: string): Datos {
   const t = d.tramites.find((x) => x.codigo === codigo)!
+  const a = alumnoPor(d, t.alumno)!
+  if (t.tipo === 'certificado' && estado === 'listo' && certificadoRetenido(d, a)) falla(`${a.nombres} tiene pensiones vencidas y el colegio avisó que retiene el certificado de los periodos no pagados. Se emite cuando pague o tenga un acuerdo al día.`)
   let r: Datos = { ...d, tramites: d.tramites.map((x) => (x.codigo === codigo ? { ...x, estado, respuesta: respuesta ?? x.respuesta } : x)) }
-  if (t.tipo === 'traslado' && estado === 'listo') r = cambiarAlumno(r, t.alumno, { estado: 'trasladado' })
+  if (t.tipo === 'traslado' && estado === 'listo') r = salir(r, t.alumno)
   const txt = { recibido: 'recibido', 'en proceso': 'en proceso', listo: t.tipo === 'cita' ? 'confirmada' : 'listo', entregado: 'entregado', rechazado: 'no atendido' }[estado]
   return estado === 'entregado' ? r : avisar(r, t.solicita, `${nombreTramite(t.tipo)}: ${txt}`, `${codigo}${respuesta ? ` · ${respuesta}` : ''}`, { ruta: 'tramites', alumno: t.alumno })
 }
@@ -389,7 +481,7 @@ export function resolverPermiso(d: Datos, id: string, estado: 'aprobado' | 'rech
   return avisar({ ...d, permisos: d.permisos.map((x) => (x.id === id ? { ...x, estado } : x)) }, p.dni, `Permiso ${estado}`, `${p.tipo} · ${fechaMedia(p.fecha)}`, { ruta: 'personal' })
 }
 export function recargar(d: Datos, alumno: string, monto: number, medio: string): Datos {
-  return { ...d, saldos: { ...d.saldos, [alumno]: (d.saldos[alumno] ?? 0) + monto }, movimientos: [{ id: nuevoId('k'), alumno, detalle: `Recarga con ${medio}`, fecha: d.hoy, hora: horaActual(), monto }, ...d.movimientos] }
+  return { ...anotarCobro(d, { quien: nombreCorto(alumnoPor(d, alumno)!), alumno, detalle: 'Recarga del kiosko', medio, comprobante: '', monto }), saldos: { ...d.saldos, [alumno]: (d.saldos[alumno] ?? 0) + monto }, movimientos: [{ id: nuevoId('k'), alumno, detalle: `Recarga con ${medio}`, fecha: d.hoy, hora: horaActual(), monto }, ...d.movimientos] }
 }
 export function consumir(d: Datos, alumno: string, detalle: string, monto: number): Datos {
   const saldo = d.saldos[alumno] ?? 0
@@ -401,7 +493,13 @@ export function consumir(d: Datos, alumno: string, detalle: string, monto: numbe
 
 // ---------- Paso del tiempo ----------
 /** Adelanta la fecha de la prueba, nunca hacia atrás. */
-export const irADia = (d: Datos, fecha: string): Datos => ({ ...d, hoy: fecha > d.hoy ? fecha : d.hoy })
+export function irADia(d: Datos, fecha: string): Datos {
+  if (fecha <= d.hoy) return d
+  // Al saltar varios días, secretaría ya cerró la caja que quedó abierta
+  const c = cajaAbierta(d)
+  const cajas = c && diasEntre(c.fecha, fecha) > 4 ? d.cajas.map((x) => (x.id === c.id ? { ...x, cierra: '4:30 p. m.', esperado: efectivoEn(d, c), contado: efectivoEn(d, c) } : x)) : d.cajas
+  return avisosDePago(d, { ...d, cajas, hoy: fecha })
+}
 /** Pasa al siguiente día hábil: en las semanas de gestión no hay clases, pero el colegio trabaja. */
-export const pasarDia = (d: Datos): Datos => ({ ...d, hoy: sumarHabiles(d.hoy, 1) })
-export { falla, nuevoId, relativa }
+export const pasarDia = (d: Datos): Datos => irADia(d, sumarHabiles(d.hoy, 1))
+export { DIRECCION, SECRETARIA, cod, falla, nuevoId, relativa }

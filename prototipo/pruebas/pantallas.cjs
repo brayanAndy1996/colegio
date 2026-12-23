@@ -7,8 +7,8 @@ const RUTAS = {
   '99400003': ['alumno', ['inicio', 'tareas', 'notas', 'horario', 'asistencia', 'carne', 'biblioteca', 'comedor', 'movilidad', 'comunicados']],
   '99200001': ['docente', ['inicio', 'asistencia', 'registro', 'cierre', 'tareas', 'alumnos', 'horario', 'convivencia', 'comunicados', 'tramites', 'ambientes', 'personal']],
   '99200002': ['docente', ['inicio', 'asistencia', 'registro', 'cierre', 'tareas', 'horario']],
-  '99300001': ['secretaria', ['inicio', 'admision', 'cierre', 'alumnos', 'tramites', 'comunicados', 'cobranza', 'topico', 'biblioteca', 'comedor']],
-  '99300002': ['direccion', ['inicio', 'plan', 'cierre', 'alumnos', 'admision', 'cobranza', 'convivencia', 'topico', 'tramites', 'comunicados', 'personal', 'horarios', 'ambientes', 'reportes', 'configuracion']],
+  '99300001': ['secretaria', ['inicio', 'admision', 'cierre', 'alumnos', 'tramites', 'comunicados', 'cobranza', 'cobranza/depositos', 'cobranza/deudas', 'cobranza/cuenta:99400001', 'topico', 'biblioteca', 'comedor']],
+  '99300002': ['direccion', ['inicio', 'plan', 'cierre', 'alumnos', 'admision', 'cobranza', 'cobranza/deudas', 'cobranza/solicitudes', 'cobranza/reclamos', 'cobranza/cuenta:99400001', 'convivencia', 'topico', 'tramites', 'comunicados', 'personal', 'horarios', 'ambientes', 'reportes', 'configuracion']],
 }
 ;(async () => {
   const b = await chromium.launch()
@@ -30,7 +30,10 @@ const RUTAS = {
       await p.evaluate(([d, r]) => sessionStorage.setItem('colegio-prueba-vista', JSON.stringify({ sesion: { dni: d, rol: r }, ruta: 'inicio', param: '', hijo: '', sede: 'todas' })), [dni, rol])
     }
     for (ruta of rutas) {
-      await p.goto(`${URL}?x=${ruta}#${ruta}`)
+      // «ruta/sección» abre una pestaña de la pantalla
+      const [r0, param = ''] = ruta.split('/')
+      await p.evaluate(([d, r, q, x]) => sessionStorage.setItem('colegio-prueba-vista', JSON.stringify({ sesion: { dni: d, rol: r }, ruta: q, param: x, hijo: '', sede: 'todas' })), [dni, rol, r0, param])
+      await p.goto(`${URL}?x=${ruta.replace(/\W/g, '')}#${r0}`)
       await p.locator('#pantalla').waitFor({ timeout: 4000 }).catch(() => fallas.push(`${aqui()}/${ruta}: no abrió`))
       const r = await p.evaluate(() => {
         const m = document.querySelector('#pantalla')
@@ -38,10 +41,10 @@ const RUTAS = {
         const anchos = [...(m?.querySelectorAll('*') ?? [])].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.right > innerWidth + 1 && !e.closest('.no-scrollbar.overflow-x-auto, .overflow-x-auto, .sr-only, svg, .tabs__list-container, [class*=tabs], [aria-hidden=true], [data-react-aria-prevent-focus]') }).slice(0, 2).map((e) => `${e.tagName}.${String(e.className).slice(0, 60)}`)
         return { hash: location.hash.slice(1), raro: txt.match(/undefined|NaN|\[object|null\b/)?.[0], anchos }
       })
-      if (r.hash !== ruta) fallas.push(`${aqui()}/${ruta}: terminó en ${r.hash}`)
+      if (r.hash !== r0) fallas.push(`${aqui()}/${ruta}: terminó en ${r.hash}`)
       if (r.raro) fallas.push(`${aqui()}/${ruta}: texto "${r.raro}"`)
       if (r.anchos.length) fallas.push(`${aqui()}/${ruta}: desborda ${r.anchos.join(' | ')}`)
-      if (out && !publico && ancho === 390) { await p.waitForTimeout(150); await p.screenshot({ path: `${out}/${rol}-${dni.slice(-1)}-${ruta}${hoy ?? ''}.png` }) }
+      if (out && !publico && ancho === 390) { await p.waitForTimeout(150); await p.screenshot({ path: `${out}/${rol}-${dni.slice(-1)}-${ruta.replace(/\W/g, '')}${hoy ?? ''}.png` }) }
     }
     await ctx.close()
   }

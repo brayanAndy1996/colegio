@@ -31,6 +31,7 @@ export const CONFIG_BASE: Config = {
   pension: { inicial: 420, primaria: 480, secundaria: 520 },
   cuotaIngreso: 1500,
   cierre: { entrega: 2, libretas: 3 },
+  cobranza: { interes: true, retiene: true, partes: 6 },
 }
 
 // ---------- Personal (cuentas de prueba) ----------

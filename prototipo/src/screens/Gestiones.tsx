@@ -1,18 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Alert, Button, Chip, ProgressBar, Label, Tabs } from '@heroui/react'
-import { CalendarDays, CheckCheck, CircleCheck, FileText, Mail, Megaphone, Paperclip, Plus, ShieldCheck } from 'lucide-react'
+import { Button, Chip, ProgressBar, Label, Tabs } from '@heroui/react'
+import { CalendarDays, Mail, Megaphone, Paperclip, Plus } from 'lucide-react'
 import { useApp, type Ruta } from '../store'
 import * as A from '../dominio/acciones'
-import { fechaCorta, fechaLarga, fechaMedia, relativa, semilla, soles, sumarDias, sumarHabiles } from '../dominio/base'
+import { fechaLarga, fechaMedia, relativa, sumarDias, sumarHabiles } from '../dominio/base'
 import { AREAS, GRADO, NIVELES, empleado } from '../dominio/catalogo'
 import {
-  audienciaTexto, cuotas, destinatarios, entregaDe, estadoTarea, gradoDe, hijosDe, leyo, lista, meLlega, nombreCorto, nombreLista, respuestaDe, seccionPor, seccionesDocente, tareasDe, type EstadoTarea,
+  audienciaTexto, destinatarios, entregaDe, estadoTarea, gradoDe, hijosDe, leyo, lista, meLlega, nombreCorto, nombreLista, respuestaDe, seccionPor, seccionesDocente, tareasDe, type EstadoTarea,
 } from '../dominio/reglas'
 import type { Audiencia, Comunicado, Tarea } from '../dominio/tipos'
-import { Documento, type Doc } from '../components/Documentos'
-import { IlusAlcancia } from '../components/Ilustraciones'
-import { HojaPago } from '../components/Pago'
-import { Archivo, Botonera, Campo, Elegir, Encabezado, Fila, Hoja, Nota, Pantalla, Pastillas, SelectorHijo, TONO, Titulo, Vacio } from '../components/ui'
+import { Archivo, Botonera, Campo, Elegir, Encabezado, Fila, Hoja, Nota, Pantalla, Pastillas, SelectorHijo, TONO, Vacio } from '../components/ui'
 
 const areaDe = (d: Parameters<typeof seccionPor>[0], t: Tarea) => AREAS[GRADO[seccionPor(d, t.seccion)?.grado ?? 'P1'].nivel].find((x) => x.nombre === t.area)
 
@@ -148,58 +145,6 @@ function TareasDocente() {
           </>
         )}
       </Hoja>
-    </Pantalla>
-  )
-}
-
-// ---------- Pagos (familia) ----------
-export function Pagos() {
-  const { d, alumno, esPrivada, hacer, ir } = useApp()
-  const a = alumno!
-  const [sel, setSel] = useState<string[]>([])
-  const [pagar, setPagar] = useState(false)
-  const [doc, setDoc] = useState<Doc | null>(null)
-  if (!esPrivada) return <Pantalla encabezado={<Encabezado titulo="Pagos" />}><div className="mt-6 flex flex-col items-center rounded-[28px] bg-white px-6 py-10 text-center shadow-sm"><IlusAlcancia className="h-28" /><p className="mt-4 text-lg font-bold">Educación pública y gratuita</p><p className="mt-1 text-sm text-muted">Este colegio no cobra pensiones.</p></div></Pantalla>
-  const cs = cuotas(d, a)
-  const pend = cs.filter((c) => !c.pago)
-  const vencidas = pend.filter((c) => c.estado === 'vencido')
-  const base = vencidas.length ? vencidas : pend.slice(0, 1)
-  const elegidas = pend.filter((c, i) => (sel.length ? sel.includes(c.id) : i < base.length))
-  const total = elegidas.reduce((n, c) => n + c.monto, 0)
-  const pagado = cs.filter((c) => c.pago).reduce((n, c) => n + c.monto, 0)
-  // Se paga en orden: para adelantar un mes hay que incluir los anteriores
-  const marcar = (id: string) => { const i = pend.findIndex((c) => c.id === id); const ya = elegidas.some((c) => c.id === id); setSel(pend.slice(0, ya ? Math.max(1, i) : i + 1).map((c) => c.id)) }
-  return (
-    <Pantalla encabezado={<Encabezado titulo="Pagos" />}>
-      <SelectorHijo />
-      {pend.length ? (
-        <div className={`mt-4 rounded-[28px] p-5 ${vencidas.length ? 'bg-coral-100' : 'bg-lav-100'}`}>
-          <div className="flex items-start gap-2">
-            <div className="flex-1"><p className={`text-sm font-semibold ${vencidas.length ? 'text-coral-700' : 'text-lav-600'}`}>{vencidas.length ? `Tienes ${vencidas.length === 1 ? 'una pensión vencida' : `${vencidas.length} pensiones vencidas`}` : 'Próximo pago'}</p><p className="mt-1 text-[32px] font-extrabold leading-none tracking-tight tabular">{soles(total)}</p><p className="mt-2 text-sm text-muted">{elegidas.map((c) => c.concepto.replace('Pensión de ', '')).join(', ')} · {elegidas[0].estado === 'vencido' ? 'venció' : 'vence'} el {fechaCorta(elegidas[0].vence)}</p></div>
-            <IlusAlcancia className="h-20 w-24 shrink-0" />
-          </div>
-          <Button fullWidth size="lg" className="mt-4" onPress={() => setPagar(true)}>Pagar {elegidas.length > 1 ? `${elegidas.length} cuotas` : 'ahora'}</Button>
-        </div>
-      ) : <div className="mt-4 flex items-center gap-3 rounded-[28px] bg-mint-100 p-5"><CircleCheck className="size-8 text-mint-700" aria-hidden="true" /><p className="font-bold">Pagaste todo el año. ¡Gracias!</p></div>}
-      <div className="mt-3 rounded-[24px] bg-white p-4 shadow-sm">
-        <ProgressBar aria-label="Avance de pagos" value={pagado} maxValue={cs.reduce((n, c) => n + c.monto, 0)} color="success"><Label className="font-semibold">Pagado en el año</Label><ProgressBar.Output>{soles(pagado)}</ProgressBar.Output><ProgressBar.Track><ProgressBar.Fill /></ProgressBar.Track></ProgressBar>
-      </div>
-      <Titulo>Cronograma</Titulo>
-      <div className="rounded-[24px] bg-white px-4 shadow-sm">
-        {cs.map((c, i) => {
-          const on = elegidas.some((x) => x.id === c.id)
-          return (
-            <div key={c.id} className={`flex items-center gap-3 py-3 ${i ? 'border-t border-separator' : ''}`}>
-              {!c.pago && <button type="button" role="checkbox" aria-checked={on} aria-label={`Incluir ${c.concepto}`} onClick={() => marcar(c.id)} className="-m-2 flex size-10 shrink-0 items-center justify-center"><span className={`flex size-6 items-center justify-center rounded-full ${on ? 'bg-accent text-white' : 'border-2 border-lav-200'}`}>{on && <CheckCheck className="size-3.5" />}</span></button>}
-              <div className="min-w-0 flex-1"><p className="truncate font-semibold">{c.concepto}</p><p className="text-sm text-muted tabular">{soles(c.monto)} · {c.pago ? `pagado el ${fechaCorta(c.pago.fecha)}` : `vence ${fechaCorta(c.vence)}`}</p></div>
-              {c.pago ? <Button size="sm" variant="ghost" className="text-mint-700" aria-label={`Ver boleta de ${c.concepto}`} onPress={() => setDoc({ tipo: 'boleta', alumno: a.id, cuota: c.id })}><FileText className="size-4" /> Boleta</Button> : c.estado === 'vencido' ? <Chip size="sm" variant="soft" color="danger">Vencido</Chip> : c.estado === 'pendiente' ? <Chip size="sm" variant="soft" color="warning">Este mes</Chip> : null}
-            </div>
-          )
-        })}
-      </div>
-      <Alert className="mt-4"><Alert.Indicator><ShieldCheck className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>Una deuda nunca bloquea evaluaciones, notas ni el ingreso al colegio. Si algo no está bien, usa el <button type="button" className="font-semibold text-lav-600" onClick={() => ir('tramites', 'libro')}>Libro de Reclamaciones</button>.</Alert.Description></Alert.Content></Alert>
-      {pend.length > 0 && <HojaPago abierta={pagar} cerrar={() => setPagar(false)} titulo={elegidas.length > 1 ? `Pagar ${elegidas.length} cuotas` : elegidas[0].concepto} detalle={nombreCorto(a)} total={total} codigo={String(10000000 + (semilla(a.id) % 89999999))} pagar={(m) => { if (hacer((x) => A.pagarCuotas(x, a.id, elegidas.map((c) => c.id), m), 'Pago realizado', (b) => `Boleta ${b.join(', ')}`)) { setPagar(false); setSel([]) } }} />}
-      <Documento doc={doc} cerrar={() => setDoc(null)} />
     </Pantalla>
   )
 }

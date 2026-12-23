@@ -1,12 +1,12 @@
 // Reglas y consultas: todo lo que se calcula a partir de los datos guardados.
 import {
-  PERIODOS, azar, diaSemana, elegir, esLectivo, fechaCorta, fechaMedia, habilesHasta, iso, lectivosEntre, mesEscolar, nombreMes, partes, semilla, sinTildes, sumarDias, sumarHabiles, ultimoDia,
+  PERIODOS, azar, centavos, diaSemana, diasEntre, elegir, esLectivo, fechaCorta, fechaMedia, habilesHasta, iso, lectivosEntre, mesEscolar, nombreMes, partes, semilla, sinTildes, sumarDias, sumarHabiles, ultimoDia,
 } from './base.ts'
 import { AREAS, CONDUCTA, CUENTAS_DOCENTE, GRADO, GRADOS, LIBRE_BASE, areaPor, armarSecciones, docenteBase, empleado, medidaBase, secciones, siguienteGrado, type Area, type Medida } from './catalogo.ts'
 import { HORAS_DIA, JORNADA_INICIAL, RECREO, REGLAS_BASE, TALLERES_INICIAL, bloquesDe, horarioBase, lugar, type Celdas, type Problema } from './horario.ts'
 import { EJEMPLO, MATEO, ROSA, SOFIA, VALENTINA, saludEjemplo } from './poblacion.ts'
 import type {
-  Alumno, Anio, Apoderado, Aviso, BorradorHorario, Cierre, Comunicado, Cuota, Datos, DocPost, Escala, GradoId, Marca, Nivel, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tarea, Tono, Entrega, VersionHorario,
+  Alumno, Anio, Apoderado, Aviso, Beca, BorradorHorario, Cierre, Comunicado, Cuota, Datos, DocPost, Escala, GradoId, Marca, Nivel, NotaReg, PagoHecho, Postulacion, Registro, Rol, Salud, Seccion, Situacion, Tarea, Tono, Entrega, VersionHorario,
 } from './tipos.ts'
 
 const cache = new WeakMap<object, Map<string, unknown>>()
@@ -112,7 +112,7 @@ export function perfilesDe(d: Datos, dni: string): Rol[] {
   const r: Rol[] = []
   const emp = empleado(dni)
   if (emp) r.push(emp.rol)
-  if (hijosDe(d, dni).length || d.postulaciones.some((p) => p.apoderado.dni === dni && d.claves[dni])) r.push('apoderado')
+  if (hijosDe(d, dni).length || d.devoluciones.some((x) => x.para === dni) || d.postulaciones.some((p) => p.apoderado.dni === dni && d.claves[dni])) r.push('apoderado')
   const al = alumnoPor(d, dni)
   if (al && al.estado === 'matriculado' && GRADO[seccionPor(d, al.seccion)!.grado].nivel === 'secundaria') r.push('alumno')
   return r
@@ -540,7 +540,8 @@ export function hitos(d: Datos): { t: string; f: string }[] {
   })
   const abre = matriculaAbierta(d, 2028).desde
   const plan = { t: 'Planificación 2028', f: '2027-10-18' }
-  const extra = [plan, ...(abre ? [{ t: 'Abre la matrícula 2028', f: abre }] : [])].filter((x) => x.f > d.hoy)
+  const mora = d.config.gestion === 'privada' ? [{ t: 'Vencida la pensión de mayo', f: '2027-06-01' }] : []
+  const extra = [...mora, plan, ...(abre ? [{ t: 'Abre la matrícula 2028', f: abre }] : [])].filter((x) => x.f > d.hoy)
   const futuros = r.filter((x) => x.f > d.hoy)
   const anio = fechasCierre(d, n).abre
   const l = [...futuros.slice(0, 1), ...futuros.filter((x, i) => i > 0 && x.f === anio), ...extra]
@@ -574,49 +575,157 @@ export function estadoTarea(d: Datos, t: Tarea, a: Alumno): EstadoTarea {
 }
 
 // ---------- Pagos ----------
+/** Interés legal efectivo anual en soles, según la SBS al 20 de diciembre de 2026. Se usa como tope de la mora. */
+export const TASA_LEGAL = 0.0199
+/** Interés legal por los días de atraso. Las cuotas de un acuerdo no generan más interés. */
+export const interesAl = (d: Datos, c: Pick<Cuota, 'id' | 'monto' | 'vence'>, fecha: string) =>
+  d.config.cobranza.interes && fecha > c.vence && !c.id.startsWith('ACU') ? centavos(c.monto * ((1 + TASA_LEGAL) ** (diasEntre(c.vence, fecha) / 360) - 1)) : 0
+
+/** Lo de un alumno, sin recorrer toda la lista cada vez. */
+const deAlumno = <T extends { alumno: string }>(d: Datos, clave: string, l: T[], id: string): T[] => memo(d, clave, () => {
+  const m = new Map<string, T[]>()
+  for (const x of l) m.set(x.alumno, [...(m.get(x.alumno) ?? []), x])
+  return m
+}).get(id) ?? []
+export const becasDe = (d: Datos, id: string) => deAlumno(d, 'becas', d.becas, id)
+export const acuerdosDe = (d: Datos, id: string) => deAlumno(d, 'acuerdos', d.acuerdos, id)
+export const depositosDe = (d: Datos, id: string) => deAlumno(d, 'depositos', d.depositos, id)
+/** La beca por orfandad cubre también la matrícula; las demás, solo pensiones. */
+export const cubre = (b: Beca, id: string, vence: string) =>
+  b.estado === 'aprobada' && vence >= b.desde && (!b.hasta || vence <= b.hasta) && (/^p\d/.test(id) || (b.tipo === 'orfandad' && id !== 'ing'))
+
 function pagoEjemplo(d: Datos, a: Alumno, id: string, vence: string, monto: number): PagoHecho | null {
-  const boleta = `B001-${String(4000 + (semilla(`${a.id}${id}`) % 5000)).padStart(6, '0')}`
+  const boleta = `B001-${String(4000 + (semilla(`${a.id}${id}`) % 4900)).padStart(6, '0')}`
   const hecho = (fecha: string): PagoHecho => ({ fecha, medio: elegir(['Yape', 'Banco', 'Tarjeta', 'Caja'], `${id}${a.id}`), boleta, monto })
   if (id === 'mat') return hecho(a.matricula.fecha)
   const rosa = a.apoderado === ROSA.dni
+  if (id === 'm28') return null
+  if (id.startsWith('ACU')) return !rosa && vence < d.hoy && azar(`ac${id}${a.id}`) > 0.2 ? hecho(vence) : null
   if (vence < d.hoy) {
     const x = rosa ? 1 : azar(`mo${a.id}`)
     const debe = x < 0.02 ? id >= 'p03' : x < 0.035 ? id >= 'p04' : x < 0.1 ? id === 'p04' || (id >= 'p05' && azar(`m2${id}${a.id}`) < 0.6) : azar(`m3${id}${a.id}`) < (id > 'p04' && !rosa ? 0.02 : 0)
-    return debe || (rosa && id > 'p04') ? null : hecho(sumarDias(vence, -(semilla(`${id}f${a.id}`) % 20)))
+    if (rosa && id > 'p04') return null
+    if (!debe) return hecho(sumarDias(vence, -(semilla(`${id}f${a.id}`) % 20)))
+    // La mayoría se pone al día con semanas de atraso; unas pocas familias no
+    const tarde = sumarDias(vence, 15 + (semilla(`${id}t${a.id}`) % 60))
+    const interes = interesAl(d, { id, monto, vence }, tarde)
+    return x >= 0.035 && tarde <= d.hoy ? { ...hecho(tarde), ...(interes ? { interes } : {}) } : null
   }
   const { a: an, m } = partes(d.hoy)
   if (!rosa && vence.startsWith(iso(an, m, 1).slice(0, 7)) && azar(`ad${id}${a.id}`) < 0.42) return hecho(iso(an, m, 1 + (semilla(`${a.id}${id}d`) % Math.max(1, partes(d.hoy).d - 1))))
   return null
 }
-export function cuotas(d: Datos, a: Alumno): Cuota[] {
+/** Todas las cuotas del año de un alumno, con su beca, su interés y su pago. */
+export const cuotas = (d: Datos, a: Alumno): Cuota[] => memo(d, `cu${a.id}`, () => {
   if (d.config.gestion === 'publica') return []
   const anio = partes(a.ingreso).a
   const t = tarifa(d, gradoDe(d, a).nivel, anio)
-  const monto = t.pension
   const desde = Math.max(3, partes(a.ingreso).m)
   const defs: { id: string; concepto: string; monto: number; vence: string }[] = []
   if (!a.ejemplo && !d.cambios[a.id]?.ejemplo) defs.push({ id: 'ing', concepto: 'Cuota de ingreso', monto: t.ingreso, vence: a.matricula.fecha })
   defs.push({ id: 'mat', concepto: `Matrícula ${anio}`, monto: t.matricula, vence: a.ejemplo ? '2027-02-26' : a.matricula.fecha })
-  for (let m = desde; m <= 12; m++) defs.push({ id: `p${String(m).padStart(2, '0')}`, concepto: `Pensión de ${nombreMes(m)}`, monto, vence: m === 12 ? iso(anio, 12, 17) : iso(anio, m, ultimoDia(anio, m)) })
-  return defs.map((c) => {
-    const pago = d.pagos[`${a.id}|${c.id}`] ?? (a.ejemplo ? pagoEjemplo(d, a, c.id, c.vence, c.monto) : null) ?? undefined
-    return { ...c, monto: pago?.monto ?? c.monto, pago, estado: pago ? 'pagado' : c.vence < d.hoy ? 'vencido' : c.vence.slice(0, 7) === d.hoy.slice(0, 7) ? 'pendiente' : 'programado' }
-  })
+  // Quien se traslada paga hasta el mes en que asistió
+  for (let m = desde; m <= 12 && !(a.baja && iso(anio, m, 1) > a.baja); m++) defs.push({ id: `p${String(m).padStart(2, '0')}`, concepto: `Pensión de ${nombreMes(m)}`, monto: t.pension, vence: m === 12 ? iso(anio, 12, 17) : iso(anio, m, ultimoDia(anio, m)) })
+  // Quien ya estudia aquí y confirmó que sigue paga la matrícula cuando se abre
+  const abre = matriculaAbierta(d, 2028)
+  if (anio === 2027 && !a.baja && abre.abierta && d.ratificaciones[a.id]?.continua) {
+    const g = siguienteDe(d, a)
+    if (g) defs.push({ id: 'm28', concepto: 'Matrícula 2028', monto: tarifa(d, g.nivel, 2028).matricula, vence: sumarDias(abre.desde!, 45) })
+  }
+  const acuerdos = acuerdosDe(d, a.id).filter((x) => x.estado === 'aprobado')
+  for (const x of acuerdos) x.partes.forEach((p, i) => defs.push({ id: `${x.id}-${i + 1}`, concepto: `Acuerdo, cuota ${i + 1} de ${x.partes.length}`, monto: p.monto, vence: p.vence }))
+  const becas = becasDe(d, a.id)
+  return defs.map((c): Cuota => {
+    const beca = becas.filter((b) => cubre(b, c.id, c.vence)).sort((x, y) => y.pct - x.pct)[0]
+    const neto = beca ? centavos(c.monto * (1 - beca.pct / 100)) : c.monto
+    const k = `${a.id}|${c.id}`
+    const enAcuerdo = acuerdos.some((x) => x.cuotas.includes(c.id))
+    const pago = d.pagos[k] ?? (a.ejemplo && neto > 0 && !d.anulados[k] && !enAcuerdo ? pagoEjemplo(d, a, c.id, c.vence, neto) : null) ?? undefined
+    const estado = pago ? 'pagado' : neto === 0 ? 'cubierto' : enAcuerdo ? 'acuerdo' : c.vence < d.hoy ? 'vencido' : c.vence.slice(0, 7) === d.hoy.slice(0, 7) ? 'pendiente' : 'programado'
+    const monto = pago?.monto ?? neto
+    return { ...c, monto, lista: c.monto, interes: pago ? pago.interes ?? 0 : estado === 'vencido' ? interesAl(d, { ...c, monto }, d.hoy) : 0, pago, estado, beca }
+  }).sort((x, y) => x.vence.localeCompare(y.vence))
+})
+/** Lo que todavía se puede pagar, en orden de vencimiento. */
+export const porPagar = (cs: Cuota[]) => cs.filter((c) => ['vencido', 'pendiente', 'programado'].includes(c.estado))
+export const aPagar = (c: Cuota) => centavos(c.monto + c.interes)
+export const sumar = (l: Cuota[]) => centavos(l.reduce((n, c) => n + aPagar(c), 0))
+export const vencidas = (d: Datos, a: Alumno) => cuotas(d, a).filter((c) => c.estado === 'vencido')
+/** Deuda vencida, sin intereses. */
+export const deuda = (d: Datos, a: Alumno) => vencidas(d, a).reduce((n, c) => n + c.monto, 0)
+
+/** Por qué no corresponde cobrarle ahora a una familia que debe. */
+export function pausaCobro(d: Datos, a: Alumno): string {
+  if (depositosDe(d, a.id).some((x) => x.estado === 'por confirmar')) return 'Depósito por confirmar'
+  if (acuerdosDe(d, a.id).some((x) => x.estado === 'pendiente')) return 'Acuerdo por aprobar'
+  return becasDe(d, a.id).some((x) => ['pendiente', 'observada'].includes(x.estado)) ? 'Beca en revisión' : ''
 }
-export const deuda = (d: Datos, a: Alumno) => cuotas(d, a).filter((c) => c.estado === 'vencido').reduce((n, c) => n + c.monto, 0)
+export interface Moroso { a: Alumno; monto: number; interes: number; cuotas: string[]; dias: number }
+export const TRAMOS = [{ t: 'Hasta 30 días', hasta: 30 }, { t: '31 a 60 días', hasta: 60 }, { t: '61 a 90 días', hasta: 90 }, { t: 'Más de 90 días', hasta: Infinity }]
+export const tramoDe = (dias: number) => TRAMOS.findIndex((x) => dias <= x.hasta)
 export const cobranza = (d: Datos, alumnos: Alumno[]) => {
   const mes = `p${String(mesEscolar(d.hoy)).padStart(2, '0')}`
-  const r = { esperado: 0, recaudado: 0, vencido: 0, morosos: [] as { a: Alumno; monto: number; cuotas: string[] }[] }
+  const r = { esperado: 0, recaudado: 0, vencido: 0, becas: 0, medios: {} as Record<string, number>, tramos: TRAMOS.map((x) => ({ t: x.t, monto: 0, familias: 0 })), morosos: [] as Moroso[] }
   for (const a of alumnos) {
     const cs = cuotas(d, a)
     const c = cs.find((x) => x.id === mes)
-    if (c) { r.esperado += c.monto; if (c.pago) r.recaudado += c.monto }
+    if (c) {
+      r.esperado += c.monto
+      r.becas += c.lista - c.monto
+      if (c.pago) { r.recaudado += c.monto; const m = medioCorto(c.pago.medio); r.medios[m] = (r.medios[m] ?? 0) + c.monto }
+    }
     const v = cs.filter((x) => x.estado === 'vencido')
-    if (v.length) { const monto = v.reduce((n, x) => n + x.monto, 0); r.vencido += monto; r.morosos.push({ a, monto, cuotas: v.map((x) => x.concepto.replace('Pensión de ', '')) }) }
+    if (!v.length) continue
+    const monto = v.reduce((n, x) => n + x.monto, 0)
+    const dias = diasEntre(v[0].vence, d.hoy)
+    r.vencido += monto
+    for (const x of v) r.tramos[tramoDe(diasEntre(x.vence, d.hoy))].monto += x.monto
+    r.tramos[tramoDe(dias)].familias++
+    r.morosos.push({ a, monto, interes: centavos(v.reduce((n, x) => n + x.interes, 0)), cuotas: v.map((x) => x.concepto.replace('Pensión de ', '')), dias })
   }
-  r.morosos.sort((x, y) => y.monto - x.monto)
+  r.morosos.sort((x, y) => y.dias - x.dias || y.monto - x.monto)
   return r
 }
+export const medioCorto = (m: string) => (m.startsWith('Depósito') || m === 'Banco' ? 'Banco' : ['Efectivo', 'Caja'].includes(m) ? 'Efectivo' : m)
+
+// ---------- Cuota de ingreso y traslado ----------
+/** Cuota de ingreso que pagó la familia: la registrada o, en los alumnos de ejemplo, una ficticia según el año en que entró. */
+export function ingresoDe(d: Datos, a: Alumno): { monto: number; anio: number; grado: GradoId } | null {
+  const actual = gradoDe(d, a)
+  const c = cuotas(d, a).find((x) => x.id === 'ing')
+  if (c) return c.pago ? { monto: c.pago.monto, anio: partes(a.ingreso).a, grado: actual.id } : null
+  if (!a.ejemplo || d.config.gestion === 'publica') return null
+  const lista = GRADOS.filter((g) => d.config.niveles[g.nivel])
+  const i = lista.findIndex((g) => g.id === actual.id)
+  const entradas = lista.slice(0, i + 1).filter((g) => ['I3', 'P1', 'S1'].includes(g.id) || g.id === lista[0].id)
+  const grado = entradas.length ? elegir(entradas, `in${a.id}`) : actual
+  const n = i - lista.findIndex((g) => g.id === grado.id)
+  return { monto: Math.round((d.config.cuotaIngreso * Math.max(0.6, [1, 0.95, 0.9, 0.86, 0.8][n] ?? 0.8 - (n - 4) * 0.04)) / 50) * 50, anio: 2027 - n, grado: grado.id }
+}
+/**
+ * Cuentas de un alumno que se va hoy. La cuota de ingreso se devuelve en proporción a los grados que no cursará,
+ * lo pagado por adelantado vuelve completo y se descuenta lo que debe.
+ */
+export function liquidacionDe(d: Datos, a: Alumno) {
+  const r: Datos = { ...d, cambios: { ...d.cambios, [a.id]: { ...d.cambios[a.id], baja: d.hoy } } }
+  const sale = alumnoPor(r, a.id)!
+  const quedan = new Set(cuotas(r, sale).map((c) => c.id))
+  const adelantadas = cuotas(d, a).filter((c) => c.pago && !quedan.has(c.id))
+  const debe = porPagar(cuotas(r, sale))
+  const lista = GRADOS.filter((g) => d.config.niveles[g.nivel])
+  const ing = ingresoDe(d, a)
+  const pos = (g: GradoId) => lista.findIndex((x) => x.id === g)
+  const total = ing ? lista.length - pos(ing.grado) : 0
+  const cursados = ing ? pos(gradoDe(d, a).id) - pos(ing.grado) + 1 : 0
+  const parte = ing ? centavos((ing.monto * (total - cursados)) / total) : 0
+  const filas: [string, number][] = []
+  if (ing) filas.push([`Cuota de ingreso de ${ing.anio}: ${total - cursados} de ${total} grados sin cursar`, parte])
+  if (adelantadas.length) filas.push([`Pagos adelantados (${adelantadas.length})`, sumar(adelantadas)])
+  if (debe.length) filas.push([`Deuda: ${debe.map((c) => c.concepto.replace('Pensión de ', '')).join(', ')}`, -sumar(debe)])
+  return { filas, neto: centavos(filas.reduce((n, [, x]) => n + x, 0)), adelantadas, debe, ing, total, cursados }
+}
+/** El colegio avisó que retiene los certificados de los periodos no pagados y este alumno debe. */
+export const certificadoRetenido = (d: Datos, a: Alumno) => d.config.gestion === 'privada' && d.config.cobranza.retiene && vencidas(d, a).length > 0
 
 // ---------- Comunicados ----------
 export function destinatarios(d: Datos, c: Comunicado): string[] {

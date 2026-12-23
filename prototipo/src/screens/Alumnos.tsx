@@ -119,7 +119,7 @@ export function Directorio() {
 }
 
 function FichaAlumno({ id, cerrar, alerta }: { id: string; cerrar: () => void; alerta?: string }) {
-  const { d, rol, esPrivada, hacer } = useApp()
+  const { d, rol, esPrivada, hacer, ir } = useApp()
   const [doc, setDoc] = useState<Doc | null>(null)
   const a: Alumno | undefined = alumnosDe2027(d).find((x) => x.id === id)
   if (!a) return null
@@ -151,6 +151,7 @@ function FichaAlumno({ id, cerrar, alerta }: { id: string; cerrar: () => void; a
           {oficina && (
             <Tabs.Panel id="Matrícula" className="flex flex-col gap-2 pt-3">
               <Datos2 filas={[['Código', a.matricula.codigo], ['Fecha', fechaMedia(a.matricula.fecha)], ['Tipo', a.matricula.tipo], ['Primer día', fechaMedia(a.ingreso)], ['SIAGIE', a.siagie.estado], ...(esPrivada ? [['Cuotas pagadas', `${cuotas(d, a).filter((x) => x.pago).length} de ${cuotas(d, a).length}`] as [string, string]] : [])]} />
+              {esPrivada && <Button fullWidth variant="secondary" onPress={() => ir('cobranza', `cuenta:${a.id}`)}>Ver cuenta y pagos</Button>}
               {a.docsPendientes?.map((x) => <Fila key={x} titulo={<span className="text-sm">{x}</span>} detalle="Por regularizar" derecha={<Button size="sm" onPress={() => hacer((y) => A.regularizarDoc(y, a.id, x), 'Documento regularizado')}>Entregó</Button>} />)}
               <div className="grid grid-cols-2 gap-2">{([['constancia-matricula', 'Constancia'], ['ficha-matricula', 'Ficha única'], ['constancia-estudios', 'Estudios'], ['certificado', 'Certificado']] as const).map(([t, n]) => <Button key={t} size="sm" variant="secondary" onPress={() => setDoc({ tipo: t, alumno: a.id })}><FileText className="size-4" /> {n}</Button>)}</div>
             </Tabs.Panel>

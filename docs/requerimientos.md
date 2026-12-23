@@ -14,11 +14,11 @@ Un solo sistema para colegios privados y públicos, con uno o varios niveles y u
 
 | Perfil | Qué hace |
 | --- | --- |
-| Familia | Postula, paga, justifica faltas, autoriza, ve notas y tareas, pide constancias, reclama |
+| Familia | Postula, paga, pide becas y acuerdos de pago, justifica faltas, autoriza, ve notas y tareas, pide constancias, reclama |
 | Alumno (cuenta propia desde 1.° de secundaria) | Entrega tareas, ve notas y horario, usa el carné, la biblioteca y el comedor |
 | Docente | Toma asistencia, registra y entrega notas, crea tareas, envía comunicados, registra incidencias |
-| Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra en caja, marca lo registrado en SIAGIE |
-| Dirección | Ve indicadores, planifica el año siguiente, genera horarios, cierra periodos, aprueba rectificaciones, responde reclamos, cierra casos de convivencia, aprueba permisos, configura |
+| Secretaría | Matricula, revisa documentos, emite constancias y libretas, cobra y cuadra la caja, confirma depósitos, marca lo registrado en SIAGIE |
+| Dirección | Ve indicadores, planifica el año siguiente, genera horarios, cierra periodos, aprueba rectificaciones, sigue la cobranza, resuelve becas y acuerdos de pago, responde reclamos, cierra casos de convivencia, aprueba permisos, configura |
 
 ## 2. Matrícula de un alumno nuevo
 
@@ -29,7 +29,7 @@ Pasos: postulación → revisión de documentos → cita → admisión (separa v
 | La edad se cuenta al 31 de marzo del año escolar | Oficial [1] |
 | Hasta los 6 años la edad decide el grado; después sigue al último grado aprobado | Guía [2] |
 | La prueba de ubicación es solo para postulantes de 7 años o más | Oficial [1] y guía [2] |
-| En inicial y 1.° de primaria no se evalúa al niño ni se le rechaza por su desempeño | Guía del MINEDU, vista solo en el buscador [3] |
+| En inicial y 1.° de primaria no se evalúa al niño ni se le rechaza por su desempeño | Oficial, MINEDU [3] |
 | Si falta un documento, se firma una declaración jurada y la matrícula sigue | Guía [2] |
 | Quien no es padre o madre acredita que representa al alumno | Guía [2] |
 | Cada aula reserva 2 vacantes para estudiantes con discapacidad | Guía [2] |
@@ -163,14 +163,53 @@ Pasos: secciones y vacantes → alumnos por sección → docentes → horario �
 
 En la prueba, las familias simuladas responden de a poco desde que se informan los costos: cerca del 5% dice que no continúa. Ese porcentaje es inventado y no sirve para estimar un caso real.
 
-## 4. Pagos y reclamos (solo gestión privada)
+## 4. Pagos, cobranza y reclamos (solo gestión privada)
+
+### 4.1. Cobros y comprobantes
 
 | Regla | Origen |
 | --- | --- |
-| Una deuda no bloquea evaluaciones ni notas | Oficial, Indecopi [7] |
-| Una deuda sí puede impedir reservar la matrícula del año siguiente | Guía [8]; hay fuentes que discrepan en el detalle |
-| Libro de Reclamaciones: respuesta en 15 días hábiles, sin prórroga | Guía [9] |
-| Las cuotas se pagan en orden y cada una genera su boleta con número correlativo | Colegio |
+| Solo se cobra matrícula, pensiones y cuota de ingreso; no se exige pagar por adelantado | Oficial, MINEDU [3] y Ley 27665 [22] |
+| Por atraso se cobra solo el interés legal, y solo si se informó antes de la matrícula. No hay moras fijas | Guía legal que cita a Indecopi [23]; la tasa, 1.99% anual al 20 de diciembre de 2026, es de la SBS [29] y se vio solo en el buscador |
+| Desde el 1 de enero de 2027 el colegio emite boleta o factura electrónica; el recibo deja de valer | Guía contable [24], que cita las resoluciones 000048-2026 y 000143-2026/SUNAT |
+| La boleta va a nombre del apoderado, con los datos del alumno en la descripción | Guía contable [25] |
+| La pensión no paga IGV | Guía contable [26]; falta confirmar el código exacto |
+| Desde S/ 2,000 no se cobra en efectivo | Oficial, Decreto Legislativo 1529 [30] |
+| Un cobro errado se anula con nota de crédito y el dinero se devuelve | Colegio |
+| Las cuotas se pagan en orden de vencimiento | Colegio |
+| Un depósito se confirma cuando figura en el extracto del banco; el número de operación no se repite | Colegio |
+| El efectivo exige una caja abierta; al cerrarla se cuenta, y una diferencia se explica y se avisa a dirección | Colegio |
+
+### 4.2. Deuda y cobranza
+
+| Regla | Origen |
+| --- | --- |
+| Una deuda no bloquea clases, evaluaciones, libretas, reclamos ni traslados | Oficial, Indecopi [7] [21] |
+| No se publican ni difunden nombres de deudores, ni se usan medidas intimidatorias. El sistema escribe solo al apoderado | Oficial, Indecopi [21] y Ley 27665, art. 4 [22] |
+| Se puede retener el certificado de los periodos no pagados, si se avisó 30 días antes de la matrícula | Oficial, MINEDU [3] |
+| Se puede no renovar la matrícula por deuda, si se informó a tiempo | Oficial, Indecopi [21] |
+| Acuerdo de pago de 2 a 6 cuotas, aprobado por dirección. Al día, no corre interés y permite reservar 2028 | Colegio |
+| Seguimiento sugerido: recordatorio hasta 15 días, llamada hasta 45, carta hasta 75 y luego reunión | Colegio |
+| No se le cobra a una familia mientras espera respuesta del colegio (depósito, acuerdo o beca) | Colegio |
+
+### 4.3. Becas y salida
+
+| Regla | Origen |
+| --- | --- |
+| Beca por orfandad: es un derecho si falleció o quedó inhabilitado quien paga los estudios y la familia no tiene recursos | Oficial, Ley 23585 [27] [28] |
+| Cubre matrícula, pensiones y certificados desde la fecha del hecho; se pide con sustento y declaración jurada, y dirección emite una resolución | Oficial, DS 026-83-ED [27] |
+| Lo pagado desde esa fecha se devuelve | Oficial, criterio de Indecopi en un caso de 2024 [27] |
+| Las demás becas y descuentos los decide el colegio, no se suman y no cambian lo ya pagado | Colegio |
+| Quien se traslada recibe parte de la cuota de ingreso, en proporción al tiempo de permanencia y descontando su deuda | Oficial, MINEDU [3]; la Ley 32562 mantiene esa norma [17] |
+| Esa parte se calcula por grados sin cursar | Colegio, mientras no exista la fórmula oficial |
+
+**Límites de la prueba:** no acepta pagos parciales fuera de un acuerdo, no cobra a exalumnos, no reporta a centrales de riesgo y no envía nada a SUNAT ni a un banco. El extracto es simulado.
+
+### 4.4. Reclamos
+
+| Regla | Origen |
+| --- | --- |
+| Libro de Reclamaciones: respuesta en 15 días hábiles, sin prórroga | Guía [9] y El Peruano [28] |
 
 ## 5. Convivencia, salud y recojo
 
@@ -198,14 +237,16 @@ En la prueba, las familias simuladas responden de a poco desde que se informan l
 
 1. Norma de evaluación con notas de 0 a 20: cálculo de la nota del área, redondeo, nota anual y condiciones de promoción.
 2. Nuevo reglamento de la Ley 26549: la Ley 32562 dejó sin efecto el DS 005-2021-MINEDU y ordenó aprobar otro.
-3. Fórmula de devolución de la cuota de ingreso: la fijará ese reglamento.
+3. Fórmula de devolución de la cuota de ingreso: la fijará ese reglamento. La anterior también usaba depreciación e inflación.
 4. Norma del año escolar 2028: fecha de inicio (se usa el 13 de marzo), semanas y calendario de matrícula.
+5. Con un contador: si la pensión va en la boleta como inafecta o exonerada (las fuentes no coinciden), y si SUNAT prorroga otra vez los recibos.
+6. Tasa de interés legal vigente en cada fecha: cambia a diario y la publica la SBS. La prueba usa una fija.
 
 ## Fuentes
 
 1. [Identicole, MINEDU: proceso de matrícula](https://identicole.minedu.gob.pe/proceso-matricula)
 2. [Trámites Perú: matrícula escolar 2027](https://tramitesperu.com/minedu/matricula-escolar-2027/)
-3. [MINEDU: preguntas frecuentes sobre escuelas privadas](https://cdn.www.gob.pe/uploads/document/file/4182162/preguntas%20frecuentes%20escuelas%20privadas%20orientaciones.pdf.pdf) (el archivo no se pudo abrir desde aquí)
+3. [MINEDU: preguntas frecuentes sobre escuelas privadas](https://cdn.www.gob.pe/uploads/document/file/4182162/preguntas%20frecuentes%20escuelas%20privadas%20orientaciones.pdf.pdf) (2023; cita el DS 005-2021-MINEDU, hoy sin efecto)
 4. [Caretas: inicio y bloques del año escolar 2027](https://caretas.pe/educacion/minedu-anuncia-que-el-ano-escolar-2027-iniciara-el-8-de-marzo-que-implica-como-esta-dividido-y-cuantos-dias-de-clase-tendra-jose-antonio-chang)
 5. [Recursos Minedu: norma del año escolar 2027](https://www.recursosminedu.com/2026/12/norma-que-regula-el-ano-escolar-2027.html)
 6. [Califica: notas de 0 a 20 en 2027](https://califica.ai/pe/blog/notas-de-0-a-20-2027-evaluacion)
@@ -223,3 +264,13 @@ En la prueba, las familias simuladas responden de a poco desde que se informan l
 18. [MINEDU, Identicole: guía de matrícula 2020](https://identicole.minedu.gob.pe/matricula-del-anio-escolar-2020.pdf)
 19. [UGEL 06: cronograma de matrícula 2027 en Lima](https://ugel06.gob.pe/ugel-n-06-informa-del-cronograma-de-matricula-escolar-2027-para-colegios-publicos/)
 20. [El Peruano: Indecopi recuerda qué cobros están permitidos](https://elperuano.pe/noticia/287539-matricula-escolar-2026-indecopi-recuerda-que-cobros-estan-permitidos-y-cuales-no-en-colegios-privados)
+21. [Indecopi: los colegios no pueden retener libretas ni difundir nombres de deudores](https://consumidor.gob.pe/2026/11/25/colegios-privados-no-pueden-retener-libretas-de-notas/)
+22. [Ley 27665, de protección a la economía familiar en el pago de pensiones](https://media.unesco.org/sites/default/files/webform/r2e002/bc8843b96e006e8db01c69fe838b4dff0063866b.pdf)
+23. [LegaliaPro: cómo cobrar las pensiones](https://legaliapro.com.pe/blog/cobranza/morosidad-colegios-privados-cobrar-pensiones)
+24. [LPM Contadores: cambio de SUNAT para los colegios desde 2027](https://lpmcont.pe/articulos/cambio-normativo-sunat-que-impacta-la-emision-de-recibos-por-pensiones-y-demas-conceptos-en-los-centros-educativos)
+25. [LPM Contadores: a nombre de quién va la boleta](https://lpmcont.pe/articulos/a-nombre-de-quien-debe-emitirse-la-boleta-electronica-en-los-colegios-privados-de-educacion-basica)
+26. [LPM Contadores: IGV en instituciones educativas](https://lpmcont.pe/articulos/igv-en-instituciones-educativas-que-esta-inafecto-y-que-si-se-grava)
+27. [Indecopi, Resolución 2134-2024/SPC](https://img.lpderecho.pe/wp-content/uploads/2025/03/Resolucion-2134-2024-SPC-Indecopi-LPDerecho.pdf) (reproduce la Ley 23585 y el DS 026-83-ED)
+28. [El Peruano: becas por orfandad en la campaña escolar 2026](https://elperuano.pe/noticia/285156-campana-escolar-2026-indecopi-vigilara-becas-por-orfandad-y-cobros-indebidos)
+29. [SBS: tasa de interés legal efectiva](https://www.sbs.gob.pe/app/pp/EstadisticasSAEEPortal/Paginas/TILegalEfectiva.aspx)
+30. [El Peruano: Decreto Legislativo 1529](https://elperuano.pe/noticia/140520-d-leg-1529-nuevas-reglas-para-los-depositos-bancarios-validez-de-pago-y-remuneraciones)

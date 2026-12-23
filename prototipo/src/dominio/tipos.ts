@@ -31,6 +31,8 @@ export interface Alumno {
   docsPendientes?: string[]
   nee?: boolean
   estado: 'matriculado' | 'trasladado'
+  /** Último día en el colegio, si se trasladó. */
+  baja?: string
   /** Solo los alumnos de ejemplo tienen historia generada (asistencia, notas y pagos). */
   ejemplo?: boolean
 }
@@ -82,9 +84,37 @@ export type Situacion = 'pendiente' | 'promovido' | 'recuperacion' | 'permanece'
 export interface Tarea { id: string; seccion: string; area: string; docente: string; titulo: string; detalle: string; creada: string; vence: string; archivo?: string }
 export interface Entrega { fecha: string; archivo?: string; comentario?: string; tarde?: boolean; nota?: number | string; retro?: string }
 
-export interface PagoHecho { fecha: string; medio: string; boleta: string; monto: number }
-export type EstadoCuota = 'pagado' | 'vencido' | 'pendiente' | 'programado'
-export interface Cuota { id: string; concepto: string; monto: number; vence: string; estado: EstadoCuota; pago?: PagoHecho }
+// ---------- Pagos y cobranza ----------
+/** `boleta` es el número del comprobante: B001 si es boleta, F001 si es factura. */
+export interface PagoHecho { fecha: string; medio: string; boleta: string; monto: number; interes?: number; op?: string; ruc?: string; razon?: string }
+/** 'cubierto': lo paga una beca. 'acuerdo': se paga dentro de un acuerdo. */
+export type EstadoCuota = 'pagado' | 'vencido' | 'pendiente' | 'programado' | 'cubierto' | 'acuerdo'
+/** `monto` ya descuenta la beca; `lista` es el precio sin ella. */
+export interface Cuota { id: string; concepto: string; monto: number; lista: number; interes: number; vence: string; estado: EstadoCuota; pago?: PagoHecho; beca?: Beca }
+export type TipoBeca = 'orfandad' | 'economica' | 'hermanos' | 'convenio'
+export interface Beca {
+  id: string; alumno: string; tipo: TipoBeca; pct: number; desde: string; hasta?: string
+  estado: 'pendiente' | 'observada' | 'aprobada' | 'rechazada'; motivo: string; sustento: string; jurada?: boolean
+  pide: string; fecha: string; limite: string; resolucion?: string; respuesta?: string; resuelta?: string
+}
+export interface Acuerdo {
+  id: string; alumno: string; cuotas: string[]; conceptos: string[]; capital: number; interes: number; partes: { monto: number; vence: string }[]
+  motivo: string; pide: string; fecha: string; estado: 'pendiente' | 'aprobado' | 'rechazado' | 'anulado'; respuesta?: string; resuelto?: string
+}
+export interface Deposito {
+  id: string; alumno: string; cuotas: string[]; conceptos: string[]; monto: number; banco: string; op: string; fecha: string; archivo: string
+  enviado: string; estado: 'por confirmar' | 'confirmado' | 'observado'; respuesta?: string; noFigura?: boolean
+}
+export interface NotaCredito { numero: string; boleta: string; alumno: string; concepto: string; monto: number; motivo: string; fecha: string; por: string }
+export interface Devolucion {
+  id: string; alumno: string; para: string; concepto: string; filas: [string, number][]; monto: number; fecha: string; limite: string
+  estado: 'por pagar' | 'pagada' | 'sin saldo'; medio?: string; pagada?: string
+}
+export interface Caja { id: string; fecha: string; por: string; abre: string; inicial: number; cierra?: string; esperado?: number; contado?: number; motivo?: string }
+/** Movimiento de dinero registrado en la prueba. Las devoluciones van en negativo. */
+export interface Cobro { id: string; fecha: string; hora: string; quien: string; alumno?: string; cuota?: string; detalle: string; medio: string; comprobante: string; monto: number; caja?: string }
+export type TipoGestion = 'recordatorio' | 'llamada' | 'carta' | 'reunion'
+export interface GestionCobro { id: string; alumno: string; tipo: TipoGestion; fecha: string; texto: string; por: string }
 
 export type Audiencia = { tipo: 'colegio' } | { tipo: 'nivel'; id: Nivel } | { tipo: 'seccion'; id: string } | { tipo: 'docentes' }
 export interface Comunicado { id: string; de: string; cargo: string; para: Audiencia; tipo: 'general' | 'importante' | 'autorizacion'; titulo: string; cuerpo: string; fecha: string; hora: string; limite?: string }
@@ -134,6 +164,7 @@ export interface Plan2028 {
   contratados: Contratado[]
   costos: Costos
   retiene: boolean // retiene certificados por deuda
+  interes: boolean // cobra interés legal por atraso
   reglamento: string
   servicios: string
   resolucion: string
@@ -153,6 +184,8 @@ export interface Config {
   cuotaIngreso: number
   /** Días hábiles después del último día del periodo. */
   cierre: { entrega: number; libretas: number }
+  /** Condiciones de pago informadas antes de la matrícula 2027. */
+  cobranza: { interes: boolean; retiene: boolean; partes: number }
 }
 
 /** Todo lo que se guarda. Lo que no está aquí se calcula. */
@@ -160,7 +193,7 @@ export interface Datos {
   version: number
   hoy: string
   config: Config
-  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat', number>
+  corr: Record<'adm' | 'mat' | 'bol' | 'tra' | 'rec' | 'rat' | 'fac' | 'nc' | 'bec' | 'acu' | 'dev' | 'res', number>
   alumnos: Alumno[] // matriculados durante la prueba
   cambios: Record<string, Partial<Alumno>>
   apoderados: Record<string, Apoderado>
@@ -184,6 +217,15 @@ export interface Datos {
   tareas: Tarea[]
   entregas: Record<string, Entrega> // tarea|alumno
   pagos: Record<string, PagoHecho> // alumno|cuota
+  anulados: Record<string, string> // alumno|cuota → nota de crédito
+  becas: Beca[]
+  acuerdos: Acuerdo[]
+  depositos: Deposito[]
+  notasCredito: NotaCredito[]
+  devoluciones: Devolucion[]
+  cajas: Caja[]
+  cobros: Cobro[]
+  gestiones: GestionCobro[]
   recordatorios: Record<string, string>
   comunicados: Comunicado[]
   lecturas: Record<string, string> // comunicado|dni

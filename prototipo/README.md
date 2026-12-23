@@ -54,6 +54,14 @@ La rectificación se puede probar desde el primer día, con el I bimestre ya cer
 4. Arma el horario de cada sede, informa los costos y entrega la información completa.
 5. Rosa ve los costos, la sección y el horario 2028 de sus hijos. La matrícula abre 30 días después.
 
+## Probar pagos y cobranza
+
+1. **Rosa → Pagos:** paga con boleta o factura, registra un depósito o pide una beca.
+2. **Nelly → Caja y pensiones:** cobra en caja, anula un cobro, confirma depósitos y cierra la caja. Un depósito de hoy recién figura en el extracto de mañana.
+3. **Patricia → Cobranza:** revisa la deuda por antigüedad y responde becas y acuerdos en **Solicitudes**.
+4. En el panel, toca **Vencida la pensión de mayo**: Rosa ya puede pedir un acuerdo de pago.
+5. En **Trámites**, pide un traslado para ver la liquidación de la cuota de ingreso.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -63,6 +71,7 @@ src/dominio/     reglas, sin pantallas
   base.ts        calendario 2027, fechas y validaciones
   catalogo.ts    grados, áreas, plan de estudios, secciones y reparto de docentes
   plan.ts        planificación 2028: secciones, nómina, docentes, horario y costos
+  pagos.ts       caja, depósitos, becas, acuerdos, notas de crédito, devoluciones y cobranza
   horario.ts     generador y validador de horarios
   poblacion.ts   alumnos y familias ficticios (siempre los mismos)
   inicio.ts      situación inicial: lunes 17 de mayo de 2027
@@ -93,7 +102,8 @@ npm run test:navegador
 - `reglas.test.ts`: edades, vacantes, pagos y notas.
 - `horario.test.ts`: plan de estudios, reparto de docentes, generador, validador, casos imposibles y publicación.
 - `plan.test.ts`: proyección, secciones, nómina, plazas, horario 2028, plazos y apertura de la matrícula.
+- `pagos.test.ts`: interés legal, comprobantes, caja, depósitos, becas, acuerdos, traslado y certificados.
 - `cierre.test.ts`: fechas, entrega, cierre, rectificación, promoción por grado y recuperación.
 - `recorrido.cjs`: una familia matricula a una alumna y la ven secretaría, docente y dirección.
-- `procesos.cjs`: planificación 2028, horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, convivencia, tópico y otros, sobre el archivo único.
+- `procesos.cjs`: pagos, caja y cobranza, planificación 2028, horarios, cierre de notas, rectificación, fin de año, colegio público, lista de espera, reclamos, convivencia, tópico y otros, sobre el archivo único.
 - `pantallas.cjs`: abre todas las pantallas de cada perfil, en cuatro momentos del año, y busca errores y desbordes.

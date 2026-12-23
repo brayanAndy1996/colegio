@@ -6,6 +6,7 @@ import * as A from '../dominio/acciones'
 import { diasEntre, fechaDoc, fechaLarga, fechaMedia, mayus, relativa, semilla, siguienteLectivo, soles, sumarHabiles } from '../dominio/base'
 import { GRADO, GRADOS } from '../dominio/catalogo'
 import { porRegistrar } from '../dominio/cierre'
+import { pendientes } from '../dominio/pagos'
 import { nomina2028 } from '../dominio/plan'
 import {
   ETAPA, alumnoPor, alumnosDe2027, alumnosDe2028, apoderadoPor, costosAdmision, dondeEstudia, edadAl31Marzo, hayVacante, matriculaAbierta, nombreCorto, nombreLista, plazo, puedeEvaluarse, secciones2028, vacantes, vacantesSeccion,
@@ -36,6 +37,8 @@ export function InicioSecretaria() {
   const tram = d.tramites.filter((t) => t.tipo !== 'cita' && ['recibido', 'en proceso'].includes(t.estado))
   const siagie = porSiagie(d)
   const notas = porRegistrar(d, sede).length
+  const pagos = esPrivada ? pendientes(d) : null
+  const cajaVieja = esPrivada && A.cajaAbierta(d)
   return (
     <Pantalla encabezado={<Encabezado />}>
       <p className="text-sm font-medium text-muted">{mayus(fechaLarga(d.hoy))}</p>
@@ -57,6 +60,14 @@ export function InicioSecretaria() {
 
       {siagie.length > 0 && <><Titulo>Registrar en SIAGIE</Titulo><Siagie /></>}
       {notas > 0 && <div className="mt-3"><Fila icono={<FileCheck2 className="size-5" />} color="bg-mint-100 text-mint-700" titulo="Notas por registrar en SIAGIE" detalle={`${notas} ${notas === 1 ? 'sección' : 'secciones'}`} derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('cierre')} /></div>}
+
+      {pagos && (pagos.depositos.length > 0 || pagos.devoluciones.length > 0 || (cajaVieja && cajaVieja.fecha < d.hoy)) && (
+        <><Titulo accion={{ texto: 'Caja', ruta: 'cobranza' }}>Pagos</Titulo><div className="flex flex-col gap-2">
+          {cajaVieja && cajaVieja.fecha < d.hoy && <Fila icono={<Wallet className="size-5" />} color="bg-peach-100 text-peach-700" titulo={`Falta cerrar la caja del ${fechaMedia(cajaVieja.fecha)}`} derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('cobranza', 'caja')} />}
+          {pagos.depositos.length > 0 && <Fila icono={pagos.depositos.length} color="bg-sky-100 text-sky-700" titulo="Depósitos por confirmar" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('cobranza', 'depositos')} />}
+          {pagos.devoluciones.length > 0 && <Fila icono={pagos.devoluciones.length} color="bg-mint-100 text-mint-700" titulo="Devoluciones por pagar" derecha={<ChevronRight className="size-5 text-muted" />} onPress={() => ir('cobranza', 'caja')} />}
+        </div></>
+      )}
 
       <Titulo accion={{ texto: 'Todos', ruta: 'tramites' }}>Trámites</Titulo>
       <div className="flex flex-col gap-2">
@@ -305,7 +316,7 @@ function Expediente({ codigo }: { codigo: string }) {
         <Elegir label="Motivo" valor={cierre} onChange={setCierre} opciones={motivos.map((x) => ({ id: x, t: x }))} />
         {!evalua && <p className="flex gap-2 rounded-2xl bg-peach-100 p-3 text-sm text-peach-700"><CircleAlert className="mt-0.5 size-4" /> En inicial y 1.° de primaria no se puede rechazar por el desempeño del niño.</p>}
       </Hoja>
-      {costos && <HojaPago caja abierta={hoja === 'pago'} cerrar={() => setHoja('')} titulo="Pago en caja" detalle={`Cuota de ingreso ${soles(costos.ingreso)} + matrícula ${soles(costos.matricula)}`} total={costos.total} codigo={String(semilla(codigo) % 99999999)} pagar={(m) => { if (hacer((x) => A.pagarAdmision(x, codigo, m), 'Pago registrado', (b) => `Boletas ${b.join(' y ')}`)) setHoja('') }} />}
+      {costos && <HojaPago caja abierta={hoja === 'pago'} cerrar={() => setHoja('')} titulo="Pago en caja" detalle={`Cuota de ingreso ${soles(costos.ingreso)} + matrícula ${soles(costos.matricula)}`} total={costos.total} codigo={String(semilla(codigo) % 99999999)} pagar={(m) => { if (hacer((x) => A.pagarAdmision(x, codigo, m, true), 'Pago registrado', (b) => `Boletas ${b.join(' y ')}`)) setHoja('') }} />}
       <Hoja abierta={hoja === 'matricula'} cerrar={() => setHoja('')} titulo="Registrar matrícula" detalle={`${nombreCorto(p.alumno)} · ${GRADO[p.grado].nombre}`} pie={<Button fullWidth size="lg" isDisabled={!elegida} onPress={() => { if (hacer((x) => A.matricular(x, codigo, elegida, dia, quien), 'Matrícula registrada', 'Ya figura en su sección y la familia recibió el aviso.')) setHoja('') }}>Matricular</Button>}>
         <Botonera etiqueta="Sección" cols={2} valor={elegida} onChange={setSec} opciones={posibles.map((s) => ({ id: s.id, t: `${s.nombre} · ${cupos(s.id) > 0 ? `${cupos(s.id)} ${cupos(s.id) === 1 ? 'vacante' : 'vacantes'}` : 'completa'}`, off: cupos(s.id) <= 0 }))} />
         <Botonera etiqueta="Primer día de clases" cols={p.anio === 2027 ? 3 : 1} valor={dia} onChange={setDia} opciones={primeros.map((x) => ({ id: x, t: p.anio === 2027 ? mayus(relativa(x, d.hoy)) : fechaDoc(x) }))} />

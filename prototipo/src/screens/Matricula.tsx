@@ -348,7 +348,7 @@ function Costos28({ hijos }: { hijos: Alumno[] }) {
   )
 }
 export function Ratificacion() {
-  const { d, hijos, dni, esPrivada, hacer, ir } = useApp()
+  const { d, hijos, dni, esPrivada, hacer, ir, ver } = useApp()
   const apo = apoderadoPor(d, dni)!
   const [si, setSi] = useState<Record<string, boolean>>(Object.fromEntries(hijos.map((h) => [h.id, d.ratificaciones[h.id]?.continua ?? true])))
   const [c, setC] = useState({ celular: apo.celular, correo: apo.correo, direccion: apo.direccion })
@@ -359,6 +359,9 @@ export function Ratificacion() {
   const [doc, setDoc] = useState<Doc | null>(null)
   const inf = !esPrivada || !!d.plan.costosInformados
   const abre = matriculaAbierta(d, 2028)
+  const m28 = hijos.map((h) => ({ h, c: cuotas(d, h).find((x) => x.id === 'm28') }))
+  const porMatricular = m28.filter((x) => x.c && !x.c.pago && x.c.estado !== 'cubierto').map((x) => x.h)
+  const pagada = m28.some((x) => x.c?.pago)
   const conDeuda = hijos.filter((h) => si[h.id] && cuotas(d, h).some((x) => x.estado === 'vencido'))
   const e2 = { celular: validar.celular(c.celular), correo: validar.correo(c.correo), direccion: c.direccion.trim().length < 6 ? 'Escribe la dirección' : '' }
 
@@ -370,8 +373,9 @@ export function Ratificacion() {
           <p className="mt-3 text-xl font-extrabold">Decisión registrada</p>
           <p className="text-sm text-muted">Código {d.ratificaciones[hijos[0].id].codigo} · {fechaCorta(d.ratificaciones[hijos[0].id].fecha)}</p>
           <div className="mt-4 w-full"><Datos2 filas={hijos.map((h) => [h.nombres, d.ratificaciones[h.id].continua ? `Continúa en ${siguienteDe(d, h)?.nombre ?? 'egresa'}` : 'No continúa'])} /></div>
-          <p className="mt-3 text-sm text-muted">{esPrivada ? (inf ? abre.motivo || 'La matrícula 2028 ya está abierta: págala en secretaría.' : `El colegio informa los costos 2028 hasta el ${fechaMedia(FECHAS_2028.costos)}. Si no estás de acuerdo, puedes cambiar tu decisión.`) : `La matrícula es gratuita. ${abre.motivo}`}</p>
-          <Button className="mt-4" variant="secondary" onPress={() => setCambiar(true)}>Cambiar mi decisión</Button>
+          <p className="mt-3 text-sm text-muted">{esPrivada ? (inf ? abre.motivo || (porMatricular.length ? 'La matrícula 2028 ya está abierta.' : 'Matrícula 2028 pagada.') : `El colegio informa los costos 2028 hasta el ${fechaMedia(FECHAS_2028.costos)}. Si no estás de acuerdo, puedes cambiar tu decisión.`) : `La matrícula es gratuita. ${abre.motivo}`}</p>
+          {porMatricular.length > 0 && <Button fullWidth size="lg" className="mt-4" onPress={() => { ver({ hijo: porMatricular[0].id }); ir('pagos') }}>Pagar la matrícula de {porMatricular[0].nombres}</Button>}
+          {!pagada && <Button className="mt-4" variant="secondary" onPress={() => setCambiar(true)}>Cambiar mi decisión</Button>}
         </div>
         {esPrivada && inf && <div className="mt-3"><Costos28 hijos={hijos.filter((h) => d.ratificaciones[h.id].continua)} /></div>}
         {d.plan.informado && (
@@ -398,7 +402,7 @@ export function Ratificacion() {
               </Checkbox>
             )
           })}
-          {conDeuda.length > 0 && <Mensaje tono="mal" error>{enumerar(conDeuda.map((h) => h.nombres))} {conDeuda.length > 1 ? 'tienen' : 'tiene'} pensiones vencidas. Regulariza el pago para reservar 2028; este año {conDeuda.length > 1 ? 'siguen' : 'sigue'} estudiando con normalidad.</Mensaje>}
+          {conDeuda.length > 0 && <Mensaje tono="mal" error>{enumerar(conDeuda.map((h) => h.nombres))} {conDeuda.length > 1 ? 'tienen' : 'tiene'} pensiones vencidas. Para reservar 2028, paga o pide un acuerdo de pago; este año {conDeuda.length > 1 ? 'siguen' : 'sigue'} estudiando con normalidad. <button type="button" className="font-bold underline" onClick={() => { ver({ hijo: conDeuda[0].id }); ir('pagos') }}>Ir a Pagos</button></Mensaje>}
           <p className="text-sm text-muted">Si alguno no continúa, su vacante se libera para otra familia.</p>
         </div>
       ),

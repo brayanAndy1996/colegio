@@ -33,6 +33,14 @@ export const nombreMes = (m: number) => MESES[m - 1]
 export const mesEscolar = (hoy: string) => (hoy > '2027-12-31' ? 12 : Math.max(3, +hoy.slice(5, 7)))
 export const ultimoDia = (a: number, m: number) => new Date(Date.UTC(a, m, 0)).getUTCDate()
 
+/** Misma fecha n meses después; si ese mes es más corto, su último día. */
+export function sumarMeses(f: string, n: number) {
+  const { a, m, d } = partes(f)
+  const t = a * 12 + m - 1 + n
+  const [y, k] = [Math.floor(t / 12), (t % 12) + 1]
+  return iso(y, k, Math.min(d, ultimoDia(y, k)))
+}
+
 export const fechaCorta = (f: string) => `${partes(f).d} ${MESES[partes(f).m - 1].slice(0, 3)}`
 export const fechaMedia = (f: string) => `${DIAS[diaSemana(f)].slice(0, 3)} ${fechaCorta(f)}`
 export const fechaLarga = (f: string) => `${DIAS[diaSemana(f)]} ${partes(f).d} de ${MESES[partes(f).m - 1]}`
@@ -124,10 +132,29 @@ export const validar = {
   texto: (s: string, que: string) => (s.trim().length < 2 ? `Escribe ${que}` : /\d/.test(s) ? 'No debe llevar números' : ''),
   dni: (s: string) => (/^\d{8}$/.test(s) ? '' : 'El DNI tiene 8 dígitos'),
   celular: (s: string) => (/^9\d{8}$/.test(s) ? '' : 'El celular tiene 9 dígitos y empieza con 9'),
+  ruc: (s: string) => {
+    if (!/^(10|15|17|20)\d{9}$/.test(s)) return 'El RUC tiene 11 dígitos y empieza con 10 o 20'
+    const r = 11 - ([5, 4, 3, 2, 7, 6, 5, 4, 3, 2].reduce((n, p, i) => n + p * +s[i], 0) % 11)
+    return r % 10 === +s[10] ? '' : 'Revisa el RUC: el último dígito no coincide'
+  },
   correo: (s: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) ? '' : 'Revisa el correo, por ejemplo nombre@correo.com'),
 }
 
 /** Une nombres como se dice: "Ana, Luis y Rosa". */
 export const enumerar = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`)
 export const soles = (n: number) => `S/ ${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+export const centavos = (n: number) => Math.round(n * 100) / 100
+const BASICOS = 'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve'.split(' ')
+const DECENAS = ['', '', '', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa']
+const CENTENAS = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos']
+function letras(n: number): string {
+  if (n < 30) return BASICOS[n]
+  if (n < 100) return DECENAS[Math.floor(n / 10)] + (n % 10 ? ` y ${BASICOS[n % 10]}` : '')
+  if (n === 100) return 'cien'
+  if (n < 1000) return CENTENAS[Math.floor(n / 100)] + (n % 100 ? ` ${letras(n % 100)}` : '')
+  const m = Math.floor(n / 1000)
+  return (m === 1 ? 'mil' : `${letras(m).replace(/veintiuno$/, 'veintiún').replace(/uno$/, 'un')} mil`) + (n % 1000 ? ` ${letras(n % 1000)}` : '')
+}
+/** Monto en letras, como lo llevan los comprobantes. */
+export const enLetras = (n: number) => { const c = Math.round(n * 100); return `${letras(Math.floor(c / 100)).toUpperCase()} CON ${String(c % 100).padStart(2, '0')}/100 SOLES` }
 export const miles = (n: number) => n.toLocaleString('en-US')

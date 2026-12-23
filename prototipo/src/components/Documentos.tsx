@@ -3,12 +3,13 @@ import { useRef, type ReactNode } from 'react'
 import { Button, toast } from '@heroui/react'
 import { Copy, Printer } from 'lucide-react'
 import { useApp } from '../store'
-import { fechaDoc, soles } from '../dominio/base'
+import { enLetras, enumerar, fechaCorta, fechaDoc, soles } from '../dominio/base'
 import { CONDUCTA, GRADO, GRADOS, NIVELES, NIVEL_NOMBRE, empleado } from '../dominio/catalogo'
+import { TIPO_BECA, estadoAcuerdo } from '../dominio/pagos'
 import { historico } from '../dominio/plan'
 import {
-  FECHAS_2028, LETRA_TEXTO, NE, SITUACION, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, lista, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
-  periodos, promedio, resumenAsistencia, saludDe, seccionPor, secciones2028, siguienteDe, situacionDe, vacantes, versionLibreta,
+  FECHAS_2028, LETRA_TEXTO, NE, SITUACION, aPagar, alumnoPor, anualArea, apoderadoPor, areasCierre, areasDe, certificadoRetenido, cierreDe, comentarioDe, conductaAnual, cuotas, dondeEstudia, lista, nombreLista, nombrePeriodo, notaAnual, notaArea, notaConducta, notaDe,
+  periodos, promedio, resumenAsistencia, saludDe, seccionPor, secciones2028, siguienteDe, sumar, situacionDe, vacantes, versionLibreta,
 } from '../dominio/reglas'
 import type { Clase } from '../dominio/reglas'
 import type { Nivel, Reclamo } from '../dominio/tipos'
@@ -22,11 +23,17 @@ export type Doc =
   | { tipo: 'informacion-2028' }
   | { tipo: 'horario'; titulo: string; detalle: string; dias: Clase[][]; de: 'seccion' | 'docente' }
   | { tipo: 'boleta'; alumno: string; cuota: string }
+  | { tipo: 'nota-credito'; numero: string }
+  | { tipo: 'estado-cuenta'; alumno: string }
+  | { tipo: 'carta-cobranza'; alumno: string }
+  | { tipo: 'acuerdo'; id: string }
+  | { tipo: 'beca'; id: string }
+  | { tipo: 'devolucion'; id: string }
   | { tipo: 'reclamo'; reclamo: Reclamo }
 
 const TITULO = {
   'constancia-matricula': 'Constancia de matrícula', 'constancia-estudios': 'Constancia de estudios', certificado: 'Certificado de estudios', 'ficha-matricula': 'Ficha única de matrícula',
-  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Boleta de venta electrónica', reclamo: 'Hoja de reclamación',
+  libreta: 'Informe de progreso', consolidado: 'Consolidado de notas', horario: 'Horario semanal', 'informacion-2028': 'Información del año 2028', boleta: 'Comprobante electrónico', 'nota-credito': 'Nota de crédito electrónica', 'estado-cuenta': 'Estado de cuenta', 'carta-cobranza': 'Carta de cobranza', acuerdo: 'Acuerdo de pago', beca: 'Resolución de beca', devolucion: 'Devolución', reclamo: 'Hoja de reclamación',
 }
 const Linea = ({ k, v }: { k: string; v: ReactNode }) => <p className="flex justify-between gap-4 border-b border-dashed border-separator py-1"><span className="text-muted">{k}</span><span className="text-right font-semibold">{v || '—'}</span></p>
 
@@ -90,6 +97,7 @@ function Contenido({ doc }: { doc: Doc }) {
           <>
             <Parte t="Costos"><table className="w-full"><thead><tr className="text-left text-xs text-muted"><th>Nivel</th><th className="text-right">Matrícula</th><th className="text-right">Pensión</th></tr></thead><tbody>{niveles.map((n) => <tr key={n} className="border-t border-dashed border-separator"><td className="py-0.5">{NIVEL_NOMBRE[n]}</td><td className="text-right font-semibold tabular">{soles(p.costos.matricula[n])}</td><td className="text-right font-semibold tabular">{soles(p.costos.pension[n])}</td></tr>)}</tbody></table><Linea k="Cuota de ingreso" v={soles(p.costos.ingreso)} /><p className="mt-1 text-xs">La matrícula se paga al matricularse. Son 10 pensiones, de marzo a diciembre, y cada una vence el último día de su mes; la de diciembre, el último día de clases. La cuota de ingreso se paga una sola vez; su devolución sigue el reglamento de la Ley 26549. {p.costosInformados ? `Montos informados el ${fechaDoc(p.costosInformados)}.` : 'Montos por informar.'}</p></Parte>
             <Parte t="Costos de los últimos cinco años"><table className="w-full text-xs"><thead><tr className="text-left text-muted"><th>Año</th>{niveles.map((n) => <th key={n} className="text-right">{NIVEL_NOMBRE[n]}</th>)}<th className="text-right">Ingreso</th></tr></thead><tbody>{historico(d, niveles[0]).map((h, i) => <tr key={h.anio} className="border-t border-dashed border-separator"><td>{h.anio}</td>{niveles.map((n) => <td key={n} className="text-right tabular">{historico(d, n)[i].pension}</td>)}<td className="text-right tabular">{h.ingreso}</td></tr>)}</tbody></table><p className="mt-1 text-xs text-muted">En soles. La matrícula costó lo mismo que una pensión.</p></Parte>
+            <Parte t="Pagos atrasados"><p>{p.interes ? 'Se cobra solo el interés legal.' : 'No se cobra interés.'} Quien debe pensiones no puede reservar el año siguiente, salvo que tenga un acuerdo de pago al día.</p></Parte>
             <Parte t="Certificados de estudios"><p>{p.retiene ? 'El colegio retiene los certificados de los periodos no pagados.' : 'El colegio no retiene certificados por deuda.'}</p></Parte>
           </>
         )}
@@ -125,6 +133,29 @@ function Contenido({ doc }: { doc: Doc }) {
       </>
     )
   }
+  // Pagos: el número de RUC del colegio es de ejemplo
+  const emisor = <Linea k="RUC del colegio" v="20000000001 (ejemplo)" />
+  const Tabla = ({ filas }: { filas: [string, number][] }) => <table className="mt-2 w-full"><tbody>{filas.map(([k, v]) => <tr key={k} className="border-b border-dashed border-separator"><td className="py-1 pr-3">{k}</td><td className="whitespace-nowrap text-right font-semibold tabular">{v < 0 ? '−' : ''}{soles(Math.abs(v))}</td></tr>)}</tbody></table>
+  const estudiante = (id: string) => { const x = alumnoPor(d, id)!; return `${x.nombres} ${x.apellidos}, DNI ${x.id}` }
+  if (doc.tipo === 'nota-credito') {
+    const x = d.notasCredito.find((y) => y.numero === doc.numero)!
+    return <>{cab('Nota de crédito electrónica')}{emisor}<Linea k="Número" v={x.numero} /><Linea k="Fecha" v={fechaDoc(x.fecha)} /><Linea k="Anula" v={x.boleta} /><Linea k="Motivo" v={x.motivo} /><Linea k="Alumno" v={estudiante(x.alumno)} /><Linea k="Concepto" v={x.concepto} /><Linea k="Total" v={soles(x.monto)} /></>
+  }
+  if (doc.tipo === 'devolucion') {
+    const x = d.devoluciones.find((y) => y.id === doc.id)!
+    const p = apoderadoPor(d, x.para)!
+    return <>{cab(x.id)}<Linea k="Concepto" v={x.concepto} /><Linea k="Familia" v={`${p.nombres} ${p.apellidos}, DNI ${p.dni}`} /><Linea k="Alumno" v={estudiante(x.alumno)} /><Linea k="Fecha" v={fechaDoc(x.fecha)} /><Tabla filas={x.filas} /><p className="mt-2 text-base font-extrabold">{x.monto >= 0 ? 'A devolver' : 'Saldo por pagar'}: {soles(Math.abs(x.monto))}</p><p className="text-muted">{x.estado === 'pagada' ? `Pagada el ${fechaDoc(x.pagada!)}, ${x.medio === 'Efectivo' ? 'en efectivo' : 'por transferencia'}.` : x.monto > 0 ? `Se paga hasta el ${fechaDoc(x.limite)}.` : 'No impide el traslado.'}</p>{x.concepto.includes('traslado') && <p className="mt-2 text-xs text-muted">La ley pide devolver la cuota de ingreso en proporción al tiempo de permanencia y permite descontar la deuda. Se cuenta por grados mientras no exista la fórmula oficial.</p>}</>
+  }
+  if (doc.tipo === 'acuerdo') {
+    const x = d.acuerdos.find((y) => y.id === doc.id)!
+    const p = apoderadoPor(d, alumnoPor(d, x.alumno)!.apoderado)!
+    return <>{cab(x.id)}<Linea k="Estado" v={estadoAcuerdo(d, x)} /><Linea k="Familia" v={`${p.nombres} ${p.apellidos}, DNI ${p.dni}`} /><Linea k="Alumno" v={estudiante(x.alumno)} /><Linea k="Por" v={x.conceptos.join(', ')} /><Linea k="Deuda" v={soles(x.capital)} />{x.interes > 0 && <Linea k="Interés legal hasta la fecha" v={soles(x.interes)} />}<p className="mt-3 font-bold">Cuotas</p>{x.partes.map((q, i) => { const pago = d.pagos[`${x.alumno}|${x.id}-${i + 1}`]; return <Linea key={q.vence} k={`${i + 1}. ${fechaDoc(q.vence)}`} v={`${soles(q.monto)}${pago ? ' · pagada' : ''}`} /> })}<p className="mt-3">Mientras se cumple, no corre más interés. Las pensiones de los meses siguientes se pagan en sus fechas.</p>{firma('99300002')}</>
+  }
+  if (doc.tipo === 'beca') {
+    const x = d.becas.find((y) => y.id === doc.id)!
+    const ley = x.tipo === 'orfandad'
+    return <>{cab(`Resolución directoral ${x.resolucion}`)}<p>Se concede a <b>{estudiante(x.alumno)}</b>, {dondeEstudia(d, alumnoPor(d, x.alumno)!)}, {TIPO_BECA[x.tipo].t.replace(/^(Beca|Descuento)/, (t) => (t === 'Beca' ? 'una beca' : 'un descuento'))} de <b>{x.pct}%</b>{ley ? ', según la Ley 23585 y el Decreto Supremo 026-83-ED' : ''}.</p><Linea k="Desde" v={fechaDoc(x.desde)} /><Linea k="Hasta" v={x.hasta ? fechaDoc(x.hasta) : 'Terminar la secundaria'} /><Linea k="Cubre" v={ley ? 'Matrícula, pensiones y certificados' : 'Pensiones'} />{x.sustento && <Linea k="Sustento" v={x.sustento} />}{x.resuelta && <p className="mt-3">Lima, {fechaDoc(x.resuelta)}.</p>}{firma('99300002')}</>
+  }
   const a = alumnoPor(d, doc.alumno)
   if (!a) return <p>No encontramos al alumno.</p>
   const s = seccionPor(d, a.seccion)!
@@ -136,7 +167,50 @@ function Contenido({ doc }: { doc: Doc }) {
   if (doc.tipo === 'boleta') {
     const c = cuotas(d, a).find((x) => x.id === doc.cuota)
     if (!c?.pago) return <p>Esta cuota no está pagada.</p>
-    return <>{cab('Boleta de venta electrónica')}<Linea k="Número" v={c.pago.boleta} /><Linea k="Fecha" v={fechaDoc(c.pago.fecha)} /><Linea k="Cliente" v={`${apo.nombres} ${apo.apellidos}`} /><Linea k="DNI" v={apo.dni} /><Linea k="Alumno" v={nombre} /><Linea k="Concepto" v={c.concepto} /><Linea k="Medio de pago" v={c.pago.medio} /><Linea k="Operación inafecta" v={soles(c.pago.monto)} /><Linea k="IGV" v={soles(0)} /><Linea k="Total" v={soles(c.pago.monto)} /></>
+    const g = c.pago
+    const factura = g.boleta.startsWith('F')
+    return (
+      <>
+        {cab(factura ? 'Factura electrónica' : 'Boleta de venta electrónica')}
+        {emisor}<Linea k="Número" v={g.boleta} /><Linea k="Fecha" v={fechaDoc(g.fecha)} />
+        <Linea k="Cliente" v={factura ? g.razon : `${apo.nombres} ${apo.apellidos}`} /><Linea k={factura ? 'RUC' : 'DNI'} v={factura ? g.ruc : apo.dni} />
+        <p className="mt-2"><b>{c.concepto}{c.id.startsWith('p') ? ` de ${anio}` : ''}</b><br />Alumno: {nombre}, DNI {a.id}, {dondeEstudia(d, a)}</p>
+        <Linea k="Importe" v={soles(g.monto)} />{!!g.interes && <Linea k="Interés legal por atraso" v={soles(g.interes)} />}<Linea k="Operación inafecta" v={soles(aPagar(c))} /><Linea k="IGV" v={soles(0)} />
+        <p className="mt-2 flex justify-between text-base font-extrabold"><span>Total</span><span className="tabular">{soles(aPagar(c))}</span></p>
+        <p className="text-xs">SON: {enLetras(aPagar(c))}</p>
+        <Linea k="Medio de pago" v={`${g.medio}${g.op ? ` · op. ${g.op}` : ''}`} />
+        <p className="mt-2 text-xs text-muted">Emisión simulada: no se envía a SUNAT.</p>
+      </>
+    )
+  }
+  if (doc.tipo === 'estado-cuenta') {
+    const cs = cuotas(d, a)
+    const debe = cs.filter((c) => c.estado === 'vencido')
+    const estado = { pagado: 'Pagado', vencido: 'Vencido', pendiente: 'Este mes', programado: 'Por vencer', cubierto: 'Beca', acuerdo: 'En acuerdo' }
+    return (
+      <>
+        {cab(`Estado de cuenta al ${fechaDoc(d.hoy)}`)}
+        <Linea k="Alumno" v={nombre} /><Linea k="Grado" v={dondeEstudia(d, a)} /><Linea k="Apoderado" v={`${apo.nombres} ${apo.apellidos}`} />
+        <table className="mt-3 w-full text-xs"><thead><tr className="text-left text-muted"><th>Concepto</th><th>Vence</th><th className="text-right">Monto</th><th className="text-right">Interés</th><th className="pl-2 text-right">Estado</th></tr></thead><tbody>{cs.map((c) => <tr key={c.id} className="border-t border-dashed border-separator"><td className="py-1 pr-1">{c.concepto}</td><td className="whitespace-nowrap">{fechaCorta(c.vence)}</td><td className="text-right tabular">{c.monto.toFixed(2)}</td><td className="text-right tabular">{c.interes ? c.interes.toFixed(2) : '–'}</td><td className={`pl-2 text-right ${c.estado === 'vencido' ? 'font-bold text-coral-700' : ''}`}>{estado[c.estado]}</td></tr>)}</tbody></table>
+        <p className="mt-3 text-base font-extrabold">Vencido: {soles(sumar(debe))}</p>
+      </>
+    )
+  }
+  if (doc.tipo === 'carta-cobranza') {
+    const debe = cuotas(d, a).filter((c) => c.estado === 'vencido')
+    const interes = debe.reduce((n, c) => n + c.interes, 0)
+    return (
+      <>
+        {cab('Carta de cobranza')}
+        <p>Lima, {fechaDoc(d.hoy)}</p>
+        <p className="mt-2">{apo.nombres} {apo.apellidos}<br />DNI {apo.dni}</p>
+        <p className="mt-3">Según nuestros registros, está pendiente el pago de {enumerar(debe.map((c) => c.concepto.toLowerCase()))} de {nombre}, {dondeEstudia(d, a)}.</p>
+        <Tabla filas={[...debe.map((c) => [`${c.concepto}, venció el ${fechaCorta(c.vence)}`, c.monto] as [string, number]), ...(interes ? [['Interés legal a la fecha', interes] as [string, number]] : []), ['Total', sumar(debe)]]} />
+        <p className="mt-3">Puede pagar por la app, en el banco o en caja. Si no puede pagar todo ahora, pida un acuerdo de pago en la sección Pagos. Si ya pagó, envíenos el comprobante.</p>
+        <p className="mt-2">La asistencia, las evaluaciones y la libreta de {a.nombres} no dependen de este pago.</p>
+        {firma('99300002')}
+      </>
+    )
   }
   if (doc.tipo === 'libreta') {
     const p = periodos(d)[doc.periodo]
@@ -193,6 +267,7 @@ function Contenido({ doc }: { doc: Doc }) {
   }
   const cierra = <><p className="mt-3">Se expide a solicitud de la parte interesada, el {fechaDoc(d.hoy)}.</p>{doc.codigo && <p className="mt-1 text-muted">Código {doc.codigo}</p>}{firma('99300002')}</>
   if (doc.tipo === 'certificado') {
+    if (certificadoRetenido(d, a)) return <>{cab()}<p>El certificado de 2027 de <b>{nombre}</b> está retenido por pensiones pendientes ({enumerar(cuotas(d, a).filter((c) => c.estado === 'vencido').map((c) => c.concepto.replace('Pensión de ', '')))}), como se informó antes de la matrícula.</p><p className="mt-2">Se emite cuando la familia pague o tenga un acuerdo al día. Las libretas y constancias no se retienen.</p></>
     const cerrados = periodos(d).map((p, i) => ({ ...p, i })).filter((p) => cierreDe(d, p.i, a.seccion))
     return (
       <>

@@ -1,16 +1,14 @@
-import { useMemo, useState } from 'react'
-import { Alert, Button, Chip, ProgressBar } from '@heroui/react'
-import { BookOpenCheck, CalendarDays, FileBadge, FileText, Info, LogOut, NotebookPen, ScrollText, Send, ShieldAlert, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { Alert, Button, Chip } from '@heroui/react'
+import { BookOpenCheck, CalendarDays, FileBadge, FileText, LogOut, NotebookPen, ScrollText, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { useApp } from '../store'
 import * as A from '../dominio/acciones'
-import { fechaMedia, mayus, relativa, semilla, soles, soloDigitos, sumarHabiles, mesEscolar } from '../dominio/base'
-import { NIVEL_NOMBRE, NIVELES, empleado } from '../dominio/catalogo'
-import { alumnoPor, alumnosDe2027, cobranza, cuotas, dondeEstudia, gradoDe, nombreCorto, plazo, seccionPor, seccionesDocente } from '../dominio/reglas'
-import type { EstadoTramite, Incidencia, Reclamo, Tramite } from '../dominio/tipos'
+import { fechaMedia, mayus, relativa, soles, soloDigitos, sumarHabiles } from '../dominio/base'
+import { empleado } from '../dominio/catalogo'
+import { alumnoPor, alumnosDe2027, certificadoRetenido, dondeEstudia, liquidacionDe, nombreCorto, plazo, seccionPor, seccionesDocente } from '../dominio/reglas'
+import type { Alumno, EstadoTramite, Incidencia, Reclamo, Tramite } from '../dominio/tipos'
 import { Documento, type Doc } from '../components/Documentos'
-import { IlusAlcancia } from '../components/Ilustraciones'
-import { HojaPago } from '../components/Pago'
-import { Archivo, Botonera, BuscarAlumno, Campo, Elegir, Encabezado, Fila, Hoja, Interruptor, Pantalla, Pastillas, SelectorHijo, SelectorSede, Titulo, Vacio } from '../components/ui'
+import { Archivo, Botonera, BuscarAlumno, Campo, Elegir, Encabezado, Fila, Hoja, Interruptor, Pantalla, Pastillas, SelectorHijo, Titulo, Vacio } from '../components/ui'
 
 const ICONO = { 'constancia-estudios': FileText, 'constancia-matricula': FileBadge, certificado: ScrollText, cita: CalendarDays, traslado: LogOut }
 const COLOR: Record<EstadoTramite, 'default' | 'accent' | 'success' | 'warning' | 'danger'> = { recibido: 'default', 'en proceso': 'warning', listo: 'success', entregado: 'success', rechazado: 'danger' }
@@ -66,6 +64,8 @@ function TramitesFamilia() {
         {tipo === 'cita' && <><p className="text-sm text-muted">Con {nombreCorto(tutor)}, en su hora de atención.</p><Botonera etiqueta="Día" valor={dia} onChange={setDia} opciones={dias.map((x) => ({ id: x, t: fechaMedia(x) }))} /><Botonera etiqueta="Hora" valor={hora} onChange={setHora} opciones={HORAS.map((h) => ({ id: h, t: h, off: d.tramites.some((t) => t.cita?.fecha === dia && t.cita.hora === h && t.cita.con === nombreCorto(tutor) && t.estado !== 'rechazado') }))} /></>}
         <Campo id="tr-m" label={tipo === 'traslado' ? 'Colegio de destino' : tipo === 'cita' ? 'De qué quieres conversar' : 'Para qué la necesitas'} valor={motivo} onChange={setMotivo} />
         {tipo === 'traslado' && <p className="rounded-2xl bg-peach-100 p-3 text-sm text-peach-700">El colegio de destino debe confirmar la vacante y registrar el traslado en SIAGIE. Aquí {a.nombres} deja de figurar cuando secretaría lo atienda.</p>}
+        {tipo === 'traslado' && esPrivada && <Liquidacion a={a} />}
+        {tipo === 'certificado' && certificadoRetenido(d, a) && <p className="rounded-2xl bg-peach-100 p-3 text-sm text-peach-700">Hay pensiones vencidas: el certificado de 2027 se emite cuando pagues o tengas un acuerdo al día. Una constancia sí se entrega.</p>}
       </Hoja>
       <Hoja abierta={libro} cerrar={() => setLibro(false)} titulo="Libro de Reclamaciones" detalle={`${yo.nombres} ${yo.apellidos} · DNI ${dni}`} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => A.reclamar(x, { ...r, monto: r.tipo === 'reclamo' && r.monto ? r.monto : undefined, dni, nombre: `${yo.nombres} ${yo.apellidos}`, alumno: a.id }), 'Registrado en el libro', (c) => `Código ${c}. Respuesta en máximo 15 días hábiles.`)) { setLibro(false); setR({ tipo: 'reclamo', detalle: '', pedido: '', monto: '' }) } }}>Registrar</Button>}>
         <Botonera etiqueta="Tipo" cols={2} valor={r.tipo} onChange={(v) => setR({ ...r, tipo: v })} opciones={[{ id: 'reclamo', t: 'Reclamo' }, { id: 'queja', t: 'Queja' }]} />
@@ -79,11 +79,30 @@ function TramitesFamilia() {
   )
 }
 
+/** Cuentas al salir: cuota de ingreso en proporción, pagos adelantados y deuda. */
+function Liquidacion({ a }: { a: Alumno }) {
+  const { d } = useApp()
+  const l = liquidacionDe(d, a)
+  if (!l.filas.length) return <p className="text-sm text-muted">No hay cuentas pendientes.</p>
+  return (
+    <div>
+      <p className="mb-1.5 text-sm font-medium">Liquidación si sale hoy</p>
+      <dl className="flex flex-col gap-1.5 rounded-2xl bg-lav-50 p-3.5 text-sm">
+        {l.filas.map(([k, v]) => <div key={k} className="flex justify-between gap-4"><dt className="text-muted">{k}</dt><dd className="shrink-0 font-semibold tabular">{v < 0 ? '−' : ''}{soles(Math.abs(v))}</dd></div>)}
+        <div className="flex justify-between gap-4 border-t border-separator pt-1.5 font-bold"><dt>{l.neto >= 0 ? 'El colegio devuelve' : 'Queda por pagar'}</dt><dd className={`shrink-0 tabular ${l.neto >= 0 ? 'text-mint-700' : 'text-coral-700'}`}>{soles(Math.abs(l.neto))}</dd></div>
+      </dl>
+      <p className="mt-1.5 text-xs text-muted">Una deuda no impide el traslado.</p>
+    </div>
+  )
+}
+
 function TramitesColegio() {
-  const { d, rol, dni, hacer } = useApp()
+  const { d, rol, dni, hacer, esPrivada } = useApp()
   const docente = rol === 'docente'
   const [filtro, setFiltro] = useState<'abiertos' | 'cerrados'>('abiertos')
   const [doc, setDoc] = useState<Doc | null>(null)
+  const [sale, setSale] = useState('')
+  const salida = d.tramites.find((t) => t.codigo === sale)
   const mios = d.tramites.filter((t) => { const a = alumnoPor(d, t.alumno); return a && (docente ? t.tipo === 'cita' && seccionPor(d, a.seccion)!.tutor === dni : t.tipo !== 'cita') })
   const abierto = (t: Tramite) => ['recibido', 'en proceso'].includes(t.estado)
   const ver = mios.filter((t) => abierto(t) === (filtro === 'abiertos')).sort((x, y) => x.limite.localeCompare(y.limite))
@@ -97,12 +116,13 @@ function TramitesColegio() {
           return (
             <div key={t.codigo} className="rounded-[22px] bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="font-semibold">{docente ? nombreCorto(a) : A.nombreTramite(t.tipo)}</p><p className="text-sm text-muted">{docente ? `${mayus(fechaMedia(t.cita!.fecha))}, ${t.cita!.hora}` : `${nombreCorto(a)} · ${dondeEstudia(d, a)}`}</p><p className="mt-1 text-sm">“{t.motivo}”</p></div><Chip size="sm" variant="soft" color={abierto(t) && t.limite <= d.hoy ? 'danger' : COLOR[t.estado]}>{abierto(t) && !docente ? plazo(d.hoy, t.limite) : mayus(t.estado === 'listo' && docente ? 'confirmada' : t.estado)}</Chip></div>
+              {abierto(t) && t.tipo === 'certificado' && certificadoRetenido(d, a) && <p className="mt-2 rounded-2xl bg-peach-100 p-2.5 text-sm text-peach-700">Debe pensiones de 2027: se puede retener este certificado, no la libreta ni las constancias.</p>}
               {abierto(t) && (
                 <div className="mt-3 flex gap-2">
                   {docente ? (
                     <><Button size="sm" variant="secondary" className="flex-1" onPress={() => hacer((x) => A.moverTramite(x, t.codigo, 'rechazado', 'No es posible en ese horario. Pide otra fecha.'), 'La familia elegirá otra fecha')}>Otra fecha</Button><Button size="sm" className="flex-1" onPress={() => hacer((x) => A.moverTramite(x, t.codigo, 'listo'), 'Cita confirmada')}>Confirmar</Button></>
                   ) : t.tipo === 'traslado' ? (
-                    <Button size="sm" className="flex-1" onPress={() => hacer((x) => A.moverTramite(x, t.codigo, 'listo', 'Traslado atendido. La ficha única y la constancia están disponibles.'), 'Traslado registrado', `${nombreCorto(a)} dejó de figurar en ${dondeEstudia(d, a)}.`)}>Registrar salida</Button>
+                    <Button size="sm" className="flex-1" onPress={() => setSale(t.codigo)}>Registrar salida</Button>
                   ) : (
                     <><Button size="sm" variant="secondary" className="flex-1" onPress={() => { setDoc({ tipo: t.tipo as 'certificado', alumno: t.alumno, codigo: t.codigo }); if (t.estado === 'recibido') hacer((x) => A.moverTramite(x, t.codigo, 'en proceso')) }}>Revisar documento</Button><Button size="sm" className="flex-1" onPress={() => hacer((x) => A.moverTramite(x, t.codigo, 'listo'), 'Documento emitido', 'La familia ya lo puede ver en la app.')}>Emitir</Button></>
                   )}
@@ -112,6 +132,9 @@ function TramitesColegio() {
           )
         })}
       </div>
+      <Hoja abierta={!!salida} cerrar={() => setSale('')} titulo="Registrar salida" detalle={salida && `${nombreCorto(alumnoPor(d, salida.alumno)!)} · a ${salida.motivo}`} pie={<Button fullWidth size="lg" onPress={() => { const a = alumnoPor(d, salida!.alumno)!; if (hacer((x) => A.moverTramite(x, sale, 'listo', 'Traslado atendido. La ficha única y la constancia están disponibles.'), 'Traslado registrado', `${nombreCorto(a)} dejó de figurar en ${dondeEstudia(d, a)}.`)) setSale('') }}>Registrar salida</Button>}>
+        {salida && (esPrivada ? <Liquidacion a={alumnoPor(d, salida.alumno)!} /> : <p className="text-sm text-muted">El colegio de destino registra el traslado en SIAGIE.</p>)}
+      </Hoja>
       <Documento doc={doc} cerrar={() => setDoc(null)} />
     </Pantalla>
   )
@@ -173,65 +196,6 @@ export function Convivencia() {
           </>
         )}
       </Hoja>
-    </Pantalla>
-  )
-}
-
-// ---------- Cobranza, caja y Libro de Reclamaciones ----------
-export function Cobranza() {
-  const { d, rol, sede, multiSede, esPrivada, hacer, ir, param } = useApp()
-  const [cod, setCod] = useState(param)
-  const [resp, setResp] = useState('')
-  const [tope, setTope] = useState(6)
-  const [quien, setQuien] = useState('')
-  const [pagar, setPagar] = useState(false)
-  const [doc, setDoc] = useState<Doc | null>(null)
-  const { todos, r, niveles } = useMemo(() => {
-    const al = alumnosDe2027(d).filter((a) => sede === 'todas' || seccionPor(d, a.seccion)!.sede === sede)
-    return { todos: al, r: cobranza(d, al), niveles: NIVELES.filter((n) => d.config.niveles[n]).map((n) => { const x = al.filter((a) => gradoDe(d, a).nivel === n); return { n, total: x.length, debe: cobranza(d, x) } }) }
-  }, [d, sede])
-  if (!esPrivada) return <Pantalla encabezado={<Encabezado titulo="Cobranza" />}><div className="mt-6 flex flex-col items-center rounded-[28px] bg-white px-6 py-10 text-center shadow-sm"><IlusAlcancia className="h-28" /><p className="mt-4 text-lg font-bold">Colegio de gestión pública</p><p className="mt-1 text-sm text-muted">No hay pensiones que cobrar.</p>{rol === 'direccion' && <Button className="mt-5" onPress={() => ir('configuracion')}>Ir a configuración</Button>}</div></Pantalla>
-  const pct = r.esperado ? Math.round((r.recaudado / r.esperado) * 100) : 0
-  const maxPct = Math.max(1, ...niveles.map((x) => (x.debe.morosos.length / Math.max(1, x.total)) * 100))
-  const rec = d.reclamos.find((x) => x.codigo === cod)
-  const a = quien ? alumnoPor(d, quien) : undefined
-  const pend = a ? cuotas(d, a).filter((c) => !c.pago) : []
-  const cobrar = pend.filter((c) => c.estado === 'vencido').length ? pend.filter((c) => c.estado === 'vencido') : pend.slice(0, 1)
-  const total = cobrar.reduce((n, c) => n + c.monto, 0)
-  return (
-    <Pantalla encabezado={<Encabezado titulo={rol === 'secretaria' ? 'Caja y pensiones' : 'Cobranza'} />}>
-      {multiSede && <div className="mb-3"><SelectorSede compacto /></div>}
-      <div className="rounded-[28px] bg-lav-100 p-5">
-        <p className="text-sm font-semibold text-lav-600">Pensiones de {['', '', '', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'][mesEscolar(d.hoy)]}</p>
-        <p className="mt-1 text-[32px] font-extrabold leading-none tracking-tight tabular">{soles(r.recaudado)}</p><p className="mt-1.5 text-sm text-muted">de {soles(r.esperado)} por cobrar este mes</p>
-        <ProgressBar aria-label="Recaudación del mes" value={pct} className="mt-4" color="success"><ProgressBar.Track className="bg-white"><ProgressBar.Fill /></ProgressBar.Track></ProgressBar>
-        <p className="mt-2 text-sm font-semibold">{pct}% cobrado · {soles(r.vencido)} vencidos de meses anteriores</p>
-      </div>
-      {rol === 'secretaria' && (
-        <><Titulo>Cobrar en caja</Titulo><div className="rounded-[24px] bg-white p-4 shadow-sm"><BuscarAlumno alumnos={todos} valor={quien} onChange={setQuien} />
-          {a && (pend.length ? <><div className="mt-3 flex flex-col gap-1 text-sm">{cobrar.map((c) => <p key={c.id} className="flex justify-between"><span>{c.concepto}{c.estado === 'vencido' ? ' (vencida)' : ''}</span><b className="tabular">{soles(c.monto)}</b></p>)}</div><Button fullWidth size="lg" className="mt-3" onPress={() => setPagar(true)}>Cobrar {soles(total)}</Button></> : <p className="mt-3 text-sm text-mint-700">Tiene todo el año pagado.</p>)}</div></>
-      )}
-      <Titulo>Alumnos con pensión vencida</Titulo>
-      <div className="flex flex-col gap-2.5 rounded-[24px] bg-white p-4 shadow-sm">
-        {niveles.map((x) => { const p = (x.debe.morosos.length / Math.max(1, x.total)) * 100; return <div key={x.n} className="flex items-center gap-3"><span className="w-20 text-sm font-semibold">{NIVEL_NOMBRE[x.n]}</span><span className="h-3 flex-1 overflow-hidden rounded-full bg-lav-50"><span className="block h-full rounded-full bg-peach-400" style={{ width: `${(p / maxPct) * 100}%` }} /></span><span className="w-24 text-right text-sm font-bold tabular">{x.debe.morosos.length} ({p.toFixed(1)}%)</span></div> })}
-      </div>
-      {r.morosos.length > 0 && <Button fullWidth variant="secondary" className="mt-3 bg-white shadow-sm" isDisabled={r.morosos.every((x) => d.recordatorios[x.a.id] === d.hoy)} onPress={() => hacer((x) => A.recordar(x, r.morosos), 'Recordatorios enviados', `${r.morosos.length} familias por la app.`)}><Send className="size-4" /> Recordar a las {r.morosos.length} familias</Button>}
-      <div className="mt-3 flex flex-col gap-2">
-        {!r.morosos.length && <Vacio>Ninguna familia debe pensiones.</Vacio>}
-        {r.morosos.slice(0, tope).map((x) => <Fila key={x.a.id} titulo={nombreCorto(x.a)} detalle={<><b className="whitespace-nowrap text-peach-700 tabular">{soles(x.monto)}</b> · {x.cuotas.join(' y ')}<span className="block">{dondeEstudia(d, x.a)}</span></>} derecha={d.recordatorios[x.a.id] === d.hoy ? <Chip size="sm" variant="soft" color="success">Avisado</Chip> : <Button size="sm" variant="secondary" onPress={() => hacer((y) => A.recordar(y, [x]), 'Recordatorio enviado')}>Recordar</Button>} />)}
-        {r.morosos.length > tope && <Button variant="ghost" onPress={() => setTope(tope + 15)}>Ver más ({r.morosos.length - tope})</Button>}
-      </div>
-      <Alert status="accent" className="mt-3"><Alert.Indicator><Info className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>Una deuda no bloquea evaluaciones, notas ni el ingreso. Solo impide reservar la matrícula del año siguiente.</Alert.Description></Alert.Content></Alert>
-      {rol === 'direccion' && (
-        <><Titulo>Libro de Reclamaciones</Titulo><div className="flex flex-col gap-2">
-          {[...d.reclamos].sort((x, y) => (x.estado === y.estado ? x.limite.localeCompare(y.limite) : x.estado === 'pendiente' ? -1 : 1)).map((x) => <button key={x.codigo} type="button" onClick={() => (x.estado === 'pendiente' ? (setCod(x.codigo), setResp('')) : setDoc({ tipo: 'reclamo', reclamo: x }))} className="rounded-[22px] bg-white p-4 text-left shadow-sm"><span className="flex items-center gap-2"><Chip size="sm" variant="soft" color={x.tipo === 'reclamo' ? 'accent' : 'default'}>{mayus(x.tipo)}</Chip><span className="text-xs text-muted">{x.codigo}</span><Chip size="sm" variant="soft" className="ml-auto" color={x.estado === 'respondido' ? 'success' : x.limite <= sumarHabiles(d.hoy, 7) ? 'danger' : 'warning'}>{x.estado === 'respondido' ? 'Respondido' : plazo(d.hoy, x.limite)}</Chip></span><span className="mt-2 block font-semibold leading-snug">{x.detalle}</span><span className="mt-0.5 block text-sm text-muted">Pide: {x.pedido}</span></button>)}
-        </div><p className="mt-3 text-xs text-muted">Plazo de respuesta: 15 días hábiles, sin prórroga.</p></>
-      )}
-      <Hoja abierta={!!rec && rec.estado === 'pendiente'} cerrar={() => setCod('')} titulo={rec && mayus(`${rec.tipo} ${rec.codigo}`)} detalle={rec && `${rec.nombre} · vence el ${fechaMedia(rec.limite)}`} pie={<Button fullWidth size="lg" onPress={() => { if (hacer((x) => A.responderReclamo(x, rec!.codigo, resp), 'Respuesta enviada', 'Quedó registrada en el libro.')) setCod('') }}>Enviar respuesta</Button>}>
-        {rec && <><p className="text-[15px]">{rec.detalle}</p><p className="text-sm text-muted">Pide: {rec.pedido}{rec.monto ? ` · ${soles(Number(rec.monto))}` : ''}</p><Campo id="lr-r" label="Respuesta" area valor={resp} onChange={setResp} placeholder="Explica lo revisado y la solución" /></>}
-      </Hoja>
-      {a && cobrar.length > 0 && <HojaPago caja abierta={pagar} cerrar={() => setPagar(false)} titulo="Cobro en caja" detalle={`${nombreCorto(a)} · ${cobrar.map((c) => c.concepto).join(', ')}`} total={total} codigo={String(semilla(a.id) % 99999999)} pagar={(m) => { const ids = cobrar.map((c) => c.id); if (hacer((x) => A.pagarCuotas(x, a.id, ids, m), 'Cobro registrado', (b) => `Boleta ${b.join(', ')}`)) { setPagar(false); setDoc({ tipo: 'boleta', alumno: a.id, cuota: ids[0] }) } }} />}
-      <Documento doc={doc} cerrar={() => setDoc(null)} />
     </Pantalla>
   )
 }
