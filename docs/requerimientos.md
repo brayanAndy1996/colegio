@@ -353,6 +353,29 @@ Se ordenan por los cinco Compromisos de Gestión Escolar. Obligan al colegio pú
 | Cada tutor cuenta su aula y secretaría los ambientes comunes. Lo que no aparece queda por aclarar | Colegio |
 | Los extintores avisan 30 días antes de vencer su recarga y se renuevan por un año | Colegio; falta confirmar la norma técnica |
 
+### 3.13. Primeros puestos
+
+Pedido del equipo: los cinco primeros de cada salón con su promedio, y una imagen para compartir a los tres primeros con el logo del software y el del colegio.
+
+| Regla | Origen |
+| --- | --- |
+| Las notas, y también saber si alguien está entre los mejores, son datos personales. Darlos a terceros necesita consentimiento | Oficial, Opinión Consultiva 39-2021-JUS/DGTAIPD [108]; trata de estudios superiores y aplica la misma ley |
+| La familia siempre ve lo de su hijo o hija. Las demás ven el nombre y el promedio solo si esa familia aceptó. Sin respuesta cuenta como no | Deducido de [108] y [104] |
+| Desde su cuenta, el estudiante puede pedir no aparecer. Entonces tampoco se comparte | Colegio, en línea con el art. 22 de [104] |
+| No hay puestos en inicial ni en 1.° de primaria: se califica con letras | Colegio; el orden de mérito oficial es solo de secundaria [105] |
+| El promedio sale de las áreas de la libreta, con dos decimales y sin la conducta. Un área exonerada no cuenta; si falta una nota, no hay puesto | Colegio |
+| Se calcula por periodo cerrado y, desde el segundo, también en el año. Si una nota se rectifica, se calcula otra vez | Colegio |
+| Con el mismo promedio se comparte el puesto y el siguiente se salta | Colegio |
+| Quien no está entre los cinco no ve en qué puesto quedó, sino su promedio, cuánto avanzó y su mejor área | Colegio, para no exponer ni desanimar |
+| En un salón de menos de 10 se muestran tres | Colegio |
+| Solo se comparten los tres primeros, y solo desde la cuenta del apoderado | Pedido del equipo; el control es del colegio |
+| La imagen lleva el nombre que elija la familia y, si quiere, el promedio. No lleva foto, DNI ni datos de otros | Colegio |
+| La imagen lleva el logo del colegio arriba y el del software abajo y como marca de agua | Pedido del equipo |
+| Se arma en el teléfono y se envía con su menú de compartir, donde se elige WhatsApp, Facebook o Instagram. Si el navegador no lo tiene, se guarda la imagen | Web Share API [109] |
+| Dirección puede apagar los puestos, mostrarlos solo en un nivel u ocultar los promedios, y sube el logo del colegio | Colegio |
+
+Es distinto de la constancia de orden de mérito (5.9), que es oficial, por grado y con la tabla de la norma.
+
 ## 4. Pagos, cobranza y reclamos (solo gestión privada)
 
 ### 4.1. Cobros y comprobantes
@@ -622,6 +645,7 @@ Pasos de un documento: la familia lo pide → secretaría lo prepara u observa �
 - **Tareas y mensajes:** las familias y docentes sin cuenta entregan, revisan, leen y contestan con el paso de los días. Los porcentajes son inventados. Al saltar varias semanas, lo que venció en medio se da por hecho.
 - **Salud y recojo:** las atenciones de cada día, la salida de las familias sin cuenta, los consentimientos y los documentos de la movilidad son inventados. La hora es simulada: siempre cae entre las 7 a. m. y las 5 p. m. Las alergias se comparan con la medicina por su nombre: es una ayuda, no reemplaza al médico.
 - **Trámites:** las notas de 2026 hacia atrás son inventadas. La firma digital, SIAGIE y la plataforma «Mi Certificado» se simulan: en el sistema real, el certificado y la constancia de matrícula salen de ahí. El QR es un dibujo; se comprueba con el código. La tarifa de S/ 20 es un ejemplo.
+- **Primeros puestos:** el permiso de las familias sin cuenta es inventado. La marca del software es provisional: se cambia en `prototipo/src/marca.ts`. La imagen dice que es un ejemplo de la versión de prueba.
 - **Personal:** de vez en cuando un docente sin cuenta avisa que está enfermo. Sus marcas, contratos y legajos son inventados. La resolución de la UGEL llega sola a los cinco días hábiles. Al marcar se elige la hora para probar una tardanza; en el sistema real la pone el servidor.
 - **Acompañamiento:** las visitas de los docentes sin cuenta y sus resultados son inventados. En las otras sedes las hace su coordinación con el paso de los días; en la central, quien prueba como dirección. El aviso de «parece una conclusión» busca palabras: es una ayuda, no entiende el texto. El registro en SIMON es simulado.
 - **Reportes:** las cifras se suman de los mismos registros que usan los demás módulos. Los resultados de 2026 son inventados y se pueden cambiar en Metas. Lo que queda a cargo de la coordinación académica se cumple solo. El censo no se conecta con ESCALE y no incluye materiales, servicios del local ni capacitación. Faltan los resultados de las evaluaciones nacionales.
@@ -679,6 +703,7 @@ Pasos de un documento: la familia lo pide → secretaría lo prepara u observa �
 37. Exoneración de Educación Física a mitad de año: la norma solo habla del momento de la matrícula.
 38. Libro de Reclamaciones: si un colegio público lleva el suyo o usa el de la UGEL, y si se aprobó el cambio de reglamento que se publicó en julio de 2026 [107].
 39. Convalidación y revalidación de estudios en el extranjero: la norma permite que las haga el colegio. No están en la prueba.
+40. Primeros puestos: con el área legal, el texto del permiso y si desde los 14 años basta el del estudiante. Con el equipo, el nombre y el logo definitivos del software.
 
 ## Fuentes
 
@@ -789,3 +814,5 @@ Pasos de un documento: la familia lo pide → secretaría lo prepara u observa �
 105. [RVM 094-2020-MINEDU: evaluación de las competencias](https://cdn.www.gob.pe/uploads/document/file/662983/RVM_N__094-2020-MINEDU.pdf)
 106. [Minedu: Libro de Reclamaciones Digital](https://www.minedu.gob.pe/libro-de-reclamaciones/)
 107. [El Peruano: proyecto para modificar el reglamento del Libro de Reclamaciones](https://elperuano.pe/noticia/300583-pcm-publica-proyecto-para-modificar-el-reglamento-del-libro-de-reclamaciones) (julio de 2026)
+108. [ANPD: Opinión Consultiva 39-2021-JUS/DGTAIPD, las notas como dato personal](https://www.gob.pe/institucion/anpd/informes-publicaciones/2196151-oc-n-39-2021-jus-dgtaipd-sobre-la-naturaleza-de-las-notas-como-dato-personal-y-las-condiciones-de-su-entrega)
+109. [web.dev: compartir archivos con el menú del teléfono](https://web.dev/articles/web-share)

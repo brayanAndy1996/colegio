@@ -34,6 +34,7 @@ export const CONFIG_BASE: Config = {
   cobranza: { interes: true, retiene: true, partes: 6 },
   tareas: { primaria: 2, secundaria: 3, tarde: 5 },
   personal: { tolerancia: 5, reemplazos: 3 },
+  puestos: { activo: true, primaria: true, secundaria: true, promedios: true },
 }
 
 // ---------- Personal (cuentas de prueba) ----------

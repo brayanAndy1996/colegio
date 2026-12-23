@@ -288,7 +288,7 @@ export function MenuLateral() {
   const { abierto, cerrar } = useMenu()
   const abrirDemo = useContext(DemoCtx)
   const { d, rol, dni, ruta, ir, salir, esPrivada, nombreColegio, multiSede, yo: p, hijos, alumno } = useApp()
-  const { menu } = itemsDeRol(rol, esPrivada, d.anio, hijos.length > 0)
+  const menu = itemsDeRol(rol, esPrivada, d.anio, hijos.length > 0).menu.filter((x) => x.ruta !== 'puestos' || d.config.puestos.activo)
   const varios = perfilesDe(d, dni).length > 1
   const navegar = (r: Ruta) => {
     cerrar()

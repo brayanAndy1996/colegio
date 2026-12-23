@@ -11,7 +11,7 @@ import type { Acuerdo, Alumno, Apoderado, Beca, Cobro, Datos, GestionCobro, Grad
 const de = (seccion: string, k: number) => EJEMPLO.alumnos.filter((a) => a.seccion === seccion)[k]
 
 export const HOY_INICIAL = '2027-05-17'
-export const VERSION = 19
+export const VERSION = 20
 
 const t = (id: string, seccion: string, area: string, docente: string, titulo: string, detalle: string, creada: string, vence: string, extra: Partial<Tarea> = {}): Tarea =>
   ({ id, seccion: `central-${seccion}`, area, docente, titulo, detalle, creada: `2027-05-${creada}`, vence: `2027-05-${vence}`, ...extra })
@@ -152,6 +152,7 @@ export function datosIniciales(): Datos {
       { id: 'h2', alumno: MATEO, familia: ROSA.dni, docente: '99200003', asunto: 'Consulta general', mensajes: [{ de: ROSA.dni, texto: 'Profesora, ¿la leyenda puede ser sobre Ayacucho, de donde es su abuelita?', fecha: '2027-05-13', hora: '5:10 p. m.' }, { de: '99200003', texto: 'Claro que sí, señora Rosa. Sería muy bonito que la cuente ella.', fecha: '2027-05-14', hora: '8:05 a. m.' }] },
     ],
     imagen: {},
+    verPuesto: {},
     saltos: [],
     avisos: [],
     tramites: [

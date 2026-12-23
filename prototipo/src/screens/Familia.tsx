@@ -24,6 +24,7 @@ import { IconoComunicado, colorComunicado } from './Comunicados'
 import { FichasPorConfirmar, UrgenteSalud } from './Ficha'
 import { AvisoBiblioteca } from './Biblioteca'
 import { AvisoMovilidad } from './Movilidad'
+import { AvisoPuestos, EnlacePuestos } from './Puestos'
 import { CarpetaFamilia, HijosDe2027 } from './Apertura'
 import { Anillo, Archivo, Botonera, Campo, Encabezado, EtiquetaEstado, Fila, Hoja, LITERAL, Nota, Pantalla, Pastillas, SelectorHijo, TONO, Titulo, Vacio } from '../components/ui'
 
@@ -81,7 +82,7 @@ export function InicioFamilia() {
       {saludo}
       <SelectorHijo />
       {/* Lo urgente va primero */}
-      <div className="mt-4 flex flex-col gap-2 empty:hidden"><UrgenteSalud /><AvisoMovilidad /><AvisoBiblioteca /></div>
+      <div className="mt-4 flex flex-col gap-2 empty:hidden"><UrgenteSalud /><AvisoPuestos /><AvisoMovilidad /><AvisoBiblioteca /></div>
       {postulaciones.length > 0 && <div className="mt-3 flex flex-col gap-2">{postulaciones}</div>}
       {empieza ? (
         <div className="mt-4 flex items-center gap-3 rounded-[28px] bg-lav-100 p-5">
@@ -304,6 +305,7 @@ function NotasAnio({ d, a, archivo }: { d: Datos; a: Alumno; archivo: boolean })
               {visto && <p className="mt-2 text-sm text-muted">La revisaste el {fechaMedia(visto)}.</p>}
             </div>
           ) : <Alert status="accent" className="mt-3"><Alert.Indicator><Info className="size-5" /></Alert.Indicator><Alert.Content><Alert.Description>{d.hoy > f.fin ? `El colegio está cerrando el periodo. La libreta se entrega el ${fechaMedia(f.libretas)}.` : `Notas parciales: el periodo termina el ${fechaMedia(f.fin)} y la libreta se entrega el ${fechaMedia(f.libretas)}.`}</Alert.Description></Alert.Content></Alert>}
+          {!archivo && <EnlacePuestos a={a} per={p} />}
           <Titulo>Áreas</Titulo>
           <Accordion className="flex flex-col gap-2" allowsMultipleExpanded hideSeparator>
             {areas.map((x, i) => {

@@ -163,6 +163,17 @@ La hora también es simulada: siempre cae entre las 7 a. m. y las 5 p. m.
 7. **Traslado:** Mateo sigue matriculado hasta que Rosa o Nelly suben la resolución del colegio nuevo.
 8. Cambia el colegio a público: el certificado es gratis y los reclamos tienen 30 días hábiles.
 
+## Probar los primeros puestos
+
+1. **Rosa → Inicio:** Mateo quedó en el 3.er puesto del I bimestre, empatado con dos compañeros. Abre el aviso y mira los cinco primeros. Uno tiene el nombre reservado porque su familia no aceptó.
+2. Toca **Compartir**: elige el formato, el nombre y si se ve el promedio. En el celular se abre el menú para elegir WhatsApp, Facebook o Instagram; en una computadora, guarda la imagen.
+3. Cambia a **Sofía**: es quinta, se ve en la lista pero no se comparte. En **Valentina** no hay puestos, porque inicial se califica con letras.
+4. Entra como Sofía y apaga **Pueden ver mi nombre**. Su nombre queda reservado aunque Rosa acepte.
+5. **Carlos → Primeros puestos** ve a todos y quién no quiere aparecer.
+6. **Patricia → Configuración:** sube el logo del colegio y elige qué se muestra.
+
+El nombre y el logo del software están en `src/marca.ts`.
+
 ## Cómo está hecho
 
 React, HeroUI y Tailwind, compilados a HTML, CSS y JavaScript.
@@ -190,6 +201,7 @@ src/dominio/     reglas, sin pantallas
   recojo.ts      quién recoge, código del día, portería, retiros, restricciones y movilidad
   comedor.ts     menú, alergias, almuerzos, kiosko, supervisión y raciones del PAE
   movilidad.ts   rutas, cupos, pedidos, quién sube y quién baja, y retrasos
+  puestos.ts     cinco primeros por salón, empates, permisos y qué se puede compartir
   tramites.ts    documentos con código, ficha, exoneraciones, evaluaciones fuera de fecha, datos personales y traslado
   mensajes.ts    conversaciones entre familia y docente
   banco.ts       tareas de los docentes simulados
@@ -232,6 +244,7 @@ npm run test:navegador
 - `comedor.test.ts`: alergias, pedidos, cobro al servir, kiosko, supervisión, comité y raciones.
 - `movilidad.test.ts`: cupos, pedidos, ida, conteo en portería, vuelta, nadie espera y retrasos.
 - `tramites.test.ts`: firma y verificación, certificado, ficha, exoneración, prórrogas, orden de mérito y traslado.
+- `puestos.test.ts`: promedio, empates, permisos de la familia y del estudiante, y qué se comparte.
 - `personal.test.ts`: máximos de cada licencia, UGEL, reemplazos, suplente, legajo, marcación y envío del mes.
 - `convivencia.test.ts`: justificaciones, tardanzas, ausencias, faltas, medidas, separación y protocolos.
 - `pagos.test.ts`: interés legal, comprobantes, caja, depósitos, becas, acuerdos, traslado y certificados.

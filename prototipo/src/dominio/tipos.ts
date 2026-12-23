@@ -402,6 +402,10 @@ export interface Config {
   tareas: { primaria: number; secundaria: number; tarde: number }
   /** Minutos de tolerancia al entrar y reemplazos por semana que puede hacer cada docente. */
   personal: { tolerancia: number; reemplazos: number }
+  /** Primeros puestos por salón: si se muestran, en qué niveles y si las demás familias ven los promedios. */
+  puestos: { activo: boolean; primaria: boolean; secundaria: boolean; promedios: boolean }
+  /** Logo del colegio, como imagen pequeña. */
+  logo?: string
 }
 
 // ---------- Apertura del año 2028 ----------
@@ -478,6 +482,7 @@ export interface Datos {
   visitas: Visita[]
   hilos: Hilo[]
   imagen: Record<string, { usos: string[]; fecha: string; por: string }> // alumno
+  verPuesto: Record<string, { familia?: boolean; alumno?: boolean }> // alumno: si otras familias ven su nombre entre los primeros
   saltos: [string, string][] // tramos que la prueba pasó de golpe
   avisos: Aviso[]
   tramites: Tramite[]

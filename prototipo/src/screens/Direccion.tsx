@@ -22,6 +22,7 @@ import { AvisoBiblioteca } from './Biblioteca'
 import { AvisoInventario } from './Inventario'
 import { AvisoComedor } from './Comedor'
 import { AvisoTramites } from './Tramites'
+import { leerLogo } from '../components/Tarjeta'
 import { AccionTarjeta, Anillo, Campo, Datos2, Elegir, Encabezado, Fila, Interruptor, Pantalla, SelectorSede, Titulo, Vacio } from '../components/ui'
 import { Nomina } from './Secretaria'
 
@@ -117,6 +118,20 @@ export function InicioDireccion() {
 }
 
 const NUEVAS: Omit<Sede, 'id'>[] = [{ nombre: 'Sede Este', distrito: 'Ate', color: 'sky' }, { nombre: 'Sede Oeste', distrito: 'San Miguel', color: 'lav' }, { nombre: 'Sede Callao', distrito: 'Callao', color: 'peach' }]
+/** El logo del colegio sale en los documentos y en la imagen que comparten las familias. */
+function LogoColegio() {
+  const { d, configurar } = useApp()
+  const [error, setError] = useState('')
+  const subir = async (f?: File) => { if (!f) return; try { configurar({ logo: await leerLogo(f) }); setError(''); toast.success('Logo actualizado') } catch (e) { setError((e as Error).message) } }
+  return (
+    <div className="mt-4 flex items-center gap-3">
+      <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-lav-50">{d.config.logo ? <img src={d.config.logo} alt="Logo del colegio" className="max-h-full max-w-full" /> : <School className="size-7 text-lav-600" aria-hidden="true" />}</span>
+      <div className="min-w-0 flex-1"><p className="text-sm font-semibold">Logo del colegio</p><p className="text-xs text-muted">PNG con fondo transparente. Sale en los documentos y en lo que comparten las familias.</p>{error && <p className="text-xs font-semibold text-coral-700" role="alert">{error}</p>}
+        <div className="mt-2 flex gap-2"><label className="flex h-9 cursor-pointer items-center rounded-xl bg-lav-100 px-3 text-sm font-semibold text-lav-600">{d.config.logo ? 'Cambiar' : 'Subir logo'}<input id="conf-logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" onChange={(e) => { void subir(e.target.files?.[0]); e.target.value = '' }} /></label>{d.config.logo && <Button size="sm" variant="tertiary" onPress={() => configurar({ logo: undefined })}>Quitar</Button>}</div>
+      </div>
+    </div>
+  )
+}
 export function Configuracion() {
   const { d, configurar, sede, ver, esPrivada } = useApp()
   const c = d.config
@@ -130,7 +145,7 @@ export function Configuracion() {
   return (
     <Pantalla encabezado={<Encabezado titulo="Configuración" />}>
       <p className="text-[15px] text-muted">Un solo sistema para colegios privados y públicos. Los cambios se ven al instante.</p>
-      <section className={caja}><Campo id="conf-n" label="Nombre del colegio" valor={nombre} onChange={(v) => { setNombre(v); if (v.trim().length > 3) configurar({ colegio: v }) }} error={nombre.trim().length > 3 ? '' : 'Escribe el nombre'} /></section>
+      <section className={caja}><Campo id="conf-n" label="Nombre del colegio" valor={nombre} onChange={(v) => { setNombre(v); if (v.trim().length > 3) configurar({ colegio: v }) }} error={nombre.trim().length > 3 ? '' : 'Escribe el nombre'} /><LogoColegio /></section>
       <section className={caja}>
         <RadioGroup value={c.gestion} onChange={(v) => configurar({ gestion: v as typeof c.gestion })}>
           <Label className="text-base font-bold">Tipo de gestión</Label>
@@ -166,6 +181,13 @@ export function Configuracion() {
         <div className="flex items-center justify-between"><p className="text-base font-bold">Sedes</p><Button size="sm" variant="secondary" onPress={agregar} isDisabled={c.sedes.length >= 6 || d.anio === 2028}><Plus className="size-4" /> Agregar</Button></div>
         <ul className="mt-3 flex flex-col gap-2">{c.sedes.map((s) => <li key={s.id} className="flex items-center gap-3 rounded-2xl bg-lav-50 p-2"><IlusSede color={s.color} className="h-10 w-12 shrink-0" /><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{s.nombre}</span><span className="block text-xs text-muted">{s.distrito}</span></span><Button isIconOnly size="sm" variant="ghost" aria-label={`Quitar ${s.nombre}`} isDisabled={c.sedes.length === 1} onPress={() => { if (sede === s.id) ver({ sede: 'todas' }); configurar({ sedes: c.sedes.filter((y) => y.id !== s.id) }) }}><Trash2 className="size-4" /></Button></li>)}</ul>
         <p className="mt-2 text-xs text-muted">{d.anio === 2028 ? 'Las sedes y los niveles nuevos se agregan antes de abrir el año.' : 'Quitar una sede oculta sus alumnos en la prueba; no los borra.'}</p>
+      </section>
+      <section className={caja}>
+        <p className="text-base font-bold">Primeros puestos</p><p className="text-sm text-muted">Salen al cerrar cada periodo. Un nombre se muestra a otras familias solo si la suya aceptó.</p>
+        <div className="mt-3 flex flex-col gap-4">
+          <Interruptor titulo="Mostrar los cinco primeros de cada salón" isSelected={c.puestos.activo} onChange={(v) => configurar({ puestos: { ...c.puestos, activo: v } })} />
+          {c.puestos.activo && <>{c.niveles.primaria && <Interruptor titulo="En primaria" descripcion="Desde 2.°, cuando empiezan las notas de 0 a 20" isSelected={c.puestos.primaria} onChange={(v) => configurar({ puestos: { ...c.puestos, primaria: v } })} />}{c.niveles.secundaria && <Interruptor titulo="En secundaria" isSelected={c.puestos.secundaria} onChange={(v) => configurar({ puestos: { ...c.puestos, secundaria: v } })} />}<Interruptor titulo="Mostrar promedios" descripcion="Si lo apagas, otras familias ven el puesto y el nombre, sin la nota" isSelected={c.puestos.promedios} onChange={(v) => configurar({ puestos: { ...c.puestos, promedios: v } })} /></>}
+        </div>
       </section>
       <section className={caja}>
         <RadioGroup value={c.periodo} onChange={(v) => configurar({ periodo: v as typeof c.periodo })}>

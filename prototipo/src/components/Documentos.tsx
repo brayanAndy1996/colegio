@@ -113,6 +113,7 @@ function Contenido({ doc }: { doc: Doc }) {
   const d = actual.previo && (doc.archivo || doc.tipo === 'informacion-2028' || (['certificado', 'ficha-matricula', 'constancia-matricula', 'constancia-estudios', 'merito'].includes(doc.tipo) && 'alumno' in doc && !alumnoActual(actual, doc.alumno))) ? actual.previo : actual
   const cab = (sub?: string) => (
     <div className="mb-3 border-b-2 border-accent pb-2">
+      {actual.config.logo && <img src={actual.config.logo} alt="" className="float-right ml-3 max-h-14 max-w-20" />}
       <p className="text-base font-extrabold">{nombreColegio}</p>
       <p className="text-muted">{sub ?? `Año escolar ${d.anio}`}</p>
       <p className="mt-1 inline-block rounded bg-coral-100 px-1.5 text-[11px] font-bold text-coral-700">Versión de prueba · sin valor oficial</p>

@@ -35,6 +35,7 @@ import { AsistenciaColegio } from './screens/Asistencia'
 import { Carne, InicioAlumno } from './screens/Alumno'
 import { Comedor } from './screens/Comedor'
 import { Movilidad } from './screens/Movilidad'
+import { Puestos } from './screens/Puestos'
 import { Biblioteca } from './screens/Biblioteca'
 import { Inventario } from './screens/Inventario'
 import { Ambientes } from './screens/Operacion'
@@ -77,6 +78,7 @@ function Ruteo() {
     case 'admision': return <Admision />
     case 'cobranza': return <Cobranza />
     case 'carne': return <Carne />
+    case 'puestos': return <Puestos />
     case 'biblioteca': return <Biblioteca key={alumno?.id} />
     case 'inventario': return <Inventario />
     case 'comedor': return <Comedor />
